@@ -569,11 +569,11 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     {
       const ff2 = FB.farms[FB.me.id];
       // (22 different kinds (24 plots: and the seed mound and the sprout), the costliest by their triangles and parts: all
-      // 9 of grade 5 (stage 6d) and all 8 of grade 4 (stage 5d), the tomato's frame, the carrots, two tall ones (corn,
-      // sugar cane) and the sunflowers, on Low (the phone's: no shadows): the shared mound keeps this within the allowance
+      // 9 of grade 5 (stage 6d), all 8 of grade 4 (stage 5d) and grade 6's five costliest (stage 7d: macadamia, lychee,
+      // tea, peonies, papaya), on Low (the phone's: no shadows): the shared mound keeps this within the allowance
       // (stage 4b))
       const sale = FAKE_FARM.liveCrops().filter((c) => c.for_sale && !c.special);
-      const kinds = sale.filter((c) => c.stage === "6").concat(sale.filter((c) => c.stage === "5"), sale.filter((c) => ["fruit.tomato", "veg.carrot", "veg.corn", "veg.sugar_cane", "flower.sunflower"].includes(c.id)));
+      const kinds = sale.filter((c) => c.stage === "6").concat(sale.filter((c) => c.stage === "5"), sale.filter((c) => ["fruit.macadamia", "fruit.lychee", "veg.tea", "flower.peony", "fruit.papaya"].includes(c.id))); // (stage 7d: grade 6's five costliest in place of the tomato, carrots, corn, sugar cane and sunflowers)
       const tomato = FAKE_FARM.liveCrops().find((c) => c.id === "fruit.tomato");
       while (ff2.plots < 24) ff2.plotRows.push(FAKE_FARM.empty({ plot: ff2.plots++ }));
       const fill = async (pick) => {
@@ -623,7 +623,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       {
         const on = new Set(g3().drawn.mounds);
         const crops = g3().list.filter((x) => /^p/.test(x.id));
-        const want = crops.filter((x) => /crop_(corn|roses|watermelon|squash|onion|blueberries|beans|peas|grapes|garlic|potato|radish|sunflower|pumpkin|cress|spring_onion|strawberry|sugar_cane|rice|cotton|pineapple|avocado|eggplant|lavender|leeks|asparagus|ginger|peaches|pomegranate|figs|kiwi|cherries|orchids|taro|mango)|plant_tulip|plant_sprout/.test(x.model));
+        const want = crops.filter((x) => /crop_(corn|roses|watermelon|squash|onion|blueberries|beans|peas|grapes|garlic|potato|radish|sunflower|pumpkin|cress|spring_onion|strawberry|sugar_cane|rice|cotton|pineapple|avocado|eggplant|lavender|leeks|asparagus|macadamia|lychee|tea|peonies|papaya|coconut|bamboo|artichoke|lotus|ginger|peaches|pomegranate|figs|kiwi|cherries|orchids|taro|mango)|plant_tulip|plant_sprout/.test(x.model));
         check(want.length >= 18 && crops.filter((x) => /crop_(rice|cotton|pineapple|avocado|eggplant|lavender|leeks|asparagus)$/.test(x.model)).length === 8 && crops.filter((x) => /crop_(ginger|peaches|pomegranate|figs|kiwi|cherries|orchids|taro|mango)$/.test(x.model)).length === 9 && want.every((x) => on.has(x.id)) && !crops.some((x) => x.model === "garden.plant_mound" && on.has(x.id)), "the shared mound under every crop that stands on one (" + want.length + ": grade 4's 8 and grade 5's 9 among them), not under the seed spot");
       }
       log("info", "every kind and stage: " + every.more.calls + " draws and " + every.more.triangles + " triangles more (the view " + every.withIt.calls + ", " + every.withIt.triangles + ")");

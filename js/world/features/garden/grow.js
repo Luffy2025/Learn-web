@@ -186,6 +186,11 @@ export const COLLECTIONS = [
   // (stage 6d: grade 5's two (update 72); hidden till their crops are in the server's rows)
   { n: 13, name: "Orchard", needs: ["fruit.peach", "fruit.pomegranate", "fruit.fig", "fruit.cherry"], gems: 20, bags: 0, beans: 0 },
   { n: 14, name: "Sunny garden", needs: ["veg.ginger", "fruit.kiwi", "flower.orchid", "veg.taro", "fruit.mango"], gems: 0, bags: 0, beans: 1 },
+  // (stage 7d: grade 6's two; 7e: grade 7's (each shown once its crops are in the rows))
+  { n: 15, name: "Tropics", needs: ["fruit.coconut", "fruit.papaya", "fruit.macadamia", "fruit.lychee"], gems: 20, bags: 0, beans: 0 },
+  { n: 16, name: "Garden pond", needs: ["flower.peony", "veg.tea", "veg.bamboo", "veg.artichoke", "flower.lotus"], gems: 0, bags: 0, beans: 1 },
+  { n: 17, name: "Spice market", needs: ["veg.coffee", "veg.vanilla", "veg.ginseng", "fruit.cocoa", "flower.saffron"], gems: 20, bags: 0, beans: 0 },
+  { n: 18, name: "Last harvest", needs: ["veg.yam", "flower.cherry_blossom", "fruit.starfruit", "fruit.olive", "flower.moonflower"], gems: 0, bags: 0, beans: 1 },
 ];
 // ----- Precious crops (stage 4d: their rows' `special`, `beans`, `one`; `for_sale` false, so every list filtering on it
 // leaves them out by itself; what shows them reads `special`) -----

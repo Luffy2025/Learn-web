@@ -64,6 +64,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | A2 The Admin panel's money as much as you like (update 77: the product owner's ask, 29 December 2026) | as asked | ☑ (29 Dec 2026: update 77) |
 | 7c2a The premium side: the third look, the buy, the plants, the gate, the lion, the coat (update 78) | T7c2a.1 ☑ · T7c2a.2 ☑ · T7c2a.3 ☑ · T7c2a.4 ☑ · T7c2a.5 ☑ · T7c2a.6 ☑ · T7c2a.7 ☑ · T7c2a.8 ☑ | ☑ (29 Dec 2026: update 78) |
 | 7c2b The premium side: the paddock's lanterns (update 79) | T7c2b.1 ☑ · T7c2b.2 ☑ | ☑ (29 Dec 2026: update 79) |
+| 7d Grade 6's crops (update 80) | T7d.1 ☑ · T7d.2 ☑ · T7d.3 ☑ · T7d.4 ☑ · T7d.5 ☑ · T7d.6 ☑ | ☑ (29 Dec 2026: update 80) |
+| 7e Grade 7's crops (update 81) | T7e.1 ☐ · T7e.2 ☐ · T7e.3 ☐ · T7e.4 ☐ · T7e.5 ☐ · T7e.6 ☐ | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -5136,6 +5138,62 @@ After 7c2a. Update 79: the buy opens to players with it (before 6 February 2027)
   the Result; a stage review; at the end of 7c the full set of reviews (REVIEWS.md); main; 79 live.
 - **Done when**: all pass; on main; 79 live.
 - **Size**: M
+
+## Stage 7d: grade 6's crops (the PRD's "The contract: stages 7d and 7e")
+
+After 7c2b. The product owner (29 December 2026): "plan grades 6 and 7 crops"; papaya for dragon fruit, olives for
+truffle. Update 80. Tests: only the pages each change touches, World pages one at a time, once at the end. No stop for the
+models' looks (checked by me, close up). 7e is the same for grade 7 (update 81, `farm_crops_11.py`, `ON_SALE` 8).
+
+### T7d.1 The numbers model
+- **Change**: `tools/farm-economy.mjs`: papaya for dragon fruit, olives for truffle, cocoa at 91; the rows' stages `7d`
+  and `7e`; `ON_SALE` 7; the event crops' prices for levels 71 to 100 (the check to 100); the two collections
+  (`COLLECTIONS_80`); `rowsSql80`, `--sql80`; `--json`; `grow.js`'s collections.
+- **Done when**: `--check` passes; older printers unchanged.
+- **Size**: S
+
+### T7d.2 The models and pictures (**risky**: the look)
+- **Change**: `farm_crops_10.py`: the nine, each its reference and look-alikes first; their cells on the second sheet;
+  registry, `collide.json`, index.js `MODELS`, BLENDER.md, SIZES.md.
+- **Done when**: the Node checks; looked at close up beside their look-alikes and on the field.
+- **Size**: L
+
+### T7d.3 Update 80
+- **Change**: `supabase/updates/update-80-farm-crops-6.sql` (stops without 79; safe twice): the nine rows and the
+  two collections; setup.sql; the migration.
+- **Done when**: the SQL test both ways.
+- **Size**: S
+
+### T7d.4 The pretend server and the page
+- **Change**: `fake.js` (`FB.farmGrade6Off`, implied by `farmPremium2Off`: no stage `7d` rows, no collections 15 and 16;
+  the event prices the model's either way: no page test reads them above level 70); the Shop, the Crop book, the field
+  and the 3D read the rows: checked.
+- **Done when**: `node --check`; `tsc`.
+- **Size**: S
+
+### T7d.5 The tests
+- **Change**: Node (rows, models, sheets); the SQL test (`ran80`; the grade counts); steps83 (the 22 costliest kinds by
+  their real triangles and parts; the shared-mound list), steps88, steps89 (the collections), steps95.
+- **Done when**: written; run with the rest in T7d.6.
+- **Size**: S
+
+### T7d.6 The test run, the docs, the stage review, main
+- **Change**: the pages touched, one at a time; `npm run check`; the SQL test both ways; the docs; `?v=`; the Result; the
+  board; a stage review; main; 80 checked live.
+- **Done when**: all pass; on main; 80 live.
+- **Size**: M
+
+## Stage 7e: grade 7's crops
+
+After 7d. Update 81. As 7d's tasks, with what differs:
+- **T7e.1 The numbers model**: `ON_SALE` 8; the two collections (`COLLECTIONS_81`); the event prices for levels 86 to 100
+  again; `rowsSql81`. Size S.
+- **T7e.2 The models and pictures** (**risky**): `farm_crops_11.py`, the ten; their cells on the second sheet, or a third
+  if the second would pass about 270 KB (the page's cell lookup taught a third sheet then). Size L.
+- **T7e.3 Update 81**: stops without 80 (its row `fruit.coconut`); the ten rows, the two collections, the prices. Size S.
+- **T7e.4 The pretend server**: `FB.farmGrade7Off` (implied by `farmGrade6Off`). Size S.
+- **T7e.5 The tests**: as 7d's, `ran81`. Size S.
+- **T7e.6 The test run, the docs, the stage review, main**: as 7d's; 81 live. Size M.
 
 ### Stage 6c's task review (26 December 2026)
 A fresh reviewer (read the code each task changes): 2 Blockers, 7 Major, 9 Minor, 3 Nits, all taken in:

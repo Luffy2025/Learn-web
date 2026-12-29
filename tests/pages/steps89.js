@@ -168,6 +168,17 @@ const H = 3600 * 1000;
     check(await until(() => col(12)) && !col(13) && !col(14) && !S().rows.crops.some((c) => c.stage === "6"), "before update 72: neither, nor grade 5's crops");
     FB.farmGrade5Off = false;
     S().rows = await Server.farmRows();
+    // (stage 7d: grade 6's two collections; before update 80 neither, nor its crops)
+    await open();
+    place("book").click();
+    check(await until(() => col(16)) && /Tropics/.test(col(15).textContent) && /20 gems/.test(col(15).textContent) && /Garden pond/.test(col(16).textContent) && /golden bean/.test(col(16).textContent) && !col(17) && S().rows.crops.filter((c) => c.stage === "7d" && c.for_sale).length === 9, "grade 6's two collections in the Crop book: Tropics (20 gems), Garden pond (a golden bean); grade 7's not yet");
+    FB.farmGrade6Off = true;
+    S().rows = await Server.farmRows();
+    await open();
+    place("book").click();
+    check(await until(() => col(14)) && !col(15) && !col(16) && !S().rows.crops.some((c) => c.stage === "7d"), "before update 80: neither, nor grade 6's crops");
+    FB.farmGrade6Off = false;
+    S().rows = await Server.farmRows();
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

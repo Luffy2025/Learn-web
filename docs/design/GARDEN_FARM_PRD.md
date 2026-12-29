@@ -3691,6 +3691,110 @@ good, the buy per event, "has" for each (M3); the plants on steps 2 and 4 (M4); 
 painted band (M7); Reset, gem packs, the gate's own look, the tests, the sources, the storage, short of gems (minors);
 step 6's 120 (nit).
 
+### The contract: stages 7d and 7e (grades 6 and 7's crops: R9, levels 71 to 100; written 29 December 2026, its review taken in)
+
+**The product owner's ask** (29 December 2026): after the premium side, "plan grades 6 and 7 crops"; grade 6's
+**dragon fruit becomes papaya** (the premium side has a dragon fruit tree) and grade 7's **truffle becomes olives** (the
+pigs make truffles). As 6d did grade 5: the numbers model's crops, each its own model and picture, on sale by their
+levels; two stages: **7d grade 6** (levels 71 to 85, update 80) and **7e grade 7** (86 to 100, update 81). (A default
+for the product owner: the model's most active player is level 54 after a year, so these grades are for the long run;
+built now as asked.)
+
+**The crops** (the numbers model's rows: prices from the grade; R9's rhythms, the long ones first):
+
+| Grade 6 | Level | Rhythm | | Grade 7 | Level | Rhythm |
+| --- | --- | --- | --- | --- | --- | --- |
+| Coconut | 71 | once a day | | Coffee | 86 | once a day |
+| Peonies | 72 | every other day | | Vanilla | 87 | every other day |
+| **Papaya** (was dragon fruit) | 73 | a few days away | | Ginseng | 88 | a few days away |
+| Macadamia | 74 | once a week | | Yam | 89 | once a week |
+| Lychee | 75 | overnight | | Cocoa | **91** (was 90: Purple crystal soil's) | overnight |
+| Tea | 77 | morning to after school | | Cherry blossom | 92 | morning to after school |
+| Bamboo shoots | 80 | back in a couple of hours | | Saffron | 95 | back in a couple of hours |
+| Artichoke | 83 | back in an hour | | Starfruit | 97 | back in an hour |
+| Lotus | 85 | overnight | | **Olives** (was truffle) | 99 | a few days away |
+| | | | | Moonflowers | 100 | once a day |
+
+(Lotus is grade 6's second overnight crop, olives and moonflowers grade 7's second few-days and once-a-day: a choice for
+the plant of the day and the day's gift at a grade's end, as mango is grade 5's.) The rows' stage `7d` and `7e` (the
+event crops' `7` kept theirs: no filter by stage ever takes one for the other); their sorts after grade 5's (62 to 70,
+71 to 80: clear of the travel crops' 400s and the event crops' 700s).
+
+**Each its own model** (`farm_crops_10.py` for grade 6, `farm_crops_11.py` for grade 7: Model Scripts with
+`crop_kit.py`'s helpers, as `farm_crops_9.py`): the ripe plant only, its foot on the shared mound; one material and one
+mesh each (`..._own`), at most about 2,000 triangles; each crop's reference first in its script; the previews checked
+close up beside its look-alikes, then on the field beside the other crops. The trees each their own outline, crowns at
+most 0.65 m across, fruit where the farm's 42° slant sees it (on the crown's front and outer side; cocoa's pods on the
+trunk's front, coconuts at the crown's front under the fronds' tips), larger than life where a real one would be under
+2 px. Heights in proportion to the avatar (SIZES.md's ripe crops row; coconut tall by nature, capped at 0.75 m as mango):
+- **Coconut** (0.75 m): a curved, ringed palm trunk, a top of long feathery fronds arching out, a cluster of round green
+  coconuts at the front of the crown. (Not the papaya's straight trunk and split leaves, nor the dragon fruit tree.)
+- **Peonies** (0.45 m): a round bush of deep-cut leaves with huge ruffled pink and cream flowers, a few round buds. (Not
+  the roses: bigger, rounder, ruffled flowers, no thorny canes.)
+- **Papaya** (0.7 m): a straight slim pale trunk, a few huge deeply split leaves on long stalks at the top, a ring of
+  green-orange papayas clustered at the trunk's top. (Not the coconut's fronds, the fig's lobes or the taro's arrowheads.)
+- **Macadamia** (0.6 m): a dense tree of long holly-edged dark leaves, round green husked nuts in hanging strings, a few
+  split showing the brown nut. (Not the mandarins' orange balls or the avocado's dark fruit.)
+- **Lychee** (0.6 m): a broad dome of glossy pointed leaves, bunches of bumpy rose-red lychees hanging at its front, one
+  peeled white. (Not the cherries' pairs on a lollipop, nor the pomegranate's crowned fruit.)
+- **Tea** (0.4 m): a clipped, flat-topped bush of small glossy dark leaves with bright pale new tips across its top. (Not
+  the other bushes: flat-topped, the pale tips.)
+- **Bamboo shoots** (0.5 m): a few tall thin green canes with narrow leaf sprays, and fat brown-sheathed shoots coming up
+  from the mound at the front. (Not the asparagus's spears or the sugar cane: the canes' leaf sprays and the fat shoots.)
+- **Artichoke** (0.5 m): a fountain of big silvery jagged leaves, two or three green globe heads on stout stems, one
+  opening purple. (Not the cabbage: the silver jagged leaves, the globes on stems.)
+- **Lotus** (0.45 m): a small round glazed water bowl on the mound, big round green pads on it and over its rim, one pink
+  lotus flower and a seed pod on tall stems. (Not the lilies or orchids: the bowl, the pads.)
+- **Coffee** (0.65 m): an upright shrub of long glossy dark leaves in pairs, red and green coffee cherries in clusters
+  along its branches' front. (Not the pomegranate's crowned fruit, the mandarins or the tea's flat top.)
+- **Vanilla** (0.6 m): a green vine climbing a wooden post, thick oval leaves, long dark green vanilla pods hanging in
+  bunches, a few pale yellow flowers. (Not the beans, kiwi, passion fruit or the moonflowers' cane frame: one post, the
+  pods.)
+- **Ginseng** (0.35 m): low, a whorl of five-fingered leaves on a stem, a tight bunch of bright red berries on top, a
+  pale forked root showing at the front of the mound. (Not the strawberries or wasabi: the whorl, the red bunch, the
+  root.)
+- **Yam** (0.45 m): a twining vine on a short wooden tripod, heart-shaped leaves, a big rough brown yam showing at the
+  mound's front. (Not the sweet potato, taro or potato: the tripod, the big tuber.)
+- **Cocoa** (0.65 m): a small tree with long drooping leaves, big ribbed yellow-orange cocoa pods growing straight from
+  its trunk's front. (Not the papaya: pods on the trunk, a leafy crown.)
+- **Cherry blossom** (0.6 m): a little tree on a dark trunk, its crown dense pale-pink pompoms of blossom, a few petals
+  on the mound. (Not the plum blossom's bare twigs, nor the cherries' red fruit.)
+- **Saffron** (0.25 m): a low clump of grassy leaves with lilac crocus cups, each showing three red threads. (Not the
+  lavender's spikes.)
+- **Starfruit** (0.6 m): a tree of small paired leaves with yellow five-ridged starfruit hanging at its front, one cut to a
+  star. (Not the mango, mandarins, macadamia or moon cake blossom: the star shape.)
+- **Olives** (0.6 m): a gnarled twisted trunk, a loose crown of narrow silvery-grey leaves, dark purple and green olives
+  along the branches. (Not the macadamia's dark leaves or the avocado: silver-grey, gnarled.)
+- **Moonflowers** (0.6 m): a vine up a little three-cane frame, heart-shaped leaves, big white trumpet flowers open on its
+  front. (Not the beans, peas or vanilla: the cane frame, the white trumpets; not the moon cake blossom's gold discs.)
+
+**The pictures** on the second sprite sheet (25 cells, 149 KB, one palette of 256 colours; 34 with grade 6), under its
+300 KB; making it again re-picks the colours, so its travel, grade 5 and event cells are looked at again; **grade 7 on a
+third sheet** if the second would pass about 270 KB or its colours band. The first sheet left as it is (398 KB).
+
+**Collections** (the Crop book, as 6d's: 20 gems and a golden bean each; `grow.js`'s copy too): grade 6 **Tropics**
+(coconut, papaya, macadamia, lychee) and **Garden pond** (peonies, tea, bamboo shoots, artichoke, lotus); grade 7 **Spice
+market** (coffee, vanilla, ginseng, cocoa, saffron) and **Last harvest** (yam, cherry blossom, starfruit, olives,
+moonflowers).
+
+**On sale and prices**: `ON_SALE` 7 in 7d (grade 6), 8 in 7e (grade 7); every older row and sort as it is; the travel
+crops keep theirs (pinned to grade 4: still above the best day crop). **The events' crops are priced by your grade, as
+7c's contract promised (at least 0.9 × your best crop of the same rhythm)**: updates 80 and 81 also write
+`farm_event_prices` for levels 71 to 100 (all four event crops, the premium twins equal), and the model's check runs to
+level 100. Each update only adds rows (and those prices); 80 stops without 79, 81 without 80 (a row of 80's:
+`fruit.coconut`); safe twice.
+
+**Tests**: the model (each crop the best for its label within its grade, its seed at most 12% of its crop, level pace,
+the gem check with the collections, the event crops to level 100); Node (rows, models: triangles, one material, the
+sheets' cells and size); the SQL test both ways (the rows, `ran80 ? 7 : ran72 ? 6 : 5` where grades are counted, the
+collections, the event prices); the pages: steps83 (its 22 costliest kinds picked by their real triangles and parts, the
+new models in its shared-mound list), steps88, steps89 (the collections: before 80 not there), steps95.
+
+**The plan's review** (29 December 2026: one reviewer): 0 Blockers, 3 Major, 6 Minor, 1 Nit, all taken in: the stages
+`7d`/`7e` (M1); the event crops priced by grade to level 100 (M2); each crop its height, outline and look-alikes (M3);
+the lotus bowl and cocoa's and coconuts' fruit decided; the collections' rewards and grow.js; steps89, steps83's picks,
+the SQL counts; a third sheet if needed; 81's guard; 7e's own tasks; the timing said; the collections' names.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -5780,6 +5884,25 @@ from 1 up to a thousand million million (what the farm's numbers hold safely); t
 - **The stage review** (0 Blockers, 1 Major, 1 Minor), taken in: the merchant's "decorations left" never counts the
   event's lanterns (`farm_merchant_json_at` copied into 79: "You have every decoration for your paddock" stays true,
   each turn's visits right), a SQL check for it. Kept: a tester or the admin may give the lanterns as any decoration.
+
+## Result: stage 7d
+
+**Built (29 December 2026)** (on main once tested: Supabase's GitHub link runs update 80).
+
+- **What it does**: grade 6's nine crops on sale from their levels (71 to 85: coconut, peonies, papaya (for dragon fruit),
+  macadamia, lychee, tea, bamboo shoots, artichoke, lotus), each its own model and picture; Crop book collections 15
+  Tropics (20 gems) and 16 Garden pond (a golden bean), as 6d's two; the event crops priced by grade 6 from level 71
+  (at least 0.9 × your best crop of the same rhythm; the premium twins the same). Grade 7's rows are in the model (stage
+  `7e`, cocoa at 91, olives for truffle), on sale with 7e.
+- **Changed while building**: the collections' rewards as 6d's (the first 20 gems, the second a golden bean: the plan's
+  summary said both each); the crowns of macadamia, lychee and tea given a dark leafy body (first see-through); the
+  coconut's fronds arching down; the lotus's pads bigger; steps83 plants grade 6's five costliest in place of five old
+  kinds (its field budgets: 29 draws, 31k triangles more, within 35 and 80k).
+- **Tests**: the model (3,861), Node (359), `npm run check`, the SQL test both ways (1,139; 1,102); the pages: steps83 (180),
+  steps88 (49), steps89 (36), steps95 (80). All pass.
+- **The stage review** (0 Blockers, 0 Major, 2 Minor, 3 Nits), taken in: steps89 shows Tropics and Garden pond with grade
+  6 and neither before update 80; the tasks say the pretend server serves the model's event prices either way (no page
+  test reads them above level 70); the update's file name; the model's stale comments.
 
 ## Where it comes from
 

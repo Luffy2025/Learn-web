@@ -1205,7 +1205,7 @@
   }
  },
  "sheet2": {
-  "file": "farm_sprites_2_25.png",
+  "file": "farm_sprites_2_34.png",
   "cols": 6,
   "cells": {
    "veg.sea_kale": 0,
@@ -1232,7 +1232,16 @@
    "fruit.mandarin": 21,
    "flower.plum_blossom": 22,
    "fruit.dragon_fruit": 23,
-   "flower.moon_cake_blossom": 24
+   "flower.moon_cake_blossom": 24,
+   "fruit.coconut": 25,
+   "flower.peony": 26,
+   "fruit.papaya": 27,
+   "fruit.macadamia": 28,
+   "fruit.lychee": 29,
+   "veg.tea": 30,
+   "veg.bamboo": 31,
+   "veg.artichoke": 32,
+   "flower.lotus": 33
   },
   "metres": {
    "veg.sea_kale": 0.5962,
@@ -1259,7 +1268,16 @@
    "fruit.mandarin": 0.7385,
    "flower.plum_blossom": 0.795,
    "fruit.dragon_fruit": 0.8122,
-   "flower.moon_cake_blossom": 0.6832
+   "flower.moon_cake_blossom": 0.6832,
+   "fruit.coconut": 1.026,
+   "flower.peony": 0.6122,
+   "fruit.papaya": 0.9771,
+   "fruit.macadamia": 0.7362,
+   "fruit.lychee": 0.7993,
+   "veg.tea": 0.7719,
+   "veg.bamboo": 0.7194,
+   "veg.artichoke": 0.7745,
+   "flower.lotus": 0.671
   },
   "feet": {
    "veg.sea_kale": [
@@ -1361,6 +1379,42 @@
    "flower.moon_cake_blossom": [
     0.4972,
     0.7646
+   ],
+   "fruit.coconut": [
+    0.4529,
+    0.7156
+   ],
+   "flower.peony": [
+    0.4885,
+    0.7699
+   ],
+   "fruit.papaya": [
+    0.5013,
+    0.7479
+   ],
+   "fruit.macadamia": [
+    0.4937,
+    0.756
+   ],
+   "fruit.lychee": [
+    0.495,
+    0.7353
+   ],
+   "veg.tea": [
+    0.4954,
+    0.6755
+   ],
+   "veg.bamboo": [
+    0.4867,
+    0.7878
+   ],
+   "veg.artichoke": [
+    0.4969,
+    0.7406
+   ],
+   "flower.lotus": [
+    0.4942,
+    0.7632
    ]
   },
   "boxes": {
@@ -1511,6 +1565,60 @@
    "flower.moon_cake_blossom": [
     0.2292,
     0.1198,
+    0.7604,
+    0.9375
+   ],
+   "fruit.coconut": [
+    0.2083,
+    0.1302,
+    0.7969,
+    0.8281
+   ],
+   "flower.peony": [
+    0.224,
+    0.1771,
+    0.7552,
+    0.9635
+   ],
+   "fruit.papaya": [
+    0.224,
+    0.1094,
+    0.7969,
+    0.8698
+   ],
+   "fruit.macadamia": [
+    0.2083,
+    0.0938,
+    0.75,
+    0.9167
+   ],
+   "fruit.lychee": [
+    0.2083,
+    0.1042,
+    0.8021,
+    0.8802
+   ],
+   "veg.tea": [
+    0.1719,
+    0.1823,
+    0.8177,
+    0.8281
+   ],
+   "veg.bamboo": [
+    0.2604,
+    0.1198,
+    0.776,
+    0.9531
+   ],
+   "veg.artichoke": [
+    0.1719,
+    0.2292,
+    0.8073,
+    0.9167
+   ],
+   "flower.lotus": [
+    0.224,
+    0.2135,
     0.7604,
     0.9375
    ]

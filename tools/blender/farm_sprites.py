@@ -236,6 +236,16 @@ CELLS2 = [
     # (stage 7c2a: the premium side's two plants)
     ("fruit.dragon_fruit", "crop_dragon_fruit.glb", True),
     ("flower.moon_cake_blossom", "crop_moon_cake_blossom.glb", True),
+    # (stage 7d: grade 6's nine)
+    ("fruit.coconut", "crop_coconut.glb", True),
+    ("flower.peony", "crop_peonies.glb", True),
+    ("fruit.papaya", "crop_papaya.glb", True),
+    ("fruit.macadamia", "crop_macadamia.glb", True),
+    ("fruit.lychee", "crop_lychee.glb", True),
+    ("veg.tea", "crop_tea.glb", True),
+    ("veg.bamboo", "crop_bamboo.glb", True),
+    ("veg.artichoke", "crop_artichoke.glb", True),
+    ("flower.lotus", "crop_lotus.glb", True),
 ]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")

@@ -96,6 +96,15 @@ const MODELS = {
   "flower.orchid": "garden.crop_orchids",
   "veg.taro": "garden.crop_taro",
   "fruit.mango": "garden.crop_mango",
+  "fruit.coconut": "garden.crop_coconut", // (stage 7d: grade 6's)
+  "flower.peony": "garden.crop_peonies",
+  "fruit.papaya": "garden.crop_papaya",
+  "fruit.macadamia": "garden.crop_macadamia",
+  "fruit.lychee": "garden.crop_lychee",
+  "veg.tea": "garden.crop_tea",
+  "veg.bamboo": "garden.crop_bamboo",
+  "veg.artichoke": "garden.crop_artichoke",
+  "flower.lotus": "garden.crop_lotus",
   "fruit.mandarin": "garden.crop_mandarins", // (stage 7c1: Lunar New Year's crops)
   "flower.plum_blossom": "garden.crop_plum_blossom",
   "fruit.dragon_fruit": "garden.crop_dragon_fruit", // (stage 7c2a: the premium side's plants)
