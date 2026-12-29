@@ -692,7 +692,7 @@ export const EVENT_CROPS = [
 // with farm gold while it's on; each its free twin's numbers exactly (grow, fruit, red lanterns, XP; its price the
 // same): gems buy a look, never more gold or red lanterns a plot)
 const premiumTwin = (id, name, twin, sort) => Object.assign({}, EVENT_CROPS.find((c) => c.id === twin), { id, name, sort, premium: true, twin });
-EVENT_CROPS.push(premiumTwin("fruit.dragon_fruit", "Dragon fruit tree", "fruit.mandarin", 3), premiumTwin("flower.moon_cake_blossom", "Moon cake blossom", "flower.plum_blossom", 4));
+EVENT_CROPS.push(premiumTwin("fruit.dragon_fruit", "Lunar dragon fruit tree", "fruit.mandarin", 3), premiumTwin("flower.moon_cake_blossom", "Moon cake blossom", "flower.plum_blossom", 4));
 export const EVENT_CROPS_76 = 2; // (update 76's: the free side's two; 78 adds the premium two)
 // (the ten steps: red lanterns earned in all, each its fixed reward: what, how many (gold: the level's task gold times n))
 export const EVENT_STEPS = [[10, "seeds", 6], [25, "bags", 3], [45, "gold", 3], [70, "gems", 10], [95, "acorns", 40], [120, "gold", 6], [145, "gems", 10], [165, "bags", 3], [185, "gems", 30], [200, "deco", "border_redlantern"]]
@@ -3354,7 +3354,7 @@ export function rowsSql78() {
     "-- (the numbers model's rows for update 78: node tools/farm-economy.mjs --sql78; don't edit by hand)",
     ins("farm_event_premium_steps", ["kind", "step", "what", "item", "sort"], EVENT_PREMIUM_STEPS.slice(0, EVENT_PREMIUM_STEPS_78), ["kind", "step", "item"]),
     ins("farm_coats", ["id", "animal", "name", "words"], COATS, ["id"]),
-    ins("farm_crops", ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "event", "lanterns", "premium"], eventCropRows(premium), ["id"]),
+    ins("farm_crops", ["id", "name", "kind", "level", "rhythm", "label", "grow", "regrow", "harvests", "fruit", "sell", "seed", "xp", "stage", "for_sale", "sort", "special", "event", "lanterns", "premium"], eventCropRows(premium).map((r) => (r.id === "fruit.dragon_fruit" ? Object.assign({}, r, { name: "Dragon fruit tree" }) : r)), ["id"]), // (78's own name: update 84 renames it)
     ins("farm_event_prices", ["crop", "level", "sell", "seed"], eventPriceRows(premium, 6), ["crop", "level"]),
     ins("farm_field_deco_kinds", ["id", "spot", "style", "name", "level", "price", "sort", "event"], EVENT_DECOS.slice(EVENT_DECOS_76), ["id"]),
     "-- (end of the numbers model's rows for update 78)",
@@ -3391,6 +3391,11 @@ export function rowsSql81() {
     "insert into farm_event_prices (crop, level, sell, seed) values\n" + prices.map((r) => "  (" + [r.crop, r.level, r.sell, r.seed].map(q).join(", ") + ")").join(",\n") + "\non conflict (crop, level) do update set sell = excluded.sell, seed = excluded.seed;",
     "-- (end of the numbers model's rows for update 81)",
   ].join("\n");
+}
+// (update 84's rows (the product owner, 29 December 2026): the dragon fruit tree is the Lunar dragon fruit tree)
+export function rowsSql84() {
+  const c = EVENT_CROPS.find((x) => x.id === "fruit.dragon_fruit");
+  return ["-- (the numbers model's rows for update 84: node tools/farm-economy.mjs --sql84; don't edit by hand)", "update farm_crops set name = '" + c.name.split("'").join("''") + "' where id = '" + c.id + "';", "-- (end of the numbers model's rows for update 84)"].join("\n");
 }
 // (update 83's rows (stage 7f): each Lunar New Year row's animal and lantern; the stall's earlier lanterns)
 export function rowsSql83() {
@@ -3607,6 +3612,7 @@ else if (main && args.includes("--sql80")) console.log(rowsSql80());
 else if (main && args.includes("--sql81")) console.log(rowsSql81());
 else if (main && args.includes("--sql82")) console.log(rowsSql82());
 else if (main && args.includes("--sql83")) console.log(rowsSql83());
+else if (main && args.includes("--sql84")) console.log(rowsSql84());
 else if (main && args.includes("--sql")) console.log(rowsSql());
 else if (main) {
   // (undefined: ON_SALE, now 8)

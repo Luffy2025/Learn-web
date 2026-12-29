@@ -26638,3 +26638,11 @@ begin
 end $$;
 revoke execute on function farm_tester_event_year(text, text) from public, anon;
 grant execute on function farm_tester_event_year(text, text) to authenticated;
+
+-- =====================================================================
+-- The Lunar dragon fruit tree (update 84).
+-- =====================================================================
+-- ----- Its new name -----
+-- (the numbers model's rows for update 84: node tools/farm-economy.mjs --sql84; don't edit by hand)
+update farm_crops set name = 'Lunar dragon fruit tree' where id = 'fruit.dragon_fruit';
+-- (end of the numbers model's rows for update 84)

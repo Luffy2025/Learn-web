@@ -6055,6 +6055,21 @@ in the admin thing".
 - **Tests:** SQL 1,172 in order and 1,135 with every update first; Node 365; the model 4,071; pages steps118 (new, 16),
   steps101 (37), 113, 114 (40), 115, 116, 117; `npm run check`.
 
+## Result: the Lunar dragon fruit tree and moon cake blossom redesigned (update 84)
+
+The product owner (29 December 2026): "Make the dragon fruit tree call lunar dragon fruit tree and also redesign it to
+fit the theme like change the leaves red purple … and also redesign the moon cake blossom because it looks way too
+normal, fantasy is the key for these limited and special seeds" (a rule for every event's special plants from now on).
+
+- **The Lunar dragon fruit tree** (`farm_crops_event.py`): a twisted plum-dark trunk; crimson-to-purple stems arching out
+  with flame-shaped crimson and purple leaves; glowing pink fruit with gold scales; a gold dragon coiling up the trunk;
+  a gold pearl on top. Its name in the numbers model, the registry and the server (update 84: only its name; 78's file
+  keeps its own).
+- **Moon cake blossom:** a slim silver trunk; a crown of midnight-blue leaves speckled with stars; golden moon-cake
+  blooms; a pale full moon on top (a gold crescent first: it read as a banana). 0.68 m with its moon.
+- Their plot pictures re-rendered (the second sheet); the version stamp moved on so phones fetch them.
+- **Tests:** SQL 1,174 in order; the model, Node, pages steps115 and 116.
+
 ## Final review: stage 7 (updates 73 to 82)
 
 Five fresh reviewers (docs/REVIEWS.md): code and architecture (lenses 1, 2), tests (3), data and security (4, 5),
@@ -6100,7 +6115,7 @@ performance and UI (6, 7), readiness (8). No Blocker. What they found and what w
 - **Live:** each push's "Supabase Preview" check passed for updates 73 to 81 (checked after each push, and the live
   functions answered); 82 is checked the same way after its push.
 
-The product owner signs stage 7 off.
+**Signed off by the product owner, 29 December 2026** (stage 7 finished; next: a second farm event).
 
 ## Where it comes from
 

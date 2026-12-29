@@ -1277,8 +1277,8 @@
    "trophy.gold": 1.6313,
    "fruit.mandarin": 0.7385,
    "flower.plum_blossom": 0.795,
-   "fruit.dragon_fruit": 0.8122,
-   "flower.moon_cake_blossom": 0.6832,
+   "fruit.dragon_fruit": 0.9058,
+   "flower.moon_cake_blossom": 0.7912,
    "fruit.coconut": 1.026,
    "flower.peony": 0.6122,
    "fruit.papaya": 0.9771,
@@ -1393,12 +1393,12 @@
     0.7163
    ],
    "fruit.dragon_fruit": [
-    0.4888,
-    0.7343
+    0.4988,
+    0.7317
    ],
    "flower.moon_cake_blossom": [
-    0.4972,
-    0.7646
+    0.501,
+    0.7945
    ],
    "fruit.coconut": [
     0.4529,
@@ -1617,16 +1617,16 @@
     0.8646
    ],
    "fruit.dragon_fruit": [
-    0.1667,
-    0.1354,
+    0.2188,
+    0.1146,
     0.8021,
-    0.8802
+    0.8594
    ],
    "flower.moon_cake_blossom": [
-    0.2292,
-    0.1198,
-    0.7604,
-    0.9375
+    0.2656,
+    0.1615,
+    0.7396,
+    0.9427
    ],
    "fruit.coconut": [
     0.2083,

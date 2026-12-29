@@ -54,6 +54,7 @@ const sql80 = fs.readFileSync(new URL("../../supabase/updates/update-80-farm-cro
 const sql81 = fs.readFileSync(new URL("../../supabase/updates/update-81-farm-crops-7.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql82 = fs.readFileSync(new URL("../../supabase/updates/update-82-admin-start-over.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql83 = fs.readFileSync(new URL("../../supabase/updates/update-83-farm-year-animal.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql84 = fs.readFileSync(new URL("../../supabase/updates/update-84-lunar-dragon-fruit.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -178,6 +179,7 @@ let ran80 = ALL; // (update 80 (stage 7d) likewise: grade 6's crops)
 let ran81 = ALL; // (update 81 (stage 7e) likewise: grade 7's crops)
 let ran82 = ALL; // (update 82 likewise: the Admin panel's start over)
 let ran83 = ALL; // (update 83 (stage 7f) likewise: the year's animal)
+let ran84 = ALL; // (update 84 likewise: the Lunar dragon fruit tree)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -227,7 +229,7 @@ const after47 = async () => {
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
   if (ran75) await db.exec(sql75);
-  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83);
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83); if (ran84) await db.exec(sql84);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -5637,9 +5639,21 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 82 first/.test(stopped83), "update 83 without 82: stops with its message (" + stopped83 + ")");
 }
 
+// ===== Update 84: the Lunar dragon fruit tree (its name) =====
+{
+  await db.exec(sql84);
+  await db.exec(sql84); // (safe to run twice)
+  ran84 = true;
+  const name = (await db.query("select name from farm_crops where id = 'fruit.dragon_fruit'")).rows[0].name;
+  check(sql84.includes(M.rowsSql84()) && name === "Lunar dragon fruit tree" && name === M.EVENT_CROPS.find((c) => c.id === "fruit.dragon_fruit").name, "update 84 runs, and runs again: the Lunar dragon fruit tree, the model's name");
+  const guard84 = sql84.slice(sql84.indexOf("do $$"), sql84.indexOf("end $$;") + "end $$;".length);
+  const stopped84 = await db.exec(guard84.replace("'farm_tester_event_year'", "'farm_no_such_function'")).then(() => "", (e) => e.message);
+  check(/^Run update 83 first/.test(stopped84), "update 84 without 83: stops with its message (" + stopped84 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 83): " + failed + " failed, " : "Farm (updates 38 to 83): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 84): " + failed + " failed, " : "Farm (updates 38 to 84): ") + passed + " checks passed");
 if (failed) process.exit(1);

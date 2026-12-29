@@ -1359,7 +1359,7 @@ export function eventEndWords(end, rows) {
 export const PREMIUM_GEMS = 300;
 export const hasPremium = (ev, rows) => Boolean(ev && ev.premium !== undefined && rows && (rows.eventPremiumSteps || []).some((p) => p.kind === ev.kind));
 export const premiumOf = (rows, ev, step) => ((rows && rows.eventPremiumSteps) || []).filter((p) => p.kind === ev.kind && (step === undefined || p.step === step)).sort((a, b) => a.sort - b.sort);
-// (a premium reward in words: "the dragon fruit tree", "the red moon gate for your field", "a lion dance lion for Build",
+// (a premium reward in words: "the lunar dragon fruit tree", "the red moon gate for your field", "a lion dance lion for Build",
 // "the New Year coat for a sheep", "red paper lanterns for your paddock")
 export function premiumWords(p, rows) {
   const find = (list, id) => ((rows && rows[list]) || []).find((x) => x.id === id);

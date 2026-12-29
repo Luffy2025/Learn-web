@@ -1,7 +1,7 @@
 // Sunrise: the Farm's stage 7c2a (Lunar New Year's premium side), on a phone's size, from the Dashboard's farm window:
 // before update 78 nothing of it; before every row's there, "isn't ready yet"; its line and price, its
 // rewards in words on each step; short of gems; bought (asked first: what's new, what's left; gems never buy steps); the
-// free side claimed first, then step 2's premium reward still claimed; the dragon fruit tree's seeds with the crops; every
+// free side claimed first, then step 2's premium reward still claimed; the lunar dragon fruit tree's seeds with the crops; every
 // step: the moon gate, the lion, the coat; the coat put on a sheep in the ranch and taken off; every button 44 px.
 const check = (cond, name) => log(cond ? "ok  " : "FAIL", name);
 const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch (e) {} await wait(100); } return false; };
@@ -51,7 +51,7 @@ const at = (iso) => Date.parse(iso) - Date.now();
     FB.farmPremiumOff = false;
     FB.farmPremium2Off = true; // (update 78 alone: update 79's lanterns are steps116's)
     check(await open() && await eventPlace() && /The premium side isn't ready yet: it comes before the event\./.test(line().textContent) && !getIt(), "before every row's there: \"The premium side isn't ready yet\"");
-    check(/Premium: the dragon fruit tree/.test(step(2).textContent) && /Premium: a lion dance lion for Build and the New Year coat for a sheep/.test(step(10).textContent) && !step(1).querySelector(".farmEventPremium"), "each step's premium reward in words (step 10: two); none on step 1");
+    check(/Premium: the lunar dragon fruit tree/.test(step(2).textContent) && /Premium: a lion dance lion for Build and the New Year coat for a sheep/.test(step(10).textContent) && !step(1).querySelector(".farmEventPremium"), "each step's premium reward in words (step 10: two); none on step 1");
     // ----- ready: short of gems, then bought (the free side claimed first) -----
     FB.farmPremiumReady = true;
     me.totals["event:lunar_2027"] = 50;
@@ -66,7 +66,7 @@ const at = (iso) => Date.parse(iso) - Date.now();
     check(asked.some((q) => /^Get Lunar New Year's premium side for 300 gems\? \| You'll get 5 new things\. You'll have 100 gems left\. Gems never buy steps/.test(q)), "asked first: what's new, what's left, gems never buy steps");
     check(await until(() => /The premium side is yours this year/.test(line().textContent) && step(2).querySelector(".farmEventClaim")) && !step(1).querySelector(".farmEventClaim") && /1/.test((place("event").querySelector(".farmDot") || {}).textContent || ""), "bought after the free side: step 2's premium reward waits to be claimed (the dot says 1)");
     step(2).querySelector(".farmEventClaim").click();
-    check(await until(() => /^Step 2: premium: the dragon fruit tree\. Its seeds are with the event's crops here\./.test(said())) && (me.unlocks || []).includes("fruit.dragon_fruit"), "step 2: the dragon fruit tree unlocked (" + said() + ")");
+    check(await until(() => /^Step 2: premium: the lunar dragon fruit tree\. Its seeds are with the event's crops here\./.test(said())) && (me.unlocks || []).includes("fruit.dragon_fruit"), "step 2: the lunar dragon fruit tree unlocked (" + said() + ")");
     const crop = (id) => panel() && panel().querySelector('.farmEventCrop[data-crop="' + id + '"]');
     check(await until(() => crop("fruit.dragon_fruit") && crop("fruit.dragon_fruit").querySelector(".farmEventSeed")) && !crop("flower.moon_cake_blossom"), "its seeds with the event's crops (moon cake blossom not yet)");
     crop("fruit.dragon_fruit").querySelector('.farmEventSeed[data-n="1"]').click();

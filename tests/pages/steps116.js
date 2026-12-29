@@ -51,7 +51,7 @@ const at = (iso) => Date.parse(iso) - Date.now();
     await eventPlace();
     check(/Ready once you have the paddock/.test(step(8).textContent), "step 8 without the paddock: \"Ready once you have the paddock\"");
     panel().querySelector(".farmEventClaimAll").click();
-    check(await until(() => /premium: the dragon fruit tree/.test(said())) && !me.claims.has("event:lunar_2027:8:p") && me.claims.has("event:lunar_2027:10:p"), "Claim all: every step but the lanterns (" + said() + ")");
+    check(await until(() => /premium: the lunar dragon fruit tree/.test(said())) && !me.claims.has("event:lunar_2027:8:p") && me.claims.has("event:lunar_2027:10:p"), "Claim all: every step but the lanterns (" + said() + ")");
     check(await until(() => !step(8).querySelector(".farmEventClaim") && !panel().querySelector(".farmEventClaimAll")) && !place("event").querySelector(".farmDot"), "the waiting lanterns: no Claim, no dot");
     // ----- the paddock: the lanterns claimed, in the paddock -----
     await Server.farmBuyPaddock(null);
