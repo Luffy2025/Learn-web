@@ -218,11 +218,12 @@ html.calmMotion .worldNote.busy::before {
   z-index: 30;
   margin: 0;
   padding: 6px 12px;
-  border-radius: 999px;
+  width: max-content;
+  max-width: calc(100% - 16px); /* (a phone: on more lines, never off the screen) */
+  border-radius: 14px;
   background: rgba(59, 42, 38, 0.72);
   color: white;
   font-size: 13px;
-  white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;
 }
