@@ -1,7 +1,8 @@
 """The Farm's event things (docs/design/GARDEN_FARM_PRD.md, "The contract: stage 7c"): Lunar New Year's red lantern post,
 from the event's stall, placed in Build as often as you like (an earned thing: decision 0012's `farm_event`). A Model
 Script: see docs/BLENDER.md. Sunrise's own soft storybook shapes, in proportion to the avatar (about 1.6 m: SIZES.md), a
-prop's budget (ASSET_GUIDELINES.md), collision built in (COLLISION.md).
+prop's budget (ASSET_GUIDELINES.md; stage 7h: one material of two tiny pictures, `k.painted_bands`), collision built in
+(COLLISION.md).
 
 Its reference first:
 
@@ -28,8 +29,24 @@ import sunrise_kit as k  # noqa: E402
 opts = k.args()
 
 
+FAMILY = ["farm_stone", "event_red_wood", "event_gold", "event_glow", "event_red_cloth", "event_white_fur", "event_eye_dark"]
+
+
+def family():
+    """Stage 7h: both things' materials, so each one's painted bands are the same picture (`event_things_paint`: one
+    material, one draw; k.painted_bands)."""
+    k.material("farm_stone", "#B4AA9A", "stone", rough=0.9)
+    k.material("event_red_wood", "#8E2E24", "painted", rough=0.75)
+    k.material("event_gold", "#D8A830", "metal", rough=0.5, metal=0.25)
+    k.material("event_glow", "#E8402E", "cloth", emit="#FF5A3A", emit_strength=0.8)
+    k.material("event_red_cloth", "#C8302A", "cloth", rough=0.85)
+    k.material("event_white_fur", "#F4EEE2", "cloth", rough=0.95)
+    k.material("event_eye_dark", "#1E1410", "painted", rough=0.5)
+
+
 def lantern_post():
     k.empty_scene()
+    family()
     stone = k.material("farm_stone", "#B4AA9A", "stone", rough=0.9)
     post = k.material("event_red_wood", "#8E2E24", "painted", rough=0.75)
     gold = k.material("event_gold", "#D8A830", "metal", rough=0.5, metal=0.25)
@@ -45,12 +62,14 @@ def lantern_post():
         k.sphere(0.14, paper, at=(x, 0, 1.45), segments=14, rings=8, scale=(1, 1, 0.82))
         k.cylinder(0.07, 0.03, gold, at=(x, 0, 1.31), sides=12)
         k.cylinder(0.012, 0.14, gold, at=(x, 0, 1.22), sides=6)
+    k.painted_bands("event_things_paint", FAMILY)
     k.collide_cylinder(0.18, 1.95)
     k.finish("event_lantern_post", opts, budget=3000)
 
 
 def lion():
     k.empty_scene()
+    family()
     stone = k.material("farm_stone", "#B4AA9A", "stone", rough=0.9)
     red = k.material("event_red_cloth", "#C8302A", "cloth", rough=0.85)
     gold = k.material("event_gold", "#D8A830", "metal", rough=0.5, metal=0.25)
@@ -87,6 +106,7 @@ def lion():
     for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
         o.location = (-o.location.y, o.location.x, o.location.z)
         o.rotation_euler.z += math.pi / 2
+    k.painted_bands("event_things_paint", FAMILY)
     k.collide_box((0.55, 1.15, 0.9), at=(0, 0.05, 0.45))
     k.finish("event_lion", opts, budget=4000)
 

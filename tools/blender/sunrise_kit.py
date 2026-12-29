@@ -14,6 +14,7 @@ import argparse
 import math
 import os
 import sys
+import random
 
 import bpy
 import bmesh
@@ -1068,6 +1069,99 @@ def branch(path, radii, mat, sides=7, tile=1.2, u_wraps=1, up=(0, 0, 1), name="b
     bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(mat)
     return o
+
+
+def _linear_to_srgb(c):
+    c = max(0.0, min(1.0, c))
+    return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def _principled(m):
+    return next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+
+
+def painted_bands(name, order, height=256, width=4, inset=3):
+    """Stage 7h: every part's flat-colour material turned into one material of two small pictures, so a model is one
+    draw and its colours read as painted, not plastic (ASSET_GUIDELINES 4.2):
+    - the colour picture: a band per material in `order` (the family's own list of material names, the same for every
+      model of the family, so they share one picture), each its colour shaded darker at the foot to lighter at the
+      top, with faint paper ribs across it;
+    - the glow picture: the same bands, each flat at its material's glow (colour times strength, worked out in linear
+      colour and saved as sRGB, so it glows as before), black where it doesn't glow.
+    Each part's UVs (made for it: the kit's tubes have none) run up its own band by its height, so each part is shaded
+    on its own. The material is `name` (one-sided, matte); call it after building, before finish()."""
+    bpy.context.view_layer.update()  # (the last parts made have no world matrix yet: their heights read right)
+    parts = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.startswith("COL_")]
+    n = len(order)
+    look = {}
+    for key in order:
+        m = _materials.get(key) or bpy.data.materials.get(key)
+        assert m is not None, "painted_bands: no material " + key
+        b = _principled(m)
+        base = list(b.inputs["Base Color"].default_value)[:3]
+        em = list(b.inputs["Emission Color"].default_value)[:3]
+        st = b.inputs["Emission Strength"].default_value
+        look[key] = (base, [c * st for c in em] if st > 0 and max(em) > 0 else [0.0, 0.0, 0.0])
+    rnd = random.Random(7)
+    col = [0.0] * (width * height * 4)
+    glow = [0.0] * (width * height * 4)
+    ribs = [1.0 + rnd.uniform(-0.035, 0.035) for _ in range(height)]
+    for y in range(height):
+        i = min(n - 1, y * n // height)
+        y0, y1 = i * height / n, (i + 1) * height / n
+        t = max(0.0, min(1.0, (y + 0.5 - y0 - inset) / max(1.0, y1 - y0 - 2 * inset)))
+        base, em = look[order[i]]
+        shade = (0.86 + 0.22 * t) * ribs[y]
+        c = [_linear_to_srgb(v) * shade for v in base]
+        g = [_linear_to_srgb(v) for v in em]
+        for x in range(width):
+            p = (y * width + x) * 4
+            col[p:p + 4] = [min(1.0, c[0]), min(1.0, c[1]), min(1.0, c[2]), 1.0]
+            glow[p:p + 4] = [g[0], g[1], g[2], 1.0]
+    pics = []
+    for nm, px in ((name + "_colour", col), (name + "_glow", glow)):
+        im = bpy.data.images.get(nm) or bpy.data.images.new(nm, width, height, alpha=False)
+        im.pixels.foreach_set(px)
+        im.pack()
+        pics.append(im)
+    m = bpy.data.materials.get(name)
+    if m is None:
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        m.use_backface_culling = True
+        nt = m.node_tree
+        b = _principled(m)
+        for im, socket in zip(pics, ("Base Color", "Emission Color")):
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = im
+            tex.interpolation = "Linear"
+            nt.links.new(tex.outputs["Color"], b.inputs[socket])
+        b.inputs["Emission Strength"].default_value = 1.0
+        b.inputs["Roughness"].default_value = 0.8
+        b.inputs["Metallic"].default_value = 0.0
+        _materials[name] = m
+    for o in parts:
+        keys = [s.material.name if s.material else None for s in o.material_slots]
+        assert all(k_ in look for k_ in keys), "painted_bands: " + o.name + " has a material not in the order: " + str(keys)
+        me = o.data
+        while me.uv_layers:  # (one layer, the same name on every part, so joining keeps them all)
+            me.uv_layers.remove(me.uv_layers[0])
+        uv = me.uv_layers.new(name="UVMap").data
+        zs = [(o.matrix_world @ v.co).z for v in me.vertices]
+        lo, hi = min(zs), max(zs)
+        span = max(hi - lo, 1e-6)
+        for poly in me.polygons:
+            i = order.index(keys[poly.material_index])
+            v0 = (i * height / n + inset) / height
+            v1 = ((i + 1) * height / n - inset) / height
+            for li in poly.loop_indices:
+                t = (zs[me.loops[li].vertex_index] - lo) / span
+                uv[li].uv = (0.5, v0 + (v1 - v0) * t)
+        me.materials.clear()
+        me.materials.append(m)
+        for poly in me.polygons:
+            poly.material_index = 0
+    return m
 
 
 def finish(name, opts, budget=None, smooth_angle=35, keep_origin=False):

@@ -4,8 +4,8 @@ for Build that the event's step 10 gives (an earned thing: decision 0012's `farm
 docs/BLENDER.md. One style for all twelve: a stylised figure of red and cream paper on a light gold frame, glowing
 softly (its material only: never a light), gold trim, on a low dark wooden base. In proportion to the avatar (about
 1.6 m: SIZES.md): about 0.8 to 1.15 m tall, the dragon about 1.6 m long; a prop's budget (ASSET_GUIDELINES.md: at most
-3,000 triangles, 4 materials, plain colours: no picture, so each file stays small for the Build tray); collision built
-in (COLLISION.md).
+3,000 triangles; stage 7h: one material of two tiny pictures, `k.painted_bands`: the four colours as painted bands, the
+paper's glow, one draw, so each file stays small); collision built in (COLLISION.md).
 
 References first (festival animal lanterns: paper on a wire frame, lit from inside, bold simple outlines, red with gold
 and cream; each animal known by its outline from the side, its head turned a little toward you):
@@ -99,6 +99,8 @@ def turn_all(deg):
 def done(name, deg=0):
     if deg:
         turn_all(deg)
+    # (stage 7h: the four flat colours as one painted material, shared by all twelve)
+    k.painted_bands("zodiac_lantern_paint", ["zodiac_red_paper", "zodiac_cream_paper", "zodiac_gold", "zodiac_dark_wood"])
     k.collide_parts(low=0.1, high=1.5, margin=0.03)
     k.finish("event_zodiac_" + name, opts, budget=3000)
 

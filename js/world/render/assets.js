@@ -68,6 +68,7 @@ export async function model(id) {
         if (sharedMaterials[key]) {
           o.material.dispose();
           if (o.material.map) o.material.map.dispose();
+          if (o.material.emissiveMap) o.material.emissiveMap.dispose(); // (stage 7h: the lanterns' glow pictures)
           o.material = sharedMaterials[key];
           return;
         }

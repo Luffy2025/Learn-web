@@ -3956,6 +3956,70 @@ while a step's waiting, a tester switching kinds, 2033's colour, the fifth borde
 **Done when:** Mid-Autumn comes on its days with its crops, moon lanterns, steps, stall, yearly rabbit lantern, banner
 and premium side; Lunar New Year exactly as before; every test passes; pushed, the updates run live.
 
+### The contract: stage 7h (the tidy-up: written 30 December 2026, its review taken in)
+
+**The product owner's ask** (30 December 2026, after signing off 7f and 7g): "Farm tidy-up", the four leftovers of the
+final review offered: the server's "a alpaca", unused code, old picture files still on the site, and one shared
+picture for each lantern. No new features; nothing a player has changes.
+
+**1. The server's words (update 89).**
+- The moonlight coat put on the wrong animal said "The moonlight coat is for a alpaca." (`farm_animal_coat`): "an"
+  before a, e, i, o, u.
+- Running short of an event's money said "Not enough moon_lanterns." (`farm_pay`, in a race the page greys out): the
+  event's own word (`farm_event_kinds.token_many`: "Not enough moon lanterns."; "farm gold" as before).
+- The page shows a server message only if it's on its list (`friendlyError`, js/online/server.js), so these two and
+  "The % comes from the premium side's steps." go on it (players saw "Something went wrong"); the test fake says the
+  same.
+
+**2. Unused server code (update 89).** `farm_event_lantern_gold` has no callers in any function's latest version
+(the latest `farm_event_settle` uses `farm_event_token_gold`): dropped. `farm_act` still adds up `lan_all` and
+`late_gold` and never reads them: the latest `farm_act` copied with those four lines taken out, nothing else changed.
+A SQL check: the function is gone, a red lantern harvest and a late one pay exactly as before (the existing checks,
+unchanged).
+
+**3. Old picture files.** Eleven old picture sheets are still in `assets/world/sunrise/` (the field decorations'
+14, 42, 50, 51; the second crop sheet's first `farm_sprites_2.png` and its 18, 21, 23, 25, 34, 44: about 1.8 MB), named
+nowhere. Deleted. The two just replaced (`farm_field_decos_59.png`, `farm_sprites_2_46.png`) are kept: a page already
+open loads its sheet by the name it read when it opened (`farm_sprites.py` keeps them on purpose). From now on
+`farm_sprites.py` deletes sheets older than the one it replaces. A Node check: each family's sheets in the folder are at most the one
+`farm_sprites.json` names and the one before it.
+
+**4. The lanterns: one painted material instead of four flat colours.** The 28 event things (12 zodiac lanterns, 12
+rabbit lanterns, the lion, the jade rabbit with its mortar, the two posts) each have 4 or 5 flat-colour materials.
+Flat colour reads as plastic (ASSET_GUIDELINES 4.2): that's the main reason. Draws go down too: the game draws each
+kind placed as one layer per part, so a kind of lantern costs 4 draws (and its shadows) however many are placed, 1
+after.
+- **One material, two small pictures**, per family (the zodiac lanterns share one; the rabbit lanterns share one; the
+  lion and lantern post one; the moon post its own; as built, the mortar rabbit the rabbits'): a **colour picture** of soft mottled bands (red
+  paper, cream paper, gold, dark wood; the rabbits' 12 colours, cream, gold) and a **glow picture** of flat bands (each
+  paper band its glow colour times today's strength, worked out in linear colour and saved as sRGB so it matches;
+  gold and wood black). Each part's UVs sit in its colour's band (made for every part: the kit's tubes have none).
+  A plain one-sided material (not `shaded_material`, whose vertex shading these parts don't have). New material names
+  (never today's `zodiac_red_paper` and the rest), so the game shares the two pictures between every lantern of a
+  family.
+- **Sizes:** bands only change top to bottom, so the pictures are tiny (as built 4 × 256 px, no see-through: about 1 KB, the glow
+  one under 1 KB); each model stays under the 100 KB limit its tests check (the dragon is 99 KB now: if one goes over,
+  fewer of its curves, never a higher limit).
+- **Everything drawn from these models re-made:** the tray pictures (`tray_pictures.py`, each at most 8 KB) and the
+  26 event banners (`event_banner.py`, at most 40 KB). The collision file re-run (`node tools/collide.mjs`: it checks
+  each file's contents; the shapes don't change). The farm window's sheets don't show these, so they stay.
+- **Looked at** side by side with today's (the tray pictures, a banner and a close render), by me: the same colours,
+  the paper glowing as before, paper and gold reading less flat.
+- A Node check: each of the 28 has one material, its two pictures and their sizes.
+- Docs: the scripts' "plain colours" notes, BLENDER.md's rows, the final review's dead-code note.
+
+**Left as is:** the lion at 3,424 triangles is inside a feature prop's budget (3,000 to 10,000), and over the props'
+100 KB (it never had that limit: 147 KB before, 124 now; its check allows 130); the field
+decorations each carrying the same picture (it's only downloaded for what's placed, and the game shares it once
+loaded). (The game not freeing a swapped material's glow picture, `assets.js`: fixed after all, one line.)
+
+**Tests:** SQL (both message words, the dropped function, the harvests as before: the whole file in order and with
+every update first); Node (the lanterns' one material and sizes, the banners, the sheets, the page's message list);
+pages steps101 (the tray), steps114 (a lantern placed in 3D), steps121 (Mid-Autumn's premium things); `npm run check`.
+
+**Done when:** the three messages show and say it right; the unused code and the old sheets are gone; each lantern is
+one material and looks as good or better; every test passes; pushed, update 89 runs live.
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
@@ -6340,7 +6404,7 @@ Node (all 28, WebP, at most 8 KB), steps101 (the tray shows them at once), steps
   phone; sheet 2 has 11 KB left (the next event's crops need a third sheet); the coat alone in a new row (about 0.9 MB).
 - **Tester only:** a mixed harvest's sentence; Reset gives back the premium gems and keeps the things.
 - **Dead code:** `farm_act` still adds up `lan_all` and `late_gold` (nothing reads them); `farm_event_lantern_gold`
-  has no callers. Harmless; left until `farm_act` next changes.
+  has no callers. (Removed in stage 7h, update 89.)
 - **Out of order by hand:** running update 83 after 86 empties Mid-Autumn's `thing` until 86 runs again (SETUP-ONLINE
   says to run every later update after an older one).
 - **Small:** the server's wrong-animal message says "a alpaca" (only a hand-made call); "Not enough moon_lanterns."
@@ -6358,6 +6422,43 @@ checked the same way after its push.
 
 **Tests:** SQL 1,210 in order and 1,173 with every update first; the model 4,721; Node 373; pages steps61, steps101,
 steps114 to 121; `npm run check` 14 of 14.
+
+**Signed off by the product owner, 30 December 2026** (stages 7f and 7g finished, with the tray pictures).
+
+## Result: stage 7h (the tidy-up, update 89)
+
+Built as its contract says (30 December 2026, the product owner's "yes build it"):
+- **Words:** "Not enough moon lanterns." (`farm_pay`: an event's money by `farm_event_kinds.token_many`, any other
+  money's underscores as spaces) and "The moonlight coat is for an alpaca." (`farm_animal_coat`); both, and "The %
+  comes from the premium side's steps.", now on the page's list (`friendlyError`), so players see them, not
+  "Something went wrong".
+- **Unused code:** `farm_event_lantern_gold` dropped; the latest `farm_act` (85's) copied without `lan_all` and
+  `late_gold`.
+- **Old sheets:** 11 deleted (about 1.8 MB); `farm_field_decos_59.png` and `farm_sprites_2_46.png` kept (the ones just
+  replaced); `farm_sprites.py`'s `tidy_sheets` deletes older ones from now on. (The plain `event_midautumn.webp` was a
+  copy of the jade banner: copied again from the new one.)
+- **The 28 event things:** one material each, `k.painted_bands` (sunrise_kit.py): four families
+  (`zodiac_lantern_paint`, `ma_rabbit_lantern_paint` with the mortar rabbit, `ma_post_paint`, `event_things_paint`),
+  each a colour picture (4 × 256 px, each part shaded darker at its foot to lighter at its top, faint paper ribs: about
+  1 KB) and a glow picture (about 0.3 KB). As built, the colour bands are a soft shade per part rather than mottled:
+  4 px wide bands read the same and keep the pictures tiny. Every file smaller than before (the dragon 99 to 89 KB, a
+  rabbit 95 to 82 KB, the lion 147 to 124 KB). Triangles and collision unchanged (the collision file's shapes
+  identical: only its fingerprints changed). The 28 tray pictures and the 25 banners made again; looked at side by
+  side with the old ones: the same colours, the paper glowing as before, each part softly shaded.
+- **Also:** `assets.js` frees a swapped material's glow picture as well as its colour picture.
+- **The stage review** (one fresh reviewer: no Blocker, no Major): the parts made last read their height before their
+  world position was worked out (`painted_bands` now updates it first: the models built again); the page's message list
+  checked by Node (the words shown, a raw error still hidden); the test fake reads the money's word as the server does;
+  the contract's numbers as built. Left: far off, the smaller copies of a picture blend a band's edge into the next
+  (a 3 px gap each side; not seen in the tray or banners).
+
+**Tests:** SQL 1,216 in order and 1,179 with every update first (update 89's section: the five money words, "an
+alpaca" and "a sheep", the dropped function, `farm_act`'s source, privileges, the guard); Node 376 (with the page's message list) (each event thing's
+one painted material and its pictures' sizes, the sheets); the numbers model 4,721; pages steps101 (38), steps114
+(40), steps121 (10); `npm run check` 14 of 14; tsc clean.
+
+**Undoing it:** the page and models are a `git revert`; update 89's functions stay until a new forward update puts
+the old ones back (nothing a player has depends on them).
 
 ## Where it comes from
 

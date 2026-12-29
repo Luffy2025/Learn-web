@@ -119,6 +119,13 @@ k.finish("bench", opts, budget=3000)
   leaves dark: the game brightens leaf pictures before colouring them. A
   material called `blooms` is coloured with the island's flower colours. See
   `bushes.py` and `pines.py`.
+- **Flat colours made one painted material:** build with ordinary `k.material`s, then call
+  `k.painted_bands(name, order)` before `finish()`: every part's colour becomes a band of one tiny colour picture
+  (shaded darker at each part's foot, lighter at its top, faint paper ribs) and its glow a band of a glow picture
+  (worked out in linear colour, so it glows as before), each part's UVs made to run up its band. One material, one
+  draw, a few hundred bytes of pictures. `order` is the family's list of material names (every model of the family
+  defines them all and uses the same list, so they share one picture). See `zodiac_lanterns.py`,
+  `mid_autumn_things.py` and `event_things.py` (stage 7h).
 - **Trees, bark and wood:** `k.paint_bark(name, size, base, dark, light,
   style=...)` paints bark that repeats round and along a branch ("ridged",
   "smooth", "birch"; `moss=` adds soft moss in the furrows; it comes out

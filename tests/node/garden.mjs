@@ -1309,6 +1309,29 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const evThings = reg.filter((i) => i.id.startsWith("garden.event_"));
   const thumbOk = evThings.map((i) => { if (!i.thumb || i.thumb !== "sunrise/tray/" + i.file.replace(/^sunrise\//, "").replace(/\.glb$/, ".webp")) return false; const b = fs.readFileSync(new URL("../../assets/world/" + i.thumb, import.meta.url)); return /^RIFF....WEBP/s.test(b.subarray(0, 16).toString("latin1")) && b.length <= 8 * 1024; });
   check(evThings.length === 28 && thumbOk.every(Boolean), "Build's tray pictures: all 28 event things', WebP, each at most 8 KB (" + thumbOk.filter((x) => !x).length + " wrong)");
+  // (stage 7h: each event thing one painted material (its family's: a colour picture and a glow picture, each tiny), so
+  // one draw; each at most 100 KB)
+  const paintOff = evThings.filter((i) => {
+    const b = fs.readFileSync(new URL("../../assets/world/" + i.file, import.meta.url));
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+    const m = (j.materials || [])[0];
+    const pics = (j.images || []).map((im) => j.bufferViews[im.bufferView].byteLength);
+    return (j.materials || []).length !== 1 || !/_paint$/.test(m.name) || !m.pbrMetallicRoughness.baseColorTexture || !m.emissiveTexture || pics.length !== 2 || pics.some((n) => n > 4096) || b.length > (i.id === "garden.event_lion" ? 130 : 100) * 1024; // (the lion a feature prop: 147 KB before, 124 now)
+  }).map((i) => i.id);
+  check(!paintOff.length, "the 28 event things: one painted material each (its colour and glow pictures, each at most 4 KB), at most 100 KB (the lion 130)" + (paintOff.length ? " (" + paintOff.join(", ") + ")" : ""));
+  // (stage 7h: the server's farm words the page shows (they came out as "Something went wrong"), a raw error still hidden)
+  const srvJs = fs.readFileSync(new URL("../../js/online/server.js", import.meta.url), "utf8");
+  const feSrc = srvJs.slice(srvJs.indexOf("function friendlyError("), srvJs.indexOf("\n}\n", srvJs.indexOf("function friendlyError(")) + 2);
+  const friendly = new Function(feSrc + "\nreturn friendlyError;")();
+  const shown = ["Not enough moon lanterns.", "Not enough red lanterns.", "The moonlight coat is for an alpaca.", "The new year coat is for a sheep.", "The moonlight coat comes from the premium side's steps."];
+  check(shown.every((t) => friendly({ message: t }) === t) && friendly({ message: "Not enough moon_lanterns." }) !== "Not enough moon_lanterns." && friendly({ message: "duplicate key value violates unique constraint \"farm_items_pkey\"" }) !== "duplicate key value violates unique constraint \"farm_items_pkey\"", "the page shows the farm's money and coat words as they are, and still hides a raw error");
+  // (stage 7h: no old picture sheets left behind: each family's files are the one farm_sprites.json names and at most the
+  // one it replaced (a page already open still loads its own))
+  const sheetFiles = fs.readdirSync(new URL("../../assets/world/sunrise/", import.meta.url));
+  const sj = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
+  const fam2 = sheetFiles.filter((f) => /^farm_sprites_2(_\d+)?\.png$/.test(f));
+  const famD = sheetFiles.filter((f) => /^farm_field_decos_\d+\.png$/.test(f));
+  check(fam2.includes(sj.sheet2.file) && fam2.length <= 2 && famD.includes(sj.field_decos.file) && famD.length <= 2, "the farm's picture sheets: the ones named and at most the one each replaced (" + fam2.concat(famD).join(", ") + ")");
   const mortar = reg.find((i) => i.id === "garden.event_mortar_rabbit");
   check(mortar && mortar.earned === "garden" && mortar.from === "Mid-Autumn's premium side on your farm" && mortar.tray !== false && coll.models["garden.event_mortar_rabbit"] && fs.statSync(new URL("../../assets/world/sunrise/event_mortar_rabbit.glb", import.meta.url)).size <= 100 * 1024, "the jade rabbit with its mortar: earned on the farm, in Build's tray, its collision, at most 100 KB");
   check(lion && lion.earned === "garden" && lion.from === "Lunar New Year's premium side on your farm" && lion.tray !== false && JSON.stringify(coll).includes("garden.event_lion"), "the lion dance lion: earned on the farm, in Build's tray, its collision");

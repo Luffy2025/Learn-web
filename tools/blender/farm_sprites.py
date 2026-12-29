@@ -885,6 +885,17 @@ def main():
     print("SUNRISE-SPRITE field", json.dumps(field_view))
 
 
+def tidy_sheets(pattern, prev, new):
+    """Stage 7h: the sheets older than the one being replaced deleted (`pattern` a regular expression for the family's
+    files). The new one and the one it replaces are kept: a page already open loads its sheet by the name it read when
+    it opened."""
+    import re
+    for f in os.listdir(SUNRISE):
+        if re.fullmatch(pattern, f) and f not in (prev, new):
+            os.remove(os.path.join(SUNRISE, f))
+            print("SUNRISE-SPRITE deleted the old", f)
+
+
 def sheet2():
     """Stage 6b2: the second sheet (CELLS2): farm_sprites_2.png, its cells, metres, feet and boxes as "sheet2" in the JSON;
     the first sheet, the field's and the rest untouched."""
@@ -908,10 +919,11 @@ def sheet2():
             boxes[name] = [round(x0 / CELL, 4), round(y0 / CELL, 4), round((x1 + 1) / CELL, 4), round((y1 + 1) / CELL, 4)]
         print("SUNRISE-SPRITE sheet2", name, "cell", i)
     # (stage 6d: its file named by its cell count, so a page holding an older layout never reads a newer picture with it;
-    # the older files left where they are)
+    # stage 7h: the one it replaces kept, older ones deleted)
     name = "farm_sprites_2_%d.png" % len(CELLS2)
     png = os.path.join(SUNRISE, name)
     palette_png(png, sheet)
+    tidy_sheets(r"farm_sprites_2(_\d+)?\.png", (data.get("sheet2") or {}).get("file"), name)
     data["sheet2"] = {"file": name, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes}
     with open(js, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)
@@ -1052,6 +1064,7 @@ def field_decos():
     fname = "farm_field_decos_%d.png" % len(pieces)
     png = os.path.join(SUNRISE, fname)
     palette_png(png, sheet)
+    tidy_sheets(r"farm_field_decos_\d+\.png", (data.get("field_decos") or {}).get("file"), fname)  # (stage 7h)
     data["field_decos"] = {"file": fname, "px": [int(sheet.shape[1]), int(sheet.shape[0])], "pieces": out}
     with open(js, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)

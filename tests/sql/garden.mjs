@@ -59,6 +59,7 @@ const sql85 = fs.readFileSync(new URL("../../supabase/updates/update-85-farm-eve
 const sql86 = fs.readFileSync(new URL("../../supabase/updates/update-86-mid-autumn.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql87 = fs.readFileSync(new URL("../../supabase/updates/update-87-mid-autumn-premium.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql88 = fs.readFileSync(new URL("../../supabase/updates/update-88-event-stall-fixes.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql89 = fs.readFileSync(new URL("../../supabase/updates/update-89-farm-tidy-up.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -188,6 +189,7 @@ let ran85 = ALL; // (update 85 (stage 7g1) likewise: events of more than one kin
 let ran86 = ALL; // (update 86 (stage 7g2) likewise: Mid-Autumn's free side)
 let ran87 = ALL; // (update 87 (stage 7g3) likewise: Mid-Autumn's premium side)
 let ran88 = ALL; // (update 88 likewise: the event stall's fixes (the full review of 7f and 7g))
+let ran89 = ALL; // (update 89 (stage 7h) likewise: the farm's tidy-up)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -237,7 +239,7 @@ const after47 = async () => {
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
   if (ran75) await db.exec(sql75);
-  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83); if (ran84) await db.exec(sql84); if (ran85) await db.exec(sql85); if (ran86) await db.exec(sql86); if (ran87) await db.exec(sql87); if (ran88) await db.exec(sql88);
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83); if (ran84) await db.exec(sql84); if (ran85) await db.exec(sql85); if (ran86) await db.exec(sql86); if (ran87) await db.exec(sql87); if (ran88) await db.exec(sql88); if (ran89) await db.exec(sql89);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -5735,6 +5737,7 @@ check(true, "update 67 runs, and runs again");
   if (ran86) await db.exec(sql86);
   if (ran87) await db.exec(sql87);
   if (ran88) await db.exec(sql88);
+  if (ran89) await db.exec(sql89);
   const guard85 = sql85.slice(sql85.indexOf("do $$"), sql85.indexOf("end $$;") + "end $$;".length);
   const stopped85 = await db.exec(guard85.replace("'Lunar dragon fruit tree'", "'No such name'")).then(() => "", (e) => e.message);
   check(/^Run update 84 first/.test(stopped85), "update 85 without 84: stops with its message (" + stopped85 + ")");
@@ -5895,9 +5898,40 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 87 first/.test(stopped88), "update 88 without 87: stops with its message (" + stopped88 + ")");
 }
 
+// ===== Update 89: the farm's tidy-up (stage 7h) =====
+{
+  await db.exec(sql89);
+  await db.exec(sql89); // (safe to run twice)
+  ran89 = true;
+  check(true, "update 89 runs, and runs again");
+  const H9 = "00000000-0000-0000-0000-000000008901";
+  await db.query("insert into profiles values ($1, 'hal89', 'Hal')", [H9]);
+  await get(H9);
+  // (short of money: each in its own words, an event's money by its name)
+  const short = async (m) => db.query("select farm_pay($1, $2, -1000000000000, 'x', null)", [H9, m]).then(() => "", (e) => e.message);
+  const words = [await short("moon_lanterns"), await short("red_lanterns"), await short("gold"), await short("gems"), await short("acorns")];
+  check(JSON.stringify(words) === JSON.stringify(["Not enough moon lanterns.", "Not enough red lanterns.", "Not enough farm gold.", "Not enough gems.", "Not enough acorns."]), "short of money: \"Not enough moon lanterns.\", never moon_lanterns (" + words.join(" | ") + ")");
+  // (a coat for another animal: "an alpaca", "a sheep")
+  await db.query("update farm_farms set paddock = farm_now(), trough = 1800000, settled_at = date_trunc('second', farm_now()) where owner = $1", [H9]);
+  const nm = (await db.query("select name from farm_ranch_names order by sort limit 1")).rows[0].name;
+  await db.query("insert into farm_animals (owner, id, kind, name, bought_at, grown_at, place) values ($1, 1, 'chicken', $2, farm_now(), farm_now(), 'paddock')", [H9, nm]);
+  const hen = await call(H9, "select farm_animal_coat(1, 'moonlight_coat', null) as a");
+  const ny = await call(H9, "select farm_animal_coat(1, 'new_year_coat', null) as a");
+  check(!hen.ok && hen.err === "The moonlight coat is for an alpaca." && !ny.ok && /is for a sheep\.$/.test(ny.err), "a coat for another animal: \"for an alpaca\", \"for a sheep\" (" + hen.err + " | " + ny.err + ")");
+  // (unused code gone; every harvest check above passes unchanged)
+  const gone = (await db.query("select count(*)::int as n from pg_proc where proname = 'farm_event_lantern_gold'")).rows[0].n;
+  const src = (await db.query("select prosrc from pg_proc where proname = 'farm_act'")).rows.map((r) => r.prosrc).join("");
+  check(gone === 0 && !/lan_all|late_gold/.test(src) && /lan_by/.test(src), "farm_event_lantern_gold dropped; farm_act's unused totals gone, the ones it uses there");
+  const priv = (await db.query("select has_function_privilege('authenticated', 'farm_pay(uuid, text, bigint, text, text)', 'execute') as p, has_function_privilege('authenticated', 'farm_animal_coat(integer, text, text)', 'execute') as c, has_function_privilege('anon', 'farm_act(integer[], text, text, text)', 'execute') as a")).rows[0];
+  check(!priv.p && priv.c && !priv.a, "update 89's privileges: farm_pay closed, the coat open to players, farm_act not to anon");
+  const guard89 = sql89.slice(sql89.indexOf("do $$"), sql89.indexOf("end $$;") + "end $$;".length);
+  const stopped89 = await db.exec(guard89.replace("'farm_event_thing_waiting'", "'no_such_function'")).then(() => "", (e) => e.message);
+  check(/^Run update 88 first/.test(stopped89), "update 89 without 88: stops with its message (" + stopped89 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 88): " + failed + " failed, " : "Farm (updates 38 to 88): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 89): " + failed + " failed, " : "Farm (updates 38 to 89): ") + passed + " checks passed");
 if (failed) process.exit(1);

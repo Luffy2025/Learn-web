@@ -2,7 +2,8 @@
 (step 10's keepsake: the jade rabbit, the moon's rabbit, a new colour each year, twelve round) and the moon lantern post
 (the stall's, once). A Model Script: see docs/BLENDER.md. In the year's-animal lanterns' style (zodiac_lanterns.py):
 paper glowing softly (its material only, never a light), gold trim, in proportion to the avatar (about 1.6 m: SIZES.md),
-a prop's budget (ASSET_GUIDELINES.md: at most 3,000 triangles, 4 materials, plain colours), collision built in.
+a prop's budget (ASSET_GUIDELINES.md: at most 3,000 triangles; stage 7h: one material of two tiny pictures,
+`k.painted_bands`, a family's colours as painted bands and the paper's glow, one draw), collision built in.
 
 References first:
 
@@ -38,8 +39,23 @@ def ell(r, m, at, sc=(1, 1, 1), seg=11, rings=7, rot=(0, 0, 0)):
     return k.sphere(r, m, at=at, segments=seg, rings=rings, scale=sc, rot=rot)
 
 
+def rabbit_family():
+    """Stage 7h: every rabbit lantern's material (the twelve colours, cream, gold, dark), so each model's painted bands
+    are the same picture: one material, `ma_rabbit_lantern_paint`, shared by all of them and the mortar rabbit."""
+    for c, b, g in COLOURS:
+        k.material("ma_rabbit_" + c, b, "cloth", rough=0.8, emit=g, emit_strength=0.28)
+    k.material("ma_cream_paper", "#F6E8C8", "cloth", rough=0.8, emit="#FFE6B0", emit_strength=0.4)
+    k.material("ma_gold", "#D8A830", "metal", rough=0.5, metal=0.25)
+    k.material("ma_dark", "#3A2418", "painted", rough=0.6)
+
+
+def rabbit_bands():
+    k.painted_bands("ma_rabbit_lantern_paint", ["ma_rabbit_" + c for c, _b, _g in COLOURS] + ["ma_cream_paper", "ma_gold", "ma_dark"])
+
+
 def rabbit(name, base_hex, glow_hex):
     k.empty_scene()
+    rabbit_family()
     paper = k.material("ma_rabbit_" + name, base_hex, "cloth", rough=0.8, emit=glow_hex, emit_strength=0.28)
     cream = k.material("ma_cream_paper", "#F6E8C8", "cloth", rough=0.8, emit="#FFE6B0", emit_strength=0.4)
     gold = k.material("ma_gold", "#D8A830", "metal", rough=0.5, metal=0.25)
@@ -70,6 +86,7 @@ def rabbit(name, base_hex, glow_hex):
     # (the pale full moon ring behind its head)
     k.torus(0.26, 0.03, moon, at=(0.0, 0.16, hz + 0.08), rot=(math.pi / 2, 0, 0), sides=24, ring_sides=6)
     k.cylinder(0.012, 0.44, gold, at=(0.0, 0.16, 0.3), sides=6)  # (the moon's post, from the base up to the ring)
+    rabbit_bands()
     k.collide_parts(low=0.1, high=1.5, margin=0.03)
     k.finish("event_rabbit_" + name, opts, budget=3000)
 
@@ -91,6 +108,7 @@ def moon_post():
         k.sphere(0.15, moonp, at=(x, 0, 1.44), segments=16, rings=10)
         k.cylinder(0.06, 0.025, silver, at=(x, 0, 1.28), sides=12)
         k.cylinder(0.012, 0.14, silver, at=(x, 0, 1.19), sides=6)
+    k.painted_bands("ma_post_paint", ["farm_stone", "ma_post_wood", "ma_silver", "ma_moon_glow"])  # (stage 7h)
     k.collide_cylinder(0.18, 1.95)
     k.finish("event_moon_post", opts, budget=3000)
 
@@ -100,6 +118,7 @@ def mortar_rabbit():
     up, pounding the elixir in a gold mortar with a long pestle held in its paws, on a pale cloud base with a thin moon
     ring behind. Jade paper, cream inside its ears and on its chest, gold mortar and pestle."""
     k.empty_scene()
+    rabbit_family()
     jade = k.material("ma_rabbit_jade", "#2A8A5A", "cloth", rough=0.8, emit="#5CC890", emit_strength=0.28)
     cream = k.material("ma_cream_paper", "#F6E8C8", "cloth", rough=0.8, emit="#FFE6B0", emit_strength=0.4)
     gold = k.material("ma_gold", "#D8A830", "metal", rough=0.5, metal=0.25)
@@ -128,6 +147,7 @@ def mortar_rabbit():
     k.cylinder(0.018, 0.4, gold, at=(0.0, -0.165, 0.37), rot=(0.12, 0, 0), sides=8)  # (the pestle)
     k.torus(0.24, 0.022, cream, at=(0.0, 0.18, 0.62), rot=(math.pi / 2, 0, 0), sides=24, ring_sides=6)  # (the moon ring)
     k.cylinder(0.012, 0.36, gold, at=(0.0, 0.18, 0.26), sides=6)
+    rabbit_bands()
     k.collide_parts(low=0.1, high=1.5, margin=0.03)
     k.finish("event_mortar_rabbit", opts, budget=3000)
 

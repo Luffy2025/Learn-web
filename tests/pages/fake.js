@@ -95,7 +95,7 @@ const FAKE_FARM = {
   },
   pay(f, money, change, reason) {
     if (!change) return;
-    if ((f.wallet[money] || 0) + change < 0) throw new Error("Not enough " + (money === "gold" ? "farm gold" : money) + ".");
+    if ((f.wallet[money] || 0) + change < 0) throw new Error("Not enough " + (money === "gold" ? "farm gold" : ((FAKE_FARM.rows.eventKinds || []).find((k) => k.money === money) || {}).token_many || String(money).replace(/_/g, " ")) + "."); // (update 89: its own word, as the server)
     f.wallet[money] = (f.wallet[money] || 0) + change;
     f.ledger.push({ money, change, reason, at: new Date(FAKE_FARM.now()).toISOString() });
   },
@@ -2750,7 +2750,7 @@ Object.assign(Server, {
     if (coat) {
       const c = (FAKE_FARM.rows.coats || []).find((x) => x.id === coat);
       if (!c) throw new Error("There's no coat like that.");
-      if (c.animal !== a.kind) throw new Error("The " + c.name.toLowerCase() + " is for a " + c.animal + ".");
+      if (c.animal !== a.kind) throw new Error("The " + c.name.toLowerCase() + " is for " + (/^[aeiou]/.test(c.animal) ? "an " : "a ") + c.animal + "."); // (update 89)
       if (!(f.unlocks || []).includes(c.id)) throw new Error("The " + c.name.toLowerCase() + " comes from the premium side's steps.");
     }
     a.coat = coat || null;
