@@ -264,7 +264,7 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
     };
     const IDX = fs.readFileSync(new URL("../../js/world/features/garden/index.js", import.meta.url), "utf8");
     const off = [];
-    for (const c of trav.concat([M.TRAVEL_BERRY])) { // (stage 6t: travel berries too)
+    for (const c of trav.concat([M.TRAVEL_BERRY], M.EVENT_CROPS)) { // (stage 6t: travel berries too; 7c1: the events' crops)
       const m = (IDX.match(new RegExp('"' + c.id.replace(".", "\\.") + '": "(garden\\.crop_[a-z_]+)"')) || [])[1];
       const r = m && regT.find((i) => i.id === m);
       const g = r && glbT(r.file);
@@ -278,7 +278,7 @@ check(u66.includes(M.rowsSql66()) && u66.includes("select " + M.TRIP.packet + " 
       const g = r && glbT(r.file);
       if (!r || r.tray !== false || !CT[m] || !g || g.tris > 2000 || g.mats.length !== 1 || !/_own$/.test(g.mats[0]) || !Number.isInteger(sheetT.sheet2.cells[c.id]) || c.id in sheetT.cells) off.push(c.id + " " + JSON.stringify(g || null));
     }
-    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 21, "each travel crop, travel berries and grade 5's crops: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
+    check(!off.length && png2 <= 300 * 1024 && Object.keys(sheetT.sheet2.cells).length === 23, "each travel crop, travel berries, grade 5's crops and Lunar New Year's two: its model (at most 2,000 triangles, its own one material), registry entry and collision, its cell in the second sheet (" + Math.round(png2 / 1024) + " KB of 300), never in the first" + (off.length ? " (" + off.join("; ") + ")" : ""));
   }
   const PJ = await import("../../tools/pets-json.mjs");
   check(JSON.stringify(pj) === JSON.stringify(PJ.petsJson()) && pj.scale === PS.PET_SCALE, "the pets for Blender are pet-shapes.js's own numbers, every pet, colour and tilt (node tools/pets-json.mjs)");
@@ -913,7 +913,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // prop's triangles and materials)
   const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
   const marked = reg.filter((i) => i.earned === "garden").map((i) => i.id).sort();
-  check(JSON.stringify(marked) === JSON.stringify(M.THINGS.map((x) => x.item).concat(M.SOUVENIRS.filter((x) => x.item).map((x) => x.item), M.TROPHIES.map((x) => x.item)).sort()) && M.THINGS.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
+  check(JSON.stringify(marked) === JSON.stringify(M.THINGS.map((x) => x.item).concat(M.SOUVENIRS.filter((x) => x.item).map((x) => x.item), M.TROPHIES.map((x) => x.item), M.EVENT_WARES.filter((x) => x.what === "thing").map((x) => x.item)).sort()) && M.THINGS.every((x) => { const r = reg.find((i) => i.id === x.item); return r && r.category === "outdoors" && r.from === "the travelling merchant on your farm" && r.tray !== false; }), "every ware a registry thing earned on the farm (outdoors, in the tray, its words), and every such thing a ware");
   const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
   const plan = { "garden.farm_beehive": ["h", 0.9], "garden.farm_sign": ["h", 1.5], "garden.farm_hay_cart": ["l", 1.7], "garden.farm_dovecote": ["h", 2.2], "garden.farm_well": ["h", 2.0], "garden.farm_wind_pump": ["h", 3.0] };
   const glb = (file) => {
@@ -1184,7 +1184,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   check(u75.includes(M.rowsSql75()) && !/update farm_|delete from|create or replace/.test(u75) && setup.includes(u75.slice(u75.indexOf("-- ----- The other eight")).trimEnd()), "update 75 only adds the model's eight rows; setup.sql holds it");
   check(u74.includes(M.rowsSql74()) && setup.includes(u74.slice(u74.indexOf("-- ----- The field's decorations")).trimEnd()) && setup.indexOf("-- ----- The field's decorations") > setup.indexOf("-- ----- The achievements"), "update 74's rows are the model's word for word; setup.sql holds it after 73");
   check(u74.includes("'field_decos', farm_field_json(me)") && u74.includes("'field_decos', jsonb_build_object('shown', coalesce(f.field_shown, '{}'))") && u74.includes("references profiles (id) on delete cascade"), "update 74: the farm's answer and a friend's view with the decorations; gone with an account");
-  check(JSON.stringify(G.FIELD_DECO_IDS) === JSON.stringify(M.FIELD_DECOS.map((d) => d.id)) && JSON.stringify(G.FIELD_SPOTS) === JSON.stringify(M.FIELD_SPOTS) && M.FIELD_DECOS.length === 12 && M.FIELD_SPOTS.every(([sp]) => [1, 2, 3].every((n) => M.FIELD_DECOS.some((d) => d.spot === sp && d.style === n))), "grow.js's spots the model's; four spots of three styles each");
+  check(JSON.stringify(G.FIELD_DECO_IDS) === JSON.stringify(M.FIELD_DECOS.concat(M.EVENT_DECOS).map((d) => d.id)) && JSON.stringify(G.FIELD_SPOTS) === JSON.stringify(M.FIELD_SPOTS) && M.FIELD_DECOS.length === 12 && M.FIELD_SPOTS.every(([sp]) => [1, 2, 3].every((n) => M.FIELD_DECOS.some((d) => d.spot === sp && d.style === n))), "grow.js's spots the model's; four spots of three styles each");
   check(JSON.stringify(G.fieldShown({ field_decos: { shown: { path: "path_gravel" } } }, { spot: "arch", id: "arch_wood" })) === JSON.stringify({ path: "path_gravel", arch: "arch_wood" }) && JSON.stringify(G.pieceStyle([1100, 300], [100, 50, 200, 100])) === JSON.stringify({ size: "550.0000% 300.0000%", position: "11.1111% 25.0000%" }), "fieldShown: a style being tried in its place; pieceStyle: a piece's picture from the sheet");
   // (every vertex of every model on a post (over a bed's footprint), flat on a path (under 3 cm), overhead (2.1 m and
   // up) or in the low border strip just outside the frame: nowhere anyone walks into it)
@@ -1216,22 +1216,47 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     return null;
   };
   const off = [];
-  for (const d of M.FIELD_DECOS) {
+  const u76 = fs.readFileSync(new URL("../../supabase/updates/update-76-farm-events.sql", import.meta.url), "utf8");
+  for (const d of M.FIELD_DECOS.concat(M.EVENT_DECOS)) { // (stage 7c1: and the events' own)
     const r = reg.find((i) => i.id === "garden.fielddeco_" + d.id);
+    if (d.event && !u76.includes("'" + d.id + "'")) off.push(d.id + ": not in update 76");
     if (!r || r.tray !== false) { off.push(d.id + ": no registry entry, or in Build's tray"); continue; }
-    if (d.style > 1 && !u75.includes("'" + d.id + "'")) off.push(d.id + ": not in update 75");
+    if (d.style > 1 && !d.event && !u75.includes("'" + d.id + "'")) off.push(d.id + ": not in update 75");
     const g = verts(r.file);
     const bad = g.out.filter((v) => !where(v));
     const budget = d.spot === "border" ? 1000 : 600;
-    const glows = /lantern/.test(d.id);
-    if (bad.length || g.mats.length !== (glows ? 2 : 1) || !g.mats.includes("field_deco_own2") || (glows && !g.mats.includes("field_deco_glow")) || g.tris > budget || g.nodes.some((n) => n.translation || n.rotation || n.scale)) off.push(d.id + ": " + bad.length + " vertices where someone walks (" + JSON.stringify(bad[0]) + "), " + g.tris + " triangles, materials " + g.mats.join());
+    const glows = /_lantern$/.test(d.id); // (the lantern arch and caps: their glass; 7c1: the red lantern border has none)
+    if (bad.length || g.mats.length !== (glows ? 2 : 1) || !g.mats.includes("field_deco_own3") || (glows && !g.mats.includes("field_deco_glow")) || g.tris > budget || g.nodes.some((n) => n.translation || n.rotation || n.scale)) off.push(d.id + ": " + bad.length + " vertices where someone walks (" + JSON.stringify(bad[0]) + "), " + g.tris + " triangles, materials " + g.mats.join());
   }
-  check(!off.length, "the twelve decorations: every vertex on a bed, flat on a path, overhead or in the border strip; one material, field_deco_own (and the lanterns' field_deco_glow); within their triangles; at the field's own origin" + (off.length ? " (" + off.join("; ") + ")" : ""));
+  check(!off.length, "the thirteen decorations: every vertex on a bed, flat on a path, overhead or in the border strip; one material, field_deco_own (and the lanterns' field_deco_glow); within their triangles; at the field's own origin" + (off.length ? " (" + off.join("; ") + ")" : ""));
   // (their pieces for the window: each decoration's pieces on the sheet, its place and foot; the sheet small)
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8")).field_decos;
   const size = fs.statSync(new URL("../../assets/world/sunrise/" + sheet.file, import.meta.url)).size;
-  const want = Object.fromEntries(M.FIELD_DECOS.map((d) => [d.id, d.spot === "caps" ? 4 : d.spot === "border" ? 8 : 1]));
-  check(Object.entries(want).every(([id, n]) => (sheet.pieces[id] || []).length === n && sheet.pieces[id].every((p) => p.cell.length === 4 && p.at.length === 4 && p.foot.length === 2)) && size <= 200 * 1024, "the window's pieces: the path and arch one each, a cap a post, the border a run; each its cell, place and foot; the sheet " + Math.round(size / 1024) + " KB (at most 200)");
+  const want = Object.fromEntries(M.FIELD_DECOS.concat(M.EVENT_DECOS).map((d) => [d.id, d.spot === "caps" ? 4 : d.spot === "border" ? 8 : 1]));
+  check(Object.entries(want).every(([id, n]) => (sheet.pieces[id] || []).length === n && sheet.pieces[id].every((p) => p.cell.length === 4 && p.at.length === 4 && p.foot.length === 2)) && size <= 240 * 1024, "the window's pieces: the path and arch one each, a cap a post, the border a run; each its cell, place and foot; the sheet " + Math.round(size / 1024) + " KB (at most 240: 13 decorations since stage 7c1)");
+}
+// ----- Stage 7c1: events (update 76): the page's words and prices from the rows; the banner; the post in Build -----
+{
+  const rows = fakeRows;
+  const ev = { id: "lunar_2027", kind: "lunar", name: "Lunar New Year", first_day: "2027-02-06", last_day: "2027-02-20", earned: 47, claimed: [1] };
+  check(G.eventDates("2027-02-06", "2027-02-20") === "6 to 20 February" && G.eventDates("2028-01-26", "2028-02-09") === "26 January to 9 February", "an event's dates in words, never a countdown");
+  const st = G.eventSteps(rows, ev);
+  check(st.length === 10 && st[0].claimed && st[1].reached && !st[1].claimed && st[2].reached && !st[3].reached && st[9].what === "deco", "the ten steps: reached by red lanterns earned in all, claimed or not");
+  check(G.eventStepWords(st[2], 9000, rows) === "27,000 farm gold" && G.eventStepWords(st[0], 9000, rows) === "6 seeds of your newest once-a-day crop" && G.eventStepWords(st[9], 9000, { fieldDecos: M.EVENT_DECOS }) === "the red lantern border for your field", "a step's reward in words");
+  const mand = rows.eventCrops.find((c) => c.id === "fruit.mandarin");
+  const at60 = rows.eventPrices.find((r) => r.crop === mand.id && r.level === 60);
+  check(G.sellPriceOf(mand, rows, 60) === at60.sell && G.eventPriceOf(rows, mand, 60).seed === at60.seed && G.sellPriceOf(mand, { eventPrices: [] }, 60) === mand.sell && G.eventCropsOf({ crops: rows.crops.concat(rows.eventCrops) }, "lunar").length === 2 && !rows.crops.some((c) => c.special === "event"), "an event crop's price by your level (its own row's when none); its crops kept out of the crops on sale");
+  check(G.eventEndWords({ name: "Lunar New Year", lanterns: 12, gold: 9600, seeds: [{ crop: "fruit.mandarin", n: 3 }], seed_gold: 4800 }, { crops: rows.eventCrops }) === "Lunar New Year is over for this year: 12 red lanterns turned into 9,600 farm gold; 3 mandarin seeds into 4,800 farm gold. It's back next year." && G.eventEndWords({ name: "Lunar New Year", lanterns: 0, gold: 0, seeds: [], seed_gold: 0 }, rows) === "Lunar New Year is over for this year: thanks for joining in. It's back next year.", "the end's words: what turned into farm gold, back next year");
+  const both = { crops: rows.crops.concat(rows.eventCrops) };
+  check(!G.newSeedsAt(both, 1, 100).some((n) => /Mandarins|Plum blossom/.test(n)) && G.newSeedsAt(both, 5, 5).length > 0, "the level-up card's new seeds never an event's crops (only while it's on, in its place)");
+  check(G.hasEvents({ event: null }, { events: [{}] }) && !G.hasEvents({}, { events: [{}] }) && !G.hasEvents({ event: null }, { events: [] }), "the Event place's sign: the farm's event (null when none) and the calendar's rows");
+  const banner = fs.statSync(new URL("../../assets/world/sunrise/event_lunar.webp", import.meta.url)).size;
+  const head = fs.readFileSync(new URL("../../assets/world/sunrise/event_lunar.webp", import.meta.url)).subarray(0, 16).toString("latin1");
+  check(/^RIFF....WEBP/s.test(head) && banner <= 40 * 1024, "the Lunar New Year banner: a WebP, " + Math.round(banner / 1024) + " KB (at most 40)");
+  const reg = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const post = reg.find((i) => i.id === "garden.event_lantern_post");
+  const coll = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8"));
+  check(post && post.earned === "garden" && post.from === "Lunar New Year on your farm" && post.tray !== false && post.category === "outdoors" && JSON.stringify(coll).includes("garden.event_lantern_post"), "the red lantern post: earned on the farm, in Build's tray, its collision");
 }
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");
 if (failed) process.exit(1);

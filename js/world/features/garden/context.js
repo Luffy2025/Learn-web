@@ -62,8 +62,9 @@ export function createFarm(services, hooks = {}) {
   // (stage A: gifts from Sunrise, opened with your farm (farm_get, update 59: `sunrise_gifts`, never the day's `gifts`):
   // kept till the window shows their card (World may read the farm with no window open); a Build thing among them: the
   // core told; the levels they reached: the window's level-up card)
-  const waiting = { gifts: [], levels: [], mail: [], mailSeeds: [], mailGems: 0, news: false };
+  const waiting = { gifts: [], levels: [], mail: [], mailSeeds: [], mailGems: 0, news: false, eventEnd: null };
   function gifted(answer) {
+    if (answer && answer.event_end && typeof answer.event_end === "object") waiting.eventEnd = answer.event_end; // (stage 7c1: said once, by the window)
     if (answer && answer.trip_news === true) waiting.news = true; // (stage 6t: the change's card, kept till the window says it)
     // (stage 6a1: postcards come while your pet's away (farm_get's trip_mail, however it was read: the window, or World's
     // field with none open): kept till the window says them, a place's gems with them)
@@ -83,6 +84,11 @@ export function createFarm(services, hooks = {}) {
     const n = waiting.news;
     waiting.news = false;
     return n;
+  };
+  w.takeEventEnd = () => {
+    const e = waiting.eventEnd;
+    waiting.eventEnd = null;
+    return e;
   };
   w.takeMail = () => {
     if (!waiting.mail.length && !waiting.mailSeeds.length) return null;
@@ -182,6 +188,7 @@ export function createFarm(services, hooks = {}) {
     takeGifts: () => w.takeGifts(),
     takeMail: () => w.takeMail(), // (stage 6a1)
     takeNews: () => w.takeNews(), // (stage 6t)
+    takeEventEnd: () => w.takeEventEnd(), // (stage 7c1)
     earnedAgain: () => hooks.earned && hooks.earned(), // (stage 6b1: a homecoming welcomed on another device: Build read again)
     tester: (tool, arg) => w.call("farmTester", tool, arg, request()).then((a) => (tool === "give" && arg && arg.ware && hooks.earned && hooks.earned(), a)),
     guard: (plot, n) => w.call("farmGuard", plot, n, request()), // (stage P: guard berries on a crop)
@@ -217,6 +224,11 @@ export function createFarm(services, hooks = {}) {
     letGo: (id) => w.call("farmLetGo", id, request()), // (stage F2: an animal let go)
     fieldDecoBuy: (deco) => w.call("farmFieldDecoBuy", deco, request()), // (stage 7b1: a field decoration bought)
     fieldDecoShow: (spot, deco) => w.call("farmFieldDecoShow", spot, deco, request()), // (and what a spot shows)
+    // (stage 7c1: an event's step claimed (step null: all reached); the stall (the post: Build's list read again); the
+    // testers' start, end and reset)
+    eventClaim: (event, step) => w.call("farmEventClaim", event, step === undefined ? null : step, request()),
+    eventBuy: (ware) => w.call("farmEventBuy", ware, request()).then((a) => (a && a.bought && a.bought.ware === "post" && hooks.earned && hooks.earned(), a)),
+    testerEvent: (tool) => w.call("farmTesterEvent", tool, request()),
     // (stage 7a: an achievement's stars claimed; a trophy given: the core reads the earned list again, so Build unlocks it)
     achClaim: (n) => w.call("farmAchClaim", n, request()).then((a) => ((a && (a.trophies_given || []).length && hooks.earned && hooks.earned()), a)),
     nameAnimal: (id, name, favourite) => w.call("farmNameAnimal", id, name, favourite, request()),

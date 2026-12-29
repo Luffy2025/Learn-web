@@ -71,7 +71,7 @@ def pic():
                                     ("#6A4A2E", "#88623E"), ("#E8DCC6", "#F6EEDE"), ("#E8B4A8", "#F4CEC4"), ("#A8483A", "#C4604C"),
                                     ("#7A3428", "#8E4232"), ("#8E62B8", "#AE86D4"), ("#C4A8E4", "#DCC8F2"), ("#B86A3A", "#D48A52"),
                                     ("#5E9E8A", "#7CBCA6"), ("#3E3A38", "#5C5652"), ("#7E5AAE", "#9C7AC8"), ("#D8443A", "#EE6A5A"),
-                                    ("#E87AA4", "#F4A2C2"), ("#F2F0E8", "#FFFFFF")])
+                                    ("#E87AA4", "#F4A2C2"), ("#F2F0E8", "#FFFFFF"), ("#B41C18", "#D8302A"), ("#C8962A", "#E8BC48")])
 
 
 def glow_mat():
@@ -100,7 +100,7 @@ def ball(sh, rect, at, r, sides=8, rows=4, squash=1.0):
 def model(name, make, budget=BUDGET):
     k.empty_scene()
     picture, R = pic()
-    mat = shaded_material("field_deco_own2", picture, clip=False)  # (7b2's picture: a new name, so a page still holding 7b1's never mixes the two)
+    mat = shaded_material("field_deco_own3", picture, clip=False)  # (7c1's picture (two bands more): a new name, so a page still holding 7b2's never mixes the two)
     sh = Sheet(name)
     make(sh, R)
     sh.done(mat)
@@ -345,6 +345,23 @@ def border_tulip(sh, R):
                 slab(sh, RED if i % 2 else PINK, (bx, by, 0.11), (0.05, 0.05, 0.06), rz=0.785, shade_top=1.0, shade_side=0.88)
 
 
+def border_redlantern(sh, R):
+    """Lunar New Year's border (its fourth style, from the event): a low strip of leaves all round, little red paper
+    lanterns with gold caps standing along it."""
+    LEAF, RED, GOLD = R[4], R[22], R[23]
+    for (x0, y0), (x1, y1) in border_runs():
+        length = math.hypot(x1 - x0, y1 - y0)
+        along_x = abs(y1 - y0) < 1e-6
+        slab(sh, LEAF, ((x0 + x1) / 2, (y0 + y1) / 2, 0.03), (length, 0.2, 0.06) if along_x else (0.2, length, 0.06), shade_top=1.0, shade_side=0.85)
+        count = max(1, int(length / 0.7))
+        for i in range(count):
+            t = (i + 0.5) / count
+            bx, by = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            # (squat paper lanterns, wide rather than tall: the border strip stays under 0.15 m, walked through)
+            slab(sh, RED, (bx, by, 0.085), (0.15, 0.15, 0.09), rz=0.785, shade_top=0.9, shade_side=1.0)
+            slab(sh, GOLD, (bx, by, 0.139), (0.08, 0.08, 0.018))
+
+
 def border_marigold(sh, R):
     """A low strip of leaves just outside each side, marigolds along it; gaps where the paths come out."""
     LEAF, ORANGE, YELLOW = R[4], R[5], R[6]
@@ -385,3 +402,5 @@ model("fielddeco_caps_copper", caps_copper)
 model("fielddeco_caps_lantern", caps_lantern)
 model("fielddeco_border_lavender", border_lavender, budget=1000)
 model("fielddeco_border_tulip", border_tulip, budget=1000)
+# (7c1: Lunar New Year's own border)
+model("fielddeco_border_redlantern", border_redlantern, budget=1000)

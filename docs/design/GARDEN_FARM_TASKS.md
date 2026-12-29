@@ -60,7 +60,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 7a Achievements and trophies (update 73) | T7a.1 ☑ · T7a.2 ☑ · T7a.3 ☑ · T7a.4 ☑ · T7a.5 ☑ · T7a.6 ☑ · T7a.7 ☑ | ☑ (28 Dec 2026: update 73) |
 | 7b1 Decorating your field: four spots, their first styles (update 74) | T7b1.1 ☑ · T7b1.2 ☑ · T7b1.3 ☑ · T7b1.4 ☑ · T7b1.5 ☑ · T7b1.6 ☑ · T7b1.7 ☑ · T7b1.8 ☑ | ☑ (29 Dec 2026: update 74) |
 | 7b2 The field's other eight decorations (update 75) | the models, the pieces, the glow, update 75, the tests (as 7b1's tasks, rows added) | ☑ (29 Dec 2026: update 75) |
-| 7c1 Events: the calendar, Lunar New Year, the free side (update 76) | T7c1.1 ☐ · T7c1.2 ☐ · T7c1.3 ☐ · T7c1.4 ☐ · T7c1.5 ☐ · T7c1.6 ☐ · T7c1.7 ☐ · T7c1.8 ☐ | ☐ (the plan: the product owner's go) |
+| 7c1 Events: the calendar, Lunar New Year, the free side (update 76) | T7c1.1 ☑ · T7c1.2 ☑ · T7c1.3 ☑ · T7c1.4 ☑ · T7c1.5 ☑ · T7c1.6 ☑ · T7c1.7 ☑ · T7c1.8 ☑ | ☑ (29 Dec 2026: update 76) |
 | 7c2 | (the premium side: written when the one before is done) | ☐ |
 
 ## Stage 2a: the farm in 2D

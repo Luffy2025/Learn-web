@@ -1060,16 +1060,16 @@ html.calmMotion #worldFarm * {
 }
 
 /* ----- Stage S1: the Shop's tabs (Seeds, Pets, Items, Rare), the seed cards and a card's buy card ----- */
-/* (the tabs stay in view as the part scrolls (sticky, on the window's cream); a row that scrolls sideways, never wraps) */
+/* (the tabs stay in view as the part scrolls (sticky, on the window's cream); since 7c1 a row that wraps on a phone) */
 #worldFarm .farmShopTabs {
   position: sticky;
   top: 0;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap; /* (stage 7c1: six tabs since the Field tab: a second row on a phone, never one out of sight) */
   gap: 8px;
   margin: 0 44px 6px 0;
   padding: 4px 0 6px;
-  overflow-x: auto;
   background: var(--sr-cream);
 }
 /* (stage 6a1: the Trips place's two tabs look the same) */
@@ -1979,4 +1979,62 @@ html.calmMotion #worldFarm * {
   margin: 0;
   font-size: 13px;
   color: var(--sr-muted);
+}
+
+/* (stage 7c1: an event's place: its banner (a picture for the eye: its words say what it is), its name and dates, its
+   crops with their buy buttons, the red lanterns, the ten steps (claimed quieter, reached in the plum's border, words
+   always 4.5:1), the stall; the end's card the gift card's look. Buttons at least 44 px; rows wrap on a phone) */
+#worldFarm .farmEventBanner {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 6px;
+}
+#worldFarm .farmEventName {
+  margin: 4px 0 2px;
+}
+#worldFarm .farmEventWhen,
+#worldFarm .farmEventLanterns {
+  margin: 2px 0 6px;
+  font-weight: 600;
+  color: var(--sr-plum);
+}
+#worldFarm .farmEventCrop,
+#worldFarm .farmEventStep,
+#worldFarm .farmEventWare {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#worldFarm .farmEventCrop .farmBuyButtons {
+  flex: 1 1 100%;
+  display: flex;
+  gap: 6px;
+}
+#worldFarm .farmEventCrop button,
+#worldFarm .farmEventStep button,
+#worldFarm .farmEventWare button,
+#worldFarm .farmEventClaimAll {
+  min-height: 44px;
+}
+#worldFarm .farmEventStep.farmEventStepReady {
+  border: 2px solid var(--sr-plum);
+}
+#worldFarm .farmEventStep.farmEventStepGot .farmItemAbout {
+  color: var(--sr-muted);
+}
+#worldFarm .farmEventClaimAll {
+  margin: 0 0 6px;
+}
+#worldFarm .farmEventRules {
+  font-size: 13px;
+  color: var(--sr-muted);
+}
+#worldFarm .farmEventEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }

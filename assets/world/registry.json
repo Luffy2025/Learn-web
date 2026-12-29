@@ -4400,6 +4400,21 @@
    "from": "achievements on your farm"
   },
   {
+   "id": "garden.event_lantern_post",
+   "name": "Lantern post",
+   "category": "outdoors",
+   "file": "sunrise/event_lantern_post.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.4,
+   "earned": "garden",
+   "from": "Lunar New Year on your farm"
+  },
+  {
    "id": "garden.trophy_silver",
    "name": "Silver trophy",
    "category": "outdoors",
@@ -4683,6 +4698,34 @@
    "tray": false
   },
   {
+   "id": "garden.crop_mandarins",
+   "name": "Mandarin tree",
+   "category": "outdoors",
+   "file": "sunrise/crop_mandarins.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.38,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_plum_blossom",
+   "name": "Plum blossom",
+   "category": "outdoors",
+   "file": "sunrise/crop_plum_blossom.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.48,
+   "tray": false
+  },
+  {
    "id": "garden.fielddeco_path_gravel",
    "name": "Gravel path (the field's)",
    "category": "outdoors",
@@ -4841,6 +4884,20 @@
    "name": "Tulip and daisy border (the field's)",
    "category": "outdoors",
    "file": "sunrise/fielddeco_border_tulip.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 6.38,
+   "tray": false
+  },
+  {
+   "id": "garden.fielddeco_border_redlantern",
+   "name": "Red lantern border (the field's)",
+   "category": "outdoors",
+   "file": "sunrise/fielddeco_border_redlantern.glb",
    "pack": "Sunrise garden (made in Blender)",
    "author": "Sunrise",
    "licence": "Sunrise's own",

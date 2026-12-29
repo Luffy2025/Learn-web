@@ -1,0 +1,159 @@
+// Sunrise World: the farm window's Event place (stage 7c1: docs/design/GARDEN_FARM_PRD.md, "The contract: stage 7c";
+// update 76): an event on a fixed calendar, back every year (Lunar New Year first). Shown while it's on, from 14 days
+// before (never a countdown, nothing outside the farm), and after it while a step waits to be claimed. Its banner, name
+// and dates; its two crops (their seeds bought here while it's on, priced by your level); your red lanterns (earned in
+// all, held); the ten steps (Claim, one or all); the stall (red lanterns for things, asked first); the end's rules. Below
+// its level: only "from level 5". Every change is the server's; drawn from the farm's `event` and the rows.
+//   eventPanel(box, ctx, kit): fills box; kit: { button, say, run } (the panels' own, so a call waits and focus comes back)
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const MONTH = (day) => {
+  const [, m, d] = String(day).split("-").map(Number);
+  return d + " " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1];
+};
+
+export function eventPanel(box, ctx, kit) {
+  const { button, run } = kit;
+  const G = ctx.G;
+  const s = ctx.state();
+  const d = s.data;
+  const rows = s.rows;
+  const ev = d.event;
+  if (!ev) {
+    box.append(el("p", "farmAbout", "No event on now. Events come on the same days every year: the next is shown here two weeks before it starts."));
+    return;
+  }
+  const level = d.farm.level;
+  const lv = rows.levels.find((l) => l.level === level) || rows.levels[0];
+  const src = ctx.picture ? ctx.picture("event_" + ev.kind + ".webp") : null;
+  if (src) {
+    const img = /** @type {HTMLImageElement} */ (el("img", "farmEventBanner"));
+    img.src = src;
+    img.alt = ""; // (its words say what it is: the picture is for the eye)
+    img.width = 720;
+    img.height = 240;
+    img.decoding = "async";
+    box.append(img);
+  }
+  box.append(el("h4", "farmEventName", ev.name + ": " + G.eventDates(ev.first_day, ev.last_day)));
+  const when = ev.state === "on" ? "On now, till " + MONTH(ev.last_day) + "." : ev.state === "coming" ? "Coming soon." : "Over for this year: the steps you reached are still yours to claim.";
+  box.append(el("p", "farmEventWhen", when + " Back every year."));
+  if (!ev.open) {
+    box.append(el("p", "farmAbout", ev.name + ": from level " + ev.level + "."));
+    return;
+  }
+  // ----- its crops: planted only while it's on; their seeds here, by your level -----
+  const crops = G.eventCropsOf(rows, ev.kind);
+  if (ev.state !== "ended" && crops.length) {
+    box.append(el("h4", "", "Its crops"));
+    box.append(el("p", "farmAbout", ev.state === "on" ? "Plant them while it's on: each harvest gives red lanterns as well as its fruit." : "Their seeds come on " + MONTH(ev.first_day) + ": each harvest gives red lanterns as well as its fruit."));
+    const gold = Number((d.wallet && d.wallet.gold) || 0);
+    const list = el("div", "farmList");
+    for (const c of crops) {
+      const price = G.eventPriceOf(rows, c, level);
+      const row = el("div", "farmRowItem farmEventCrop");
+      row.dataset.crop = c.id;
+      const p = el("span", "farmPic");
+      p.dataset.stage = "ripe";
+      p.dataset.kind = c.kind || "veg";
+      p.dataset.crop = c.id;
+      if (ctx.paint) ctx.paint(p, c.id, "ripe");
+      const about = el("span", "farmItemAbout");
+      const have = Number((d.items && d.items["seed." + c.id]) || 0);
+      about.append(el("b", "", c.name), document.createTextNode(" · " + c.label + " · " + c.lanterns + (Number(c.lanterns) === 1 ? " red lantern" : " red lanterns") + " a crop · sells for " + G.full(price.sell) + " each · " + G.full(price.seed) + " farm gold a seed" + (ev.state === "on" ? " · you have " + have : "")));
+      row.append(p, about);
+      if (ev.state === "on") {
+        const buys = el("div", "farmBuyButtons");
+        for (const n of [1, 5, 10]) {
+          const b = button("Buy " + n, () => run(() => ctx.buy(c.id, n), "Bought " + n + " " + G.seedWord(c.id) + (n === 1 ? " seed" : " seeds") + ": " + (n === 1 ? "it's" : "they're") + " with your seeds."), "farmBuy farmEventSeed");
+          b.dataset.n = String(n);
+          b.disabled = price.seed * n > gold;
+          b.setAttribute("aria-label", "Buy " + n + " " + G.seedWord(c.id) + (n === 1 ? " seed" : " seeds") + " for " + G.full(price.seed * n) + " farm gold");
+          buys.append(b);
+        }
+        row.append(buys);
+      }
+      list.append(row);
+    }
+    box.append(list);
+  }
+  // ----- your red lanterns -----
+  const held = Number(ev.held || 0);
+  box.append(el("p", "farmEventLanterns", "Red lanterns: " + G.full(Number(ev.earned || 0)) + " earned in all" + (ev.state === "ended" ? "" : " · " + G.full(held) + " to spend at the stall") + "."));
+  // ----- the steps -----
+  const steps = G.eventSteps(rows, ev);
+  const ready = steps.filter((x) => x.reached && !x.claimed);
+  const next = steps.find((x) => !x.reached);
+  box.append(el("h4", "", "Steps"));
+  box.append(el("p", "farmAbout", "Each step comes with red lanterns earned in all (spending them never takes a step back)." + (ev.state === "ended" ? "" : next ? " Next: step " + next.step + ", " + G.full(next.lanterns - Number(ev.earned || 0)) + " more red lanterns." : " Every step reached!")));
+  if (ready.length > 1) {
+    const all = button("Claim all " + ready.length, () => run(() => ctx.eventClaim(ev.id, null), (a) => claimWords(a, G, lv, rows)), "primary farmEventClaimAll");
+    box.append(all);
+  }
+  const list = el("div", "farmList farmEventSteps");
+  for (const x of steps) {
+    const row = el("div", "farmRowItem farmEventStep" + (x.claimed ? " farmEventStepGot" : x.reached ? " farmEventStepReady" : ""));
+    row.dataset.item = "step:" + x.step;
+    const about = el("span", "farmItemAbout");
+    about.append(el("b", "", "Step " + x.step), document.createTextNode(" · " + G.full(x.lanterns) + " red lanterns · " + G.eventStepWords(x, lv.task_gold, rows) + (x.claimed ? " · Claimed" : "")));
+    row.append(about);
+    if (x.reached && !x.claimed) {
+      const named = "Claim step " + x.step + ": " + G.eventStepWords(x, lv.task_gold, rows);
+      const b = button("Claim", () => run(() => ctx.eventClaim(ev.id, x.step), (a) => claimWords(a, G, lv, rows)), "primary farmEventClaim");
+      b.setAttribute("aria-label", named);
+      b.title = named;
+      row.append(b);
+    }
+    list.append(row);
+  }
+  box.append(list);
+  // ----- the stall: while it's on, as often as you have red lanterns (the post once) -----
+  if (ev.state === "on") {
+    box.append(el("h4", "", "The stall"));
+    const wares = ((rows.eventWares || []).filter((w) => w.kind === ev.kind)).sort((a, b) => a.sort - b.sort);
+    const stall = el("div", "farmList farmEventStall");
+    for (const w of wares) {
+      const mine = w.once && (ev.bought || []).includes(w.ware);
+      const row = el("div", "farmRowItem farmEventWare");
+      row.dataset.item = "ware:" + w.ware;
+      const about = el("span", "farmItemAbout");
+      about.append(el("b", "", w.name), document.createTextNode(" · " + (mine ? "Yours: it's in Build" : G.full(Number(w.lanterns)) + " red lanterns" + (w.once ? " · once" : ""))));
+      row.append(about);
+      if (!mine) {
+        const b = button("Buy", async () => {
+          const ok = await ctx.askYesNo("Buy " + w.name.replace(/^A /, "a ").replace(/^(\d)/, "$1") + " for " + G.full(Number(w.lanterns)) + " red lanterns?", { words: "You'll have " + G.full(held - Number(w.lanterns)) + " red lanterns left to spend. Your steps stay as they are.", yes: "Buy it", no: "Not now" });
+          if (!ok) return;
+          await run(() => ctx.eventBuy(w.ware), (a) => boughtWords(a, G));
+        }, "primary farmEventBuy");
+        b.disabled = held < Number(w.lanterns);
+        b.setAttribute("aria-label", "Buy " + w.name.replace(/^A /, "a ") + " for " + G.full(Number(w.lanterns)) + " red lanterns");
+        row.append(b);
+      }
+      stall.append(row);
+    }
+    box.append(stall);
+  }
+  box.append(el("p", "farmAbout farmEventRules", "Red lanterns only come from harvesting its crops: never from gems or fast fertiliser. When it ends, the red lanterns you haven't spent and its seeds still in your bag turn into farm gold; crops still growing stay, their red lanterns paid in farm gold. Its seeds and stall come back next year."));
+}
+
+// (a claim's words: "Step 3: 27,000 farm gold." / "Steps 1 and 2: 6 carrot seeds, 3 bags of fertiliser.")
+function claimWords(a, G, lv, rows) {
+  const got = (a && a.claimed) || [];
+  if (!got.length) return "Claimed.";
+  const words = got.map((x) => (x.what === "seeds" && x.crop ? x.n + " " + G.seedWord(x.crop) + " seeds" : G.eventStepWords(x, lv.task_gold, rows)));
+  const names = got.map((x) => x.step);
+  const head = names.length === 1 ? "Step " + names[0] : "Steps " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  return head + ": " + words.join(", ") + "." + (got.some((x) => x.what === "deco") ? " The border's in the Shop's Field tab: choose it there to show it." : "");
+}
+function boughtWords(a, G) {
+  const b = a && a.bought;
+  if (!b) return "Bought.";
+  if (b.ware === "rare" && b.crop) return "A rare " + G.seedWord(b.crop) + " seed: it's with your seeds.";
+  if (b.ware === "post") return "The red lantern post is yours: it's in Build.";
+  return "Bought: " + b.name.replace(/^A /, "a ") + ".";
+}

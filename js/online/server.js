@@ -571,6 +571,8 @@ const Server = {
       .select("*")
       .order("sort")
       .then((d) => (d.error ? [] : d.data || []), () => []);
+    // (update 76: the events' calendar, steps, stall and crops' prices, on their own: none before it (no Event place))
+    const events = this.farmEventRows();
     // (update 73: the achievements, on their own: none before it (no Achievements tab), never an error)
     const achievements = this.client
       .from("farm_achievements")
@@ -585,7 +587,13 @@ const Server = {
       this.farmRanchRows(),
       this.farmTripRows(),
     ]);
-    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags, souvenirs: trips.souvenirs, travelPrices: trips.travelPrices, achievements: await achievements, fieldDecos: await fieldDecos };
+    return { crops: answer(crops) || [], levels: answer(levels) || [], land: answer(land) || [], main: answer(main) || [], kinds: ranch.kinds, names: ranch.names, decorations: ranch.decorations, wares: ranch.wares, places: trips.places, postcards: trips.postcards, tripBags: trips.bags, souvenirs: trips.souvenirs, travelPrices: trips.travelPrices, achievements: await achievements, fieldDecos: await fieldDecos, ...(await events) };
+  },
+  // (stage 7c1, update 76: the events' rows, each read on its own: before 76, none (no Event place), never an error)
+  async farmEventRows() {
+    const read = (table, order) => this.client.from(table).select("*").order(order).then((d) => (d.error ? [] : d.data || []), () => []);
+    const [events, eventSteps, eventWares, eventPrices] = await Promise.all([read("farm_events", "first_day"), read("farm_event_steps", "step"), read("farm_event_wares", "sort"), read("farm_event_prices", "level")]);
+    return { events, eventSteps, eventWares, eventPrices };
   },
   // (update 63: the trips' rows, each read on its own: before 63, none (no Trips shown), never an error)
   async farmTripRows() {
@@ -853,6 +861,16 @@ const Server = {
   },
   async farmFieldDecoShow(spot, deco, request) {
     return answer(await this.client.rpc("farm_field_deco_show", { spot, deco: deco || null, req: request || null }));
+  },
+  // (stage 7c1, update 76: an event's step claimed (step null: every one reached), the stall, the testers' own dates)
+  async farmEventClaim(event, step, request) {
+    return answer(await this.client.rpc("farm_event_claim", { event_id: event, step: step === undefined ? null : step, req: request || null }));
+  },
+  async farmEventBuy(ware, request) {
+    return answer(await this.client.rpc("farm_event_buy", { ware, req: request || null }));
+  },
+  async farmTesterEvent(tool, request) {
+    return answer(await this.client.rpc("farm_tester_event", { tool, req: request || null }));
   },
   // (stage 7a, update 73: an achievement's stars claimed (every one reached and not yet claimed), a trophy when due)
   async farmAchClaim(n, request) {

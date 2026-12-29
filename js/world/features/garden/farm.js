@@ -1182,6 +1182,8 @@ const FAST_WHY = {
   "one at a time": "one of each special plant at a time: this one's growing already", // (stage S2)
   grass: "fast fertiliser isn't for grass (the ranch's grass grows at its own pace)", // (stage 5b1)
   guard: "fast fertiliser isn't for guard berries: they grow at their own pace", // (stage P: gems never buy protection)
+  event: "fast fertiliser isn't for an event's crops: their red lanterns come at their own pace", // (stage 7c1: nothing bought with gems speeds them)
+  "the event is over": "its event is over: its seeds come back with it next year", // (stage 7c1)
 };
 // (what happened, in words: said in the live region)
 function report(p, a) {
@@ -1245,6 +1247,12 @@ function report(p, a) {
     if (ate) said.push("Friends' bugs ate " + ate + ": pull bugs early to save the rest.");
     const grapes = done.reduce((n, x) => n + (Number(x.grapes) || 0), 0);
     if (grapes) said.push("+" + G.full(grapes) + " farm gold from the grapes beside them.");
+    // (stage 7c1: an event's crops: their red lanterns; after the event, their worth in farm gold, in the ledger)
+    const lanterns = done.reduce((n, x) => n + (Number(x.lanterns) || 0), 0);
+    if (lanterns) {
+      said.push("+" + lanterns + (lanterns === 1 ? " red lantern." : " red lanterns."));
+      for (const x of done.filter((y) => Number(y.lanterns) > 0)) rise(x.plot, null, "sparkles", "+" + x.lanterns + (Number(x.lanterns) === 1 ? " red lantern" : " red lanterns"), 1);
+    } else if (done.some((x) => cropOf(x.crop).special === "event")) said.push("Its event is over: its red lanterns came as farm gold.");
     // (stage 5a1: grass cut, with a paddock: Put it in the trough, in a small card)
     if (!seeing && done.some((x) => cropOf(x.crop).special === "feed")) troughCard(dialog, ctx, sayInFarm, () => dialog && draw());
   }
@@ -1756,6 +1764,9 @@ function tripCard() {
   const out = d && d.trip && d.trip.out;
   // (stage 6t: the change's card, once: trips need travel berries now)
   if (ctx.takeNews && ctx.takeNews()) showNewsCard(ctx.G.TRIP_NEWS_WORDS);
+  // (stage 7c1: an event's end: what turned into farm gold, said once)
+  const end = ctx.takeEventEnd ? ctx.takeEventEnd() : null;
+  if (end) showNewsCard(ctx.G.eventEndWords(end, ctx.state().rows), { cls: "farmEventEnd", label: end.name, icon: "sparkles" });
   const mail = ctx.takeMail ? ctx.takeMail() : null;
   if (mail) {
     const n = mail.cards.length;
@@ -1780,12 +1791,14 @@ function tripCard() {
   });
 }
 // (stage 6t: the change's card, once: on its own (a homecoming card never wipes it), Close only)
-function showNewsCard(words) {
-  if (!dialog || dialog.querySelector(".farmTripNews")) return;
-  const card = el("div", "farmTripNews farmSunriseGift");
+// (stage 7c1: an event's end's card too: its own class, name and picture)
+function showNewsCard(words, opts) {
+  const o = Object.assign({ cls: "farmTripNews", label: "Trips have changed", icon: "map" }, opts || {});
+  if (!dialog || dialog.querySelector("." + o.cls)) return;
+  const card = el("div", o.cls + " farmSunriseGift");
   card.setAttribute("role", "group");
-  card.setAttribute("aria-label", "Trips have changed");
-  card.append(ctx.icon("map"), el("span", "", " " + words));
+  card.setAttribute("aria-label", o.label);
+  card.append(ctx.icon(o.icon), el("span", "", " " + words));
   const ok = el("button", "farmGiftClose", "Close");
   ok.type = "button";
   ok.addEventListener("click", () => {
@@ -1863,6 +1876,7 @@ const PLACES = [
   ["tasks", "list-checks", "Tasks"],
   ["friends", "users", "Friends"],
   ["trips", "map", "Trips"], // (stage 6a1: your pet's trips and the album, once update 63's there)
+  ["event", "sparkles", "Event"], // (stage 7c1: while an event's on or coming, or a step waits: its name the word)
   ["book", "bookmark", "Crop book"],
   ["testing", "sliders-horizontal", "Admin"], // (stage M: the farm's testers only; stage A: its word "Admin", the product owner's)
 ];
@@ -1906,11 +1920,15 @@ function drawNav(nav) {
     nav.append(back);
     return;
   }
-  for (const [key, icon, words] of PLACES) {
+  for (const [key, icon, word] of PLACES) {
+    let words = word;
     // (the Crop book once update 44's there: its rare seed gifts in the farm's answer say so)
     if (key === "book" && ctx.state().data.rare_gifts === undefined) continue;
     if (key === "testing" && !(ctx.isTester && ctx.isTester())) continue;
     if (key === "trips" && !ctx.G.hasTrips(ctx.state().rows)) continue;
+    const ev = key === "event" && ctx.G.hasEvents(ctx.state().data, ctx.state().rows) ? ctx.state().data.event : null;
+    if (key === "event" && !ev) continue;
+    if (ev) words = ev.name;
     const b = el("button", "farmPlace");
     b.type = "button";
     b.dataset.place = key;
@@ -1926,6 +1944,12 @@ function drawNav(nav) {
         b.append(dot);
         b.setAttribute("aria-label", "Tasks: " + n + " to claim");
       }
+    }
+    // (stage 7c1: steps reached and not claimed: the event's dot (inside the farm only))
+    const steps = ev && ev.open ? ctx.G.eventSteps(ctx.state().rows, ev).filter((x) => x.reached && !x.claimed).length : 0;
+    if (steps) {
+      b.append(el("span", "farmDot", String(steps)));
+      b.setAttribute("aria-label", words + ": " + steps + (steps === 1 ? " step" : " steps") + " to claim");
     }
     // (stage 6c1: swap offers waiting for you: the Trips place's dot, and it opens at Swaps; no countdown, nothing outside)
     const offers = key === "trips" && ctx.G.hasSwaps(ctx.state().data) ? Number(ctx.state().data.trip.swaps_waiting || 0) : 0;

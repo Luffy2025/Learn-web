@@ -10,6 +10,7 @@
 import { ranchShop, merchantShop } from "./ranch-window.js";
 import { testerPanel } from "./tester-window.js";
 import { tripsPanel } from "./trips-window.js";
+import { eventPanel } from "./event-window.js";
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -291,7 +292,7 @@ function fieldTab(box, ctx, say, redraw) {
   box.append(el("p", "farmAbout", "Decorations for your field, each in its own place round it: bought once with farm gold and yours for good. Choose what each spot shows. Friends see them too."));
   const nameOf = (id) => ((s.rows.fieldDecos.find((k) => k.id === id) || {}).name || id).toLowerCase();
   for (const [spot, spotName] of G.FIELD_SPOTS) {
-    const styles = s.rows.fieldDecos.filter((k) => k.spot === spot).sort((a, b) => a.style - b.style);
+    const styles = s.rows.fieldDecos.filter((k) => k.spot === spot && (!k.event || have.includes(k.id))).sort((a, b) => a.style - b.style); // (stage 7c1: an event's style only once you have it: never sold)
     if (!styles.length) continue;
     const card = el("div", "farmFieldSpot");
     card.dataset.item = "spot:" + spot;
@@ -313,7 +314,7 @@ function fieldTab(box, ctx, say, redraw) {
         thumb.style.backgroundSize = st.size;
         thumb.style.backgroundPosition = st.position;
       }
-      const words = mine ? "Yours" : d.farm.level < k.level ? "From level " + k.level : G.full(k.price) + " farm gold";
+      const words = mine ? "Yours" + (k.event ? ": from " + eventName(s.rows, k.event) : "") : d.farm.level < k.level ? "From level " + k.level : G.full(k.price) + " farm gold";
       const about = el("span", "farmItemAbout");
       about.append(el("b", "", k.name), document.createTextNode(" · " + words));
       row.append(thumb, about);
@@ -370,6 +371,8 @@ function fieldTab(box, ctx, say, redraw) {
     box.append(card);
   }
 }
+
+const eventName = (rows, kind) => ((rows.events || []).find((e) => e.kind === kind) || { name: "its event" }).name;
 
 // ----- Stage P: guard berries, in the Rare tab (the product owner: "move the guard berries to the rare seed place"): one
 // seed a day, one bush growing at a time, 4 berries a crop, never sold -----
@@ -1560,7 +1563,9 @@ function book(box, ctx, say, redraw) {
 const testing = (box, ctx, say, redraw) => (ctx.isTester && ctx.isTester() ? testerPanel(box, ctx, { button, say, run: (call, words) => run(ctx, say, redraw, call, words) }) : null);
 // (stage 6a1: your pet's trips: its own module (trips-window.js), with the panels' kit)
 const trips = (box, ctx, say, redraw) => tripsPanel(box, ctx, { button, say, redraw, run: (call, words) => run(ctx, say, redraw, call, words) });
-const PANELS = { warehouse, shop, coins, tasks, friends, book, testing, trips };
+// (stage 7c1: an event's place: its own module (event-window.js), with the panels' kit)
+const event = (box, ctx, say, redraw) => eventPanel(box, ctx, { button, say, run: (call, words) => run(ctx, say, redraw, call, words) });
+const PANELS = { warehouse, shop, coins, tasks, friends, book, testing, trips, event };
 export function drawPanel(name, box, ctx, say, redraw) {
   paintWith = ctx.paint || null;
   baseOfGiant = (c) => cropOf(ctx, c.base);

@@ -230,6 +230,9 @@ CELLS2 = [
     ("trophy.bronze", "trophy_bronze.glb"),
     ("trophy.silver", "trophy_silver.glb"),
     ("trophy.gold", "trophy_gold.glb"),
+    # (stage 7c1: Lunar New Year's two crops, on the shared mound)
+    ("fruit.mandarin", "crop_mandarins.glb", True),
+    ("flower.plum_blossom", "crop_plum_blossom.glb", True),
 ]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")
@@ -885,7 +888,8 @@ def sheet2():
 # "field_decos"; the field's picture untouched. A piece never covers a plot's foot (checked here) -----
 FIELD_DECO_FILES = ["fielddeco_path_gravel", "fielddeco_arch_wood", "fielddeco_caps_acorn", "fielddeco_border_marigold",
                     "fielddeco_path_shell", "fielddeco_path_brick", "fielddeco_arch_wisteria", "fielddeco_arch_lantern",
-                    "fielddeco_caps_copper", "fielddeco_caps_lantern", "fielddeco_border_lavender", "fielddeco_border_tulip"]  # (7b1's four, then 7b2's eight)
+                    "fielddeco_caps_copper", "fielddeco_caps_lantern", "fielddeco_border_lavender", "fielddeco_border_tulip",
+                    "fielddeco_border_redlantern"]  # (7b1's four, 7b2's eight, 7c1's event border)
 
 
 def field_camera():

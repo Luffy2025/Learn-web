@@ -242,6 +242,20 @@ function ownTools(box, ctx, kit, d, rows, top) {
     box.append(mr);
   }
 
+  // ----- stage 7c1: the next event on your farm only (its own dates: the real one for everyone else is never touched) -----
+  if (ctx.G.hasEvents(d, rows) && ctx.testerEvent) {
+    const ev = d.event;
+    box.append(el("h4", "", "Events"));
+    const er = el("div", "farmTesterRow");
+    er.dataset.item = "event";
+    er.append(el("span", "farmAbout", ev ? ev.name + ": " + (ev.state === "on" ? "on" : ev.state === "coming" ? "coming" : "over, a step to claim") + " (" + ctx.G.eventDates(ev.first_day, ev.last_day) + ")." : "None on or coming."));
+    er.append(kit.button("Start it now", () => kit.run(() => ctx.testerEvent("start"), "The next event is on for your farm now, for its days."), "farmTesterGo"));
+    // (ended: the farm read again, so its change into farm gold comes now, said once)
+    er.append(kit.button("End it now", () => kit.run(() => ctx.testerEvent("end").then(() => ctx.reload()), "The event's over for your farm."), "farmTesterGo"));
+    er.append(kit.button("Reset", () => kit.run(() => ctx.testerEvent("reset"), "The event's reset for your farm: its red lanterns, steps and dates gone."), "farmTesterGo"));
+    box.append(er);
+  }
+
   // ----- time -----
   box.append(el("h4", "", "Move time on"));
   box.append(el("p", "farmAbout", "Your farm's own times move back, so crops, animals and the merchant go on as if that time had passed. Days stay the real ones: the day's gift, daily tasks and the week's rare seed."));

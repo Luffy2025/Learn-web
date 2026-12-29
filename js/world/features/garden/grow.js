@@ -917,7 +917,7 @@ export function travelPrice(rows, level, crop) {
   return r ? Number(r.sell) : Number((crop && crop.sell) || 0);
 }
 // (a crop's price in the warehouse: a travel crop's by your level, any other its own)
-export const sellPriceOf = (crop, rows, level) => (crop && crop.special === "travel" ? travelPrice(rows, level, crop) : Number((crop && crop.sell) || 0));
+export const sellPriceOf = (crop, rows, level) => (crop && crop.special === "travel" ? travelPrice(rows, level, crop) : crop && crop.special === "event" ? eventPriceOf(rows, crop, level).sell : Number((crop && crop.sell) || 0)); // (stage 7c1: an event crop's by your level too)
 const oneOf = (rows, id) => { const c = ((rows && rows.crops) || []).find((x) => x.id === id); return c ? c.one || c.name.toLowerCase() : "travel"; };
 // ("a packet of sea kale seeds", "2 packets of cloudberry seeds": the packets a trip brought, by crop)
 export function packetWords(rows, seeds) {
@@ -928,8 +928,8 @@ export function packetWords(rows, seeds) {
 // (a held travel seed's words in the seed picker: "2 sea kale seeds from your pet's trips")
 export const travelSeedWords = (rows, crop, n) => n + " " + oneOf(rows, crop.id) + (n === 1 ? " seed" : " seeds") + " from your pet's trips";
 // (the level-up card's new seeds: those for sale, the precious and giants opening; never a special plant (its own line),
-// grass (the ranch's line) or a travel crop (only from trips))
-export const newSeedsAt = (rows, from, to) => ((rows && rows.crops) || []).filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed" && c.special !== "travel" && c.special !== "trip")) && c.level >= from && c.level <= to)
+// grass (the ranch's line), a travel crop (only from trips) or an event's (only while it's on: 7c1's review))
+export const newSeedsAt = (rows, from, to) => ((rows && rows.crops) || []).filter((c) => (c.for_sale || (c.special && c.special !== "plant" && c.special !== "feed" && c.special !== "travel" && c.special !== "trip" && c.special !== "event")) && c.level >= from && c.level <= to)
   .map((c) => c.name + (c.special === "precious" ? " (precious)" : c.special === "giant" ? " (for the big bed)" : ""));
 // ----- Stage 6b1 (update 65): souvenirs: each place's three keepsakes (the album's shelf) and its thing (an island thing
 // earned by play, in Build). A trip brings one when it's due, after the place's postcards (the server rolls them) -----
@@ -1240,7 +1240,7 @@ export const starReward = (star, taskGold) => ({ gems: ACH_GEMS[star - 1], gold:
 export const FIELD_SPOTS = [["path", "Path"], ["arch", "Arch"], ["caps", "Post caps"], ["border", "Border"]];
 // (the styles this page has models for (the model's FIELD_DECOS: a Node check): a newer one a server or a friend shows is
 // never asked for)
-export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip"];
+export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip", "border_redlantern"]; // (stage 7c1: and Lunar New Year's border)
 // (update 74 there? The farm says so: the one sign)
 export const hasFieldDecos = (data, rows) => Boolean(data && data.field_decos && rows && rows.fieldDecos && rows.fieldDecos.length);
 // (what each spot shows: the server's choice, a style being tried in its place (never bought by trying))
@@ -1255,4 +1255,57 @@ export function pieceStyle(sheetPx, cell) {
   const [x, y, w, h] = cell;
   const pos = (at, size, whole) => (whole > size ? ((at / (whole - size)) * 100).toFixed(4) : "0") + "%";
   return { size: ((sw / w) * 100).toFixed(4) + "% " + ((sh / h) * 100).toFixed(4) + "%", position: pos(x, w, sw) + " " + pos(y, h, sh) };
+}
+
+// ----- Stage 7c1 (update 76): events (the PRD's "The contract: stage 7c"): a fixed calendar, each event back every year;
+// its crops planted only while it's on, priced by your level; red lanterns from their harvests; ten steps by red lanterns
+// earned; a stall; what's left turned into farm gold at the end. The farm's `event`: { id, kind, name, first_day,
+// last_day, level, state ("on", "coming", "ended": a step still to claim), open, earned, held, claimed, bought } or null;
+// the rows (`events`, `eventSteps`, `eventWares`, `eventPrices`) read with the farm's -----
+// (update 76 there? The farm says so (its `event`, null when none), and the calendar's rows came)
+export const hasEvents = (data, rows) => Boolean(data && data.event !== undefined && rows && Array.isArray(rows.events) && rows.events.length);
+export const eventCropsOf = (rows, kind) => ((rows && rows.crops) || []).filter((c) => c.special === "event" && (!kind || c.event === kind)).sort((a, b) => a.sort - b.sort);
+// (an event crop's sale and seed at your level: farm_event_prices; the crop's own row if none)
+export function eventPriceOf(rows, crop, level) {
+  const r = ((rows && rows.eventPrices) || []).find((x) => x.crop === (crop && crop.id) && Number(x.level) === Number(level));
+  return { sell: Number(r ? r.sell : (crop && crop.sell) || 0), seed: Number(r ? r.seed : (crop && crop.seed) || 0) };
+}
+// (a crop's seed in words, from its id: "fruit.mandarin" → "mandarin", "flower.plum_blossom" → "plum blossom")
+export const seedWord = (id) => String(id).split(".").pop().replace(/_/g, " ");
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// ("6 to 20 February"; "26 January to 9 February": never a countdown)
+export function eventDates(first, last) {
+  const [, m1, d1] = String(first).split("-").map(Number);
+  const [, m2, d2] = String(last).split("-").map(Number);
+  return m1 === m2 ? d1 + " to " + d2 + " " + MONTHS[m2 - 1] : d1 + " " + MONTHS[m1 - 1] + " to " + d2 + " " + MONTHS[m2 - 1];
+}
+// (a step's reward in words: "6 seeds of your newest once-a-day crop", "27,000 farm gold", "the red lantern border")
+export function eventStepWords(step, taskGold, rows) {
+  const n = Number(step.n);
+  if (step.what === "seeds") return n + " seeds of your newest once-a-day crop";
+  if (step.what === "bags") return n + " bags of fertiliser";
+  if (step.what === "gold") return full(Number(taskGold) * n) + " farm gold";
+  if (step.what === "gems") return n + " gems";
+  if (step.what === "acorns") return n + " acorns";
+  if (step.what === "deco") return "the " + (((rows && rows.fieldDecos) || []).find((k) => k.id === step.item) || { name: "decoration" }).name.toLowerCase() + " for your field";
+  return step.what;
+}
+// (the steps: each reached (red lanterns earned in all) and claimed or not; the next one's red lanterns)
+export function eventSteps(rows, ev) {
+  const all = ((rows && rows.eventSteps) || []).filter((s) => s.kind === ev.kind).sort((a, b) => a.step - b.step);
+  const earned = Number(ev.earned || 0);
+  const claimed = ev.claimed || [];
+  return all.map((s) => ({ step: s.step, lanterns: Number(s.lanterns), what: s.what, n: s.n, item: s.item, reached: earned >= Number(s.lanterns), claimed: claimed.includes(s.step) }));
+}
+// (the words when an event's ended for you: its red lanterns and seeds turned into farm gold (farm_get's `event_end`))
+export function eventEndWords(end, rows) {
+  if (!end) return "";
+  const said = [];
+  if (Number(end.lanterns) > 0) said.push(end.lanterns + (Number(end.lanterns) === 1 ? " red lantern" : " red lanterns") + " turned into " + full(Number(end.gold)) + " farm gold");
+  const seeds = (end.seeds || []).filter((x) => Number(x.n) > 0);
+  if (seeds.length) {
+    const names = seeds.map((x) => x.n + " " + seedWord(x.crop) + (Number(x.n) === 1 ? " seed" : " seeds"));
+    said.push((names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]) + " into " + full(Number(end.seed_gold)) + " farm gold");
+  }
+  return end.name + " is over for this year: " + (said.length ? said.join("; ") + "." : "thanks for joining in.") + " It's back next year.";
 }

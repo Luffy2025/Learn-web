@@ -3557,8 +3557,9 @@ its fourth style: never sold for farm gold, shown in the Field tab once you have
 post for Build (an earned thing: decision 0012's sixth source, `farm_event`; bought once, then "Yours"); the rest as often
 as you like (limits by amount: what you have).
 
-**When it ends**: your red lanterns left turn into farm gold (each a mandarin's sale at your level); its seeds still in
-your bag turn into farm gold at their price (never taken away for nothing); crops still growing stay, their harvests
+**When it ends**: your red lanterns left turn into farm gold (each a quarter of a mandarin's sale at your level: the stage
+review, as a whole one made saving them pay more than the crops); its seeds still in your bag turn into farm gold at the
+price you paid (never more than today's; never taken away for nothing); crops still growing stay, their harvests
 paying farm gold for their red lanterns (never counted toward steps); all said once when you next open the farm, each
 its ledger line. The stall and the seeds go till next year.
 
@@ -5603,6 +5604,45 @@ runs update 71).
   the posts (they'd been inside them, hidden); the rebuilt models' material and picture renamed (`field_deco_own2`), so a
   page still holding 7b1's never mixes the two; the 3D only asks for styles this page has models for (`FIELD_DECO_IDS`).
   Kept: 7b1's 14-piece sheet, for pages from before. Noted: once a day buys each style the day its level opens.
+
+## Result: stage 7c1
+
+**Built (29 December 2026)** (on main once tested: Supabase's GitHub link runs update 76).
+
+- **What it does**: Lunar New Year on a fixed calendar (6 to 20 February 2027; 26 January to 9 February 2028 written too),
+  from level 5. The farm window's Event place (named for the event, from two weeks before; after it while a step waits):
+  its banner, dates and "Back every year"; its two crops (mandarins, once a day, 4 red lanterns a crop; plum blossom,
+  back in a couple of hours, 1), their seeds bought there with farm gold at your level's price, planted only while it's
+  on; red lanterns earned in all and held; ten steps (Claim, Claim all), claimable after the end; the stall (3 bags for
+  20 red lanterns, 40 acorns for 60, a rare seed for 120, the red lantern post for Build for 150, once, 5 mandarin seeds
+  for 25: dearer than the 4 a harvest gives); at the end, red
+  lanterns left (a quarter of a mandarin's sale each) and its seeds (at the price paid) turned into farm gold, said once in
+  a card, every event settled since added up; a crop still growing pays its red lanterns in
+  farm gold. The last step's red lantern border shows in the Field tab only once it's yours. The testers' Start it now,
+  End it now and Reset (their own farm's dates only).
+- **Changed while building**: `farm_event_buy(ware, req)` takes the event that's on (no event argument);
+  the helper is `farm_event_current`; the border's lanterns squat (under the border strip's 0.15 m, walked through) and
+  every 0.7 m (its first build was over its triangles); the banner's goat is the ranch's sheep (2027 is the year of the
+  goat, or sheep); the post's glass its own material name (`event_glow`: "glow" was taken in the garden pack); the
+  decorations' material renamed again (`field_deco_own3`: its picture has two bands more); the decorations' window sheet
+  240 KB at most (13 decorations: 222 KB); the Shop's tabs wrap on a phone (six since 7b1's Field tab: the last was out
+  of sight, steps84); one SQL check read the ranch a second late on a slow run (it reads the room's own answer now).
+- **Tests**: the model (3,588), Node (352), `npm run check`, the SQL test both ways (1,103; 1,067); the pages one at a
+  time: steps114 (40, new), steps113 (21), steps84 (39), steps85 (27), steps86 (98), steps88 (49), steps83 (180),
+  steps100 (17), steps101 (33), steps102 (34), steps105 (33). All pass.
+- **The numbers** (`node tools/farm-economy.mjs`): on level 5's 8 plots, once a day earns 448 red lanterns, every hour 952
+  (2.1 ×), every other day 224 (the last step), every third day and weekends only 96 to 128 (steps 5 and 6); on 24 plots
+  every way of playing reaches the last step. The pass's 50 gems and 40 acorns are in each year's gems (within 3,000);
+  the end's farm gold at most a quarter of what the event's crops sold for.
+- **The stage review** (0 Blockers, 3 Major, 6 Minor, 4 Nits), all taken in: the level-up card never lists the event's
+  crops; the numbers model plays the event for each way of playing (above); seeds given back at the price paid (update
+  61's `paid`), never more (a level up before the end paid more back); the end's card adds up every event settled (a
+  player back during next year's: last year's red lanterns and seeds carry into it, all paid at its end, together); a step waiting comes before the next year's "coming"; a tester's
+  start after an end pays its next end; Reset through the ledger; the SQL test's before-it's-on check runs whatever the
+  date, with 76's privileges and another player's dates checked; a friend's weeds and bugs on an event's crops as on any
+  (`farm_trick` copied: it said "Precious crops"); the stall's mandarin seeds, as planned; "+1 red lantern"; no "Next
+  step" after the end; the border's price so high a page from before shows its Buy greyed. Noted: during next year's event
+  last year's unclaimed steps aren't shown (the server still takes them).
 
 ## Where it comes from
 

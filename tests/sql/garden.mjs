@@ -46,6 +46,7 @@ const sql72 = fs.readFileSync(new URL("../../supabase/updates/update-72-farm-cro
 const sql73 = fs.readFileSync(new URL("../../supabase/updates/update-73-farm-achievements.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql74 = fs.readFileSync(new URL("../../supabase/updates/update-74-farm-field-decos.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql75 = fs.readFileSync(new URL("../../supabase/updates/update-75-farm-field-decos-2.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql76 = fs.readFileSync(new URL("../../supabase/updates/update-76-farm-events.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -162,6 +163,7 @@ let ran72 = ALL; // (update 72 (stage 6d) likewise: grade 5's crops)
 let ran73 = ALL; // (update 73 (stage 7a) likewise: achievements, its two triggers counting from the start)
 let ran74 = ALL; // (update 74 (stage 7b1) likewise: the field's decorations)
 let ran75 = ALL; // (update 75 (stage 7b2) likewise: their other eight styles)
+let ran76 = ALL; // (update 76 (stage 7c1) likewise: events)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -211,6 +213,7 @@ const after47 = async () => {
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
   if (ran75) await db.exec(sql75);
+  if (ran76) await db.exec(sql76);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -324,7 +327,7 @@ const crops = (await as(O, "select * from farm_crops order by sort")).rows;
 const sameRow = (db_, m) => Object.keys(m).filter((k) => k in db_).every((k) => (typeof m[k] === "number" ? Number(db_[k]) === m[k] : String(db_[k]) === String(m[k])));
 // (update 38's crops: grade 1's; update 43 adds grades 2 and 3 (in the second run, already there))
 const crops38 = (ALL ? rows.crops : rows.crops.filter((c) => !c.special && !String(c.stage).startsWith("4"))).filter((c) => c.special !== "travel" && c.special !== "trip"); // (stage 6b2's travel crops and 6t's travel berries: their own checks, after updates 66 and 68)
-check(crops.filter((c) => c.special !== "travel" && c.special !== "trip").length === crops38.length && crops38.every((c, i) => sameRow(crops[i], c)), "farm_crops is the model's rows (" + crops38.length + ")");
+check(crops.filter((c) => c.special !== "travel" && c.special !== "trip" && c.special !== "event").length === crops38.length && crops38.every((c, i) => sameRow(crops[i], c)), "farm_crops is the model's rows (" + crops38.length + ")");
 const levels = (await as(O, "select * from farm_levels order by level")).rows;
 check(levels.length === 100 && rows.levels.every((l, i) => sameRow(levels[i], l)), "farm_levels is the model's 100 rows");
 const land = (await as(O, "select * from farm_land order by plot")).rows;
@@ -2182,7 +2185,8 @@ check(true, "update 50 runs, and runs again");
   const boughtBefore = await bought0();
   const b1 = await r50("select farm_buy_room('room-req-0001') as a");
   const b2 = await r50("select farm_buy_room('room-req-0001') as a");
-  let rr = (await get(U)).ranch;
+  // (the ranch as the room's own answer has it: the same moment (a fresh read a second later shows a second's eating))
+  let rr = b1.ok && b1.v.ranch ? b1.v.ranch : (await get(U)).ranch;
   const byName = (n) => rr.animals.find((a) => a.name === n);
   const moved = rows.ranch.names.slice(4, 6);
   check(b1.ok && b2.ok && Number((await wallet(U)).gold) === g0 - G.ROOMS[0].price && rr.room === 6 && rr.animals.filter((a) => a.place === "paddock").length === 6 && JSON.stringify(b1.v.moved_in) === JSON.stringify(moved) && b1.v.bought_room.name === "A bigger shelter", "a bigger shelter (" + G.ROOMS[0].price + "): 6 places, the meadow's two moved in, the oldest first (" + (b1.ok ? b1.v.moved_in.join(", ") : b1.err) + "); the same request again: once");
@@ -4474,6 +4478,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql69); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
+  if (ran76) await db.exec(sql76); // (and 76's over those)
   ran69 = true;
   check((await db.query("select visitors from worlds where owner = $1", [Q])).rows[0].visitors === "friends", "update 69 runs, and runs again; a closed island opened to friends");
   const take = async (who) => (await as(who, "select world_reopened_take() as a")).v;
@@ -4565,6 +4570,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql70); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
+  if (ran76) await db.exec(sql76); // (and 76's over those)
   ran70 = true;
   const settled = (await db.query("select extract(epoch from farm_now() - settled_at)::float8 as s from farm_farms where owner = $1", [P])).rows[0].s;
   const sheep = (await db.query("select goods from farm_animals where owner = $1 and id = 1", [P])).rows[0];
@@ -4710,6 +4716,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql71); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
+  if (ran76) await db.exec(sql76); // (and 76's over those)
   ran71 = true;
   const priv = (await db.query("select has_function_privilege('authenticated', 'farm_trip_roll_at(uuid, integer, numeric, timestamptz, text)', 'execute') as a, has_function_privilege('authenticated', 'farm_trip_invites_for(uuid)', 'execute') as b, has_function_privilege('authenticated', 'farm_trip_join_gold(integer, integer)', 'execute') as c, has_function_privilege('anon', 'farm_trip_join(uuid, text)', 'execute') as d, has_function_privilege('authenticated', 'farm_trip_join(uuid, text)', 'execute') as e")).rows[0];
   const peek = await as(A, "select count(*)::int as n from farm_trip_invites");
@@ -4869,6 +4876,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql72); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
+  if (ran76) await db.exec(sql76); // (and 76's over those)
   ran72 = true;
   check(sql72.includes(M.rowsSql72()), "update 72 runs, and runs again; its rows (grade 5's crops, two collections) are the model's");
   const after = (await as(O, "select * from farm_crops order by sort")).rows;
@@ -4944,6 +4952,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql73); // (safe to run twice)
   ran73 = true;
   if (ran74) await db.exec(sql74); // (the second run: 74's copies back over 73's)
+  if (ran76) await db.exec(sql76);
   check(sql73.includes(M.rowsSql73()), "update 73 runs, and runs again; its rows (the achievements, the stars' gems, the trophies) are the model's");
   check(JSON.stringify(await totalsOf("ranch_help")) === JSON.stringify(rh1) && JSON.stringify(await totalsOf("together")) === JSON.stringify(tg1), "a second run counts nothing in again");
   check(rh1[V] === 5 && rh1[U] === undefined, "Val's brush and 4 grass for Una's animals: 5 for Val, nothing for Una, a crop's help not counted (" + rh1[V] + ")");
@@ -5044,8 +5053,9 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql74);
   await db.exec(sql74); // (safe to run twice)
   ran74 = true;
+  if (ran76) await db.exec(sql76); // (the second run: 76's copies back over 74's)
   check(sql74.includes(M.rowsSql74()), "update 74 runs, and runs again; its rows (each spot's first style) are the model's");
-  const kinds = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds order by sort")).rows;
+  const kinds = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds" + (ALL ? " where event is null" : "") + " order by sort")).rows; // (the second run: 76's event style there from the start)
   check(kinds.length === (ALL ? 12 : 4) && JSON.stringify(kinds.slice(0, 4)) === JSON.stringify(M.fieldDecoRows(M.FIELD_DECOS_74)), "farm_field_deco_kinds: the model's four (and 75's eight after them in the second run), read by signed-in players");
   const P = "00000000-0000-0000-0000-000000007401";
   const Q = "00000000-0000-0000-0000-000000007402";
@@ -5100,11 +5110,12 @@ check(true, "update 67 runs, and runs again");
 
 // ===== Update 75: the field's decorations, the other eight styles (stage 7b2) =====
 {
-  const before = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds order by sort")).rows;
+  const notEvent = ALL ? " where event is null" : ""; // (the second run: 76's event style there from the start)
+  const before = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds" + notEvent + " order by sort")).rows;
   await db.exec(sql75);
   await db.exec(sql75); // (safe to run twice)
   ran75 = true;
-  const after = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds order by sort")).rows;
+  const after = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds" + notEvent + " order by sort")).rows;
   check(sql75.includes(M.rowsSql75()) && after.length === 12 && JSON.stringify(after) === JSON.stringify(M.fieldDecoRows()) && JSON.stringify(after.slice(0, 4)) === JSON.stringify(before.slice(0, 4)), "update 75 runs, and runs again: the other eight styles, the model's; 74's four unchanged");
   // (any order: a style 3 bought without the spot's first two, at its level)
   const R = "00000000-0000-0000-0000-000000007501";
@@ -5123,9 +5134,134 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 74 first \(supabase\/updates\/update-74-farm-field-decos\.sql\), then this one\.$/.test(stopped75), "update 75 without 74: stops with its message (" + stopped75 + ")");
 }
 
+// ===== Update 76: events (stage 7c1) =====
+{
+  await db.exec(sql76);
+  await db.exec(sql76); // (safe to run twice)
+  ran76 = true;
+  check(sql76.includes(M.rowsSql76()), "update 76 runs, and runs again; its rows (the calendar, steps, stall, prices, crops, the border) are the model's");
+  const evs = (await as(O, "select id, first_day::text as f, last_day::text as l from farm_events order by sort")).rows;
+  const prices = Number((await as(O, "select count(*) as n from farm_event_prices")).rows[0].n);
+  check(evs.length === 2 && evs[0].id === "lunar_2027" && evs[0].f === "2027-02-06" && evs[0].l === "2027-02-20" && prices === 200, "the calendar: Lunar New Year 6 to 20 February 2027 (and 2028's), each crop's price at every level");
+  const E = "00000000-0000-0000-0000-000000007601";
+  const N = "00000000-0000-0000-0000-000000007602";
+  for (const [id, u, n] of [[E, "eli76", "Eli"], [N, "noa76", "Noa"]]) {
+    await db.query("insert into profiles values ($1, $2, $3)", [id, u, n]);
+    await get(id);
+  }
+  await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [E]);
+  await db.query("update farm_farms set level = 10 where owner = $1", [E]);
+  await give(E, "gold", 50000000);
+  const tool = (who, t) => call(who, "select farm_tester_event($1, null) as a", [t]);
+  const buy = (who, crop, n) => call(who, "select farm_buy($1, $2, null) as a", [crop, n]);
+  const wallet2 = async (who) => Object.fromEntries((await db.query("select money, balance::bigint as b from farm_wallet where owner = $1", [who])).rows.map((r) => [r.money, Number(r.b)]));
+  // (before it's on (for Eli: the calendar's event, if the test's clock is in one, ended on dates of their own): no seeds,
+  // no planting; checked whatever the date (the stage review))
+  await db.query("delete from farm_event_overrides where owner = $1", [E]);
+  const onNow = (await db.query("select farm_event_current($1, null) as e", [E])).rows[0].e;
+  if (onNow && onNow.id) await db.query("insert into farm_event_overrides (owner, event, first_day, last_day) values ($1, $2, '2000-01-01', '2000-01-02')", [E, onNow.id]);
+  const early = await buy(E, "fruit.mandarin", 2);
+  await db.query("select farm_give($1, 'seed.fruit.mandarin', 1)", [E]);
+  const p0 = await act(E, [0], "plant", "fruit.mandarin");
+  await db.query("select farm_give($1, 'seed.fruit.mandarin', -1)", [E]);
+  await db.query("delete from farm_event_overrides where owner = $1", [E]);
+  check(!early.ok && /come with their event/.test(early.err) && p0.ok && p0.v.skipped[0].why === "the event is over", "before it's on: its seeds aren't sold, its crop isn't planted (" + (early.err || "sold") + ")");
+  // (who can do what: the overrides and the helpers closed to players; the three steps signed-in players only)
+  const priv = (await db.query("select has_table_privilege('authenticated', 'farm_event_overrides', 'select') as o, has_function_privilege('authenticated', 'farm_event_settle(uuid)', 'execute') as s, has_function_privilege('authenticated', 'farm_event_current(uuid, text)', 'execute') as c, has_function_privilege('authenticated', 'farm_event_json(uuid)', 'execute') as j, has_function_privilege('anon', 'farm_event_claim(text, integer, text)', 'execute') as a1, has_function_privilege('anon', 'farm_event_buy(text, text)', 'execute') as a2, has_function_privilege('anon', 'farm_tester_event(text, text)', 'execute') as a3, has_function_privilege('authenticated', 'farm_event_claim(text, integer, text)', 'execute') as y1, has_function_privilege('authenticated', 'farm_event_buy(text, text)', 'execute') as y2, has_table_privilege('authenticated', 'farm_events', 'insert') as w")).rows[0];
+  check(!priv.o && !priv.s && !priv.c && !priv.j && !priv.a1 && !priv.a2 && !priv.a3 && priv.y1 && priv.y2 && !priv.w, "update 76's privileges: the testers' dates and the helpers closed; claim, buy and the testers' tool signed-in only; the rows read-only (" + JSON.stringify(priv) + ")");
+  const trickDef = (await db.query("select pg_get_functiondef('farm_trick(uuid, integer, text, text)'::regprocedure) as d")).rows[0].d;
+  check(trickDef.includes("not in ('guard', 'travel', 'trip', 'event')"), "a friend's weeds and bugs on an event's crops as on any (never \"Precious crops\")");
+  check(!(await tool(N, "start")).ok, "the testers' event tools: testers only");
+  // (started on Eli's farm: seeds at their price for Eli's level, planted; fast fertiliser refused; a harvest's red lanterns)
+  const st = await tool(E, "start");
+  const EV = st.ok && st.v.event ? st.v.event.id : "none";
+  check(st.ok && st.v.event && st.v.event.state === "on" && /^lunar_20\d\d$/.test(EV), "a tester starts it on their own farm: on (" + (st.ok ? JSON.stringify(st.v.event) : st.err) + ")");
+  const cal = (await db.query("select id from farm_events where farm_day() between first_day and last_day order by sort limit 1")).rows[0];
+  const noas = (await db.query("select farm_event_current($1, null) as e", [N])).rows[0].e;
+  check(((noas && noas.id) || null) === ((cal && cal.id) || null), "another player's farm keeps the calendar's dates (" + JSON.stringify(noas && noas.id) + ")");
+  const g0 = (await wallet2(E)).gold;
+  const seedPrice = Number((await db.query("select seed from farm_event_prices where crop = 'fruit.mandarin' and level = 10")).rows[0].seed);
+  const b8 = await buy(E, "fruit.mandarin", 8);
+  check(b8.ok && (await wallet2(E)).gold === g0 - 8 * seedPrice, "8 mandarin seeds bought at their price for level 10 (" + seedPrice + " each)");
+  const pl = await act(E, [0, 1], "plant", "fruit.mandarin");
+  await db.query("select farm_give($1, 'fertiliser.fast', 1)", [E]);
+  const ff = await act(E, [0], "feed_fast");
+  check(pl.ok && pl.v.done.length === 2 && ff.ok && ff.v.skipped[0].why === "event", "planted while it's on; fast fertiliser refused on it: nothing bought with gems speeds red lanterns");
+  await db.query("update farm_plots set started = farm_now() - interval '30 days', problems = '{}', kinds = '{}' where owner = $1 and plot in (0, 1)", [E]);
+  const hv = await act(E, [0, 1], "harvest");
+  const tot = Number((await db.query("select n from farm_totals where owner = $1 and what = 'event:' || $2", [E, EV])).rows[0].n);
+  const led = (await db.query("select count(*)::int as n from farm_ledger where owner = $1 and reason = 'Red lanterns from your crops'", [E])).rows[0].n;
+  check(hv.ok && hv.v.done.every((d) => d.lanterns === 4) && (await wallet2(E)).red_lanterns === 8 && tot === 8 && led === 1 && hv.v.event.earned === 8 && hv.v.event.held === 8, "two mandarin harvests: 4 red lanterns each, held and earned in all, one ledger line");
+  // (never in a list of crops on sale: the rare seed's, the plant of the day's)
+  const leak = (await db.query("select count(*)::int as n from generate_series(date '2027-01-01', date '2027-03-31', interval '1 day') d, unnest(array[5, 10, 40]) l where farm_rare_crop(d::date, l) in ('fruit.mandarin', 'flower.plum_blossom') or farm_plant_of_day(d::date, l) in ('fruit.mandarin', 'flower.plum_blossom')")).rows[0].n;
+  check(leak === 0, "the event's crops never the rare seed's or the plant of the day's");
+  // (the steps: every one reached claimed at once; the border yours; nothing twice; the border never for farm gold)
+  await db.query("update farm_totals set n = 200 where owner = $1 and what = 'event:' || $2", [E, EV]);
+  const w0 = await wallet2(E);
+  const cl = await call(E, "select farm_event_claim($1, null, null) as a", [EV]);
+  const w1 = await wallet2(E);
+  const again = await call(E, "select farm_event_claim($1, null, null) as a", [EV]);
+  const border = (await db.query("select count(*)::int as n from farm_field_decos where owner = $1 and deco = 'border_redlantern'", [E])).rows[0].n;
+  const sold = await call(E, "select farm_field_deco_buy('border_redlantern', null) as a");
+  check(cl.ok && cl.v.claimed.length === 10 && w1.gems === (w0.gems || 0) + 50 && w1.acorns === (w0.acorns || 0) + 40 && border === 1 && !again.ok && /Nothing to claim yet/.test(again.err) && !sold.ok && /comes from its event/.test(sold.err), "the ten steps claimed: 50 gems, 40 acorns, the red lantern border; nothing twice; the border never for farm gold");
+  // (the stall: the post once, bags, a rare seed)
+  await db.query("update farm_wallet set balance = 400 where owner = $1 and money = 'red_lanterns'", [E]);
+  const post = await call(E, "select farm_event_buy('post', null) as a");
+  const post2 = await call(E, "select farm_event_buy('post', null) as a");
+  const bags = await call(E, "select farm_event_buy('bags', null) as a");
+  const rare = await call(E, "select farm_event_buy('rare', null) as a");
+  const sd0 = Number(((await items(E)) || {})["seed.fruit.mandarin"] || 0);
+  await calm(); // (five calls a second at most: the stall's fifth after a pause)
+  const seeds = await call(E, "select farm_event_buy('seeds', null) as a");
+  const sd1 = Number(((await items(E)) || {})["seed.fruit.mandarin"] || 0);
+  const src = (await db.query("select source from earned where user_id = $1 and item = 'garden.event_lantern_post'", [E])).rows;
+  check(post.ok && !post2.ok && /have it already/.test(post2.err) && bags.ok && rare.ok && /~rare$/.test("seed." + rare.v.bought.crop + "~rare") && src.length === 1 && src[0].source === "farm_event" && seeds.ok && sd1 === sd0 + 5 && (await wallet2(E)).red_lanterns === 400 - 150 - 20 - 120 - 25, "the stall: the red lantern post once (earned by the event), bags, a rare seed, 5 mandarin seeds; each paid in red lanterns" + (seeds.ok ? "" : " (" + seeds.err + ")"));
+  // (a crop planted while it's on, harvested after: farm gold for its red lanterns; the end's change once: what's left)
+  await db.query("select farm_give($1, 'seed.fruit.mandarin', 2)", [E]);
+  await act(E, [2], "plant", "fruit.mandarin");
+  const held = (await wallet2(E)).red_lanterns;
+  const seedsHeld = Number(((await items(E)) || {})["seed.fruit.mandarin"] || 0);
+  // (a level more before the end, its seeds dearer now: given back at no more than was paid (the stage review))
+  await db.query("update farm_farms set level = 11 where owner = $1", [E]);
+  const price11 = Number((await db.query("select seed from farm_event_prices where crop = 'fruit.mandarin' and level = 11")).rows[0].seed);
+  const lan11 = Math.round(Number((await db.query("select sell from farm_event_prices where crop = 'fruit.mandarin' and level = 11")).rows[0].sell) / 4);
+  await tool(E, "end");
+  await db.query("update farm_plots set started = farm_now() - interval '30 days', problems = '{}', kinds = '{}' where owner = $1 and plot = 2", [E]);
+  const late = await act(E, [2], "harvest");
+  const lateLine = (await db.query("select count(*)::int as n from farm_ledger where owner = $1 and reason = 'Red lanterns after the event'", [E])).rows[0].n;
+  check(late.ok && late.v.done[0].lanterns === 0 && lateLine === 1, "harvested after the end: no red lanterns, their worth in farm gold");
+  const end1 = await call(E, "select farm_get() as a");
+  const end2 = await call(E, "select farm_get() as a");
+  const seedsLeft = Number(((await items(E)) || {})["seed.fruit.mandarin"] || 0);
+  check(end1.ok && end1.v.event_end && end1.v.event_end.lanterns === held && end1.v.event_end.gold === held * lan11 && price11 > seedPrice && end1.v.event_end.seed_gold === seedsHeld * seedPrice && seedsLeft === 0 && (await wallet2(E)).red_lanterns === 0 && end2.ok && !end2.v.event_end, "the end: red lanterns left (a quarter of a mandarin's sale each) and its seeds (at the price paid, never level 11's dearer one) turned into farm gold, said once (" + (end1.ok ? JSON.stringify(end1.v.event_end) : end1.err) + ")");
+  // (started again after an end without a reset: its end pays again)
+  await tool(E, "start");
+  await db.query("select farm_pay($1, 'red_lanterns', 5, 'test', null)", [E]);
+  await tool(E, "end");
+  const end3 = await call(E, "select farm_get() as a");
+  check(end3.ok && end3.v.event_end && end3.v.event_end.lanterns === 5, "a tester's start after an end: its next end pays again (" + (end3.ok ? JSON.stringify(end3.v.event_end) : end3.err) + ")");
+  await db.query("select farm_pay($1, 'red_lanterns', 3, 'test', null)", [E]);
+  await tool(E, "reset");
+  const resetLine = (await db.query("select count(*)::int as n from farm_ledger where owner = $1 and money = 'red_lanterns' and reason = 'Reset by a tester' and change = -3", [E])).rows[0].n;
+  check(resetLine === 1 && !(await wallet2(E)).red_lanterns, "a tester's reset: its red lanterns gone through the ledger");
+  // (a step reached and not claimed stays to claim after the end)
+  await tool(E, "reset");
+  await tool(E, "start");
+  await db.query("insert into farm_totals (owner, what, n) values ($1, 'event:' || $2, 30) on conflict (owner, what) do update set n = 30", [E, EV]);
+  await tool(E, "end");
+  const shown = (await get(E)).event;
+  const late1 = await call(E, "select farm_event_claim($1, 2, null) as a", [EV]);
+  check(shown && shown.state === "ended" && late1.ok && late1.v.claimed[0].step === 2, "after the end, a step reached and unclaimed is shown and still claimed");
+  await tool(E, "reset");
+  // ----- update 76's guard -----
+  const guard76 = sql76.slice(sql76.indexOf("do $$"), sql76.indexOf("end $$;") + "end $$;".length);
+  const stopped76 = await db.exec(guard76.replace("'path_brick'", "'no_such_style'")).then(() => "", (e) => e.message);
+  check(/^Run update 75 first \(supabase\/updates\/update-75-farm-field-decos-2\.sql\), then this one\.$/.test(stopped76), "update 76 without 75: stops with its message (" + stopped76 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 75): " + failed + " failed, " : "Farm (updates 38 to 75): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 76): " + failed + " failed, " : "Farm (updates 38 to 76): ") + passed + " checks passed");
 if (failed) process.exit(1);
