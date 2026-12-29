@@ -47,6 +47,7 @@ const sql73 = fs.readFileSync(new URL("../../supabase/updates/update-73-farm-ach
 const sql74 = fs.readFileSync(new URL("../../supabase/updates/update-74-farm-field-decos.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql75 = fs.readFileSync(new URL("../../supabase/updates/update-75-farm-field-decos-2.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql76 = fs.readFileSync(new URL("../../supabase/updates/update-76-farm-events.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql77 = fs.readFileSync(new URL("../../supabase/updates/update-77-admin-money.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -164,6 +165,7 @@ let ran73 = ALL; // (update 73 (stage 7a) likewise: achievements, its two trigge
 let ran74 = ALL; // (update 74 (stage 7b1) likewise: the field's decorations)
 let ran75 = ALL; // (update 75 (stage 7b2) likewise: their other eight styles)
 let ran76 = ALL; // (update 76 (stage 7c1) likewise: events)
+let ran77 = ALL; // (update 77 likewise: the Admin panel's money as much as you like)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -213,7 +215,7 @@ const after47 = async () => {
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
   if (ran75) await db.exec(sql75);
-  if (ran76) await db.exec(sql76);
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -2547,7 +2549,7 @@ check(true, "update 53 runs, and runs again");
   const led = (await db.query("select reason from farm_ledger where owner = $1 order by at desc, ctid desc limit 1", [T])).rows[0];
   check(gg.ok && Number((await wallet(T)).gold) === g0 + 5000 && led && led.reason === "Testing", "give yourself 5,000 farm gold: in the ledger as \"Testing\"");
   check((await tz("give", { item: "seed.veg.potato", n: 10 })).ok && (await items(T))["seed.veg.potato"] >= 10, "give yourself 10 potato seeds");
-  check(/nothing like that/.test((await tz("give", { item: "seed.veg.unicorn", n: 1 })).err || "") && /Choose 1 to 1,000,000/.test((await tz("give", { money: "gems", n: 0 })).err || "") && /Choose 1 to 1,000,000/.test((await tz("give", { money: "gems", n: 2000000 })).err || ""), "no such item, 0 or over a million: refused");
+  check(/nothing like that/.test((await tz("give", { item: "seed.veg.unicorn", n: 1 })).err || "") && (ran77 ? /whole number, 1 or more/ : /Choose 1 to 1,000,000/).test((await tz("give", { money: "gems", n: 0 })).err || "") && (ran77 ? /whole number, 1 or more/.test((await tz("give", { money: "gems", n: 2e15 })).err || "") : /Choose 1 to 1,000,000/.test((await tz("give", { money: "gems", n: 2000000 })).err || "")), "no such item, 0 or (before update 77) over a million: refused");
   check(/Get the paddock first/.test((await tz("give", { deco: "bench" })).err || ""), "a decoration without the paddock: refused");
   await db.query("update farm_farms set paddock = farm_now(), trough = 1800000, settled_at = date_trunc('second', farm_now()) where owner = $1", [T]);
   check((await tz("give", { deco: "bench" })).ok && (await db.query("select count(*)::int as n from farm_decorations where owner = $1 and decoration = 'bench'", [T])).rows[0].n === 1, "give yourself the bench: in your paddock");
@@ -3201,7 +3203,7 @@ check(adminsFirst && adminsFirst.length === 1 && adminsFirst[0] === O, "Sunrise'
   check(op2.sunrise_gifts.length === 0 && (await wallet(P9, "gold")) === g0 + 10000, "opened again: nothing more (once)");
   check((await db.query("select count(*)::int as n from farm_totals where owner = $1 and what = 'exchange'", [P9])).rows[0].n === 0, "the player's main task 11 untouched (the caller's own only)");
   // ----- the caps, and the tools for your own farm only -----
-  check(/1 to 100,000/.test((await tester(A9, "give", { money: "gold", n: 100001, target: "everyone" })).err || "") && /1 to 1,000/.test((await tester(A9, "give", { item: "fertiliser", n: 1001, target: { user: "pia59" } })).err || ""), "for others at most 100,000 of money and 1,000 of a thing");
+  check((ran77 ? /whole number, 1 or more/.test((await tester(A9, "give", { money: "gold", n: 2e15, target: "everyone" })).err || "") : /1 to 100,000/.test((await tester(A9, "give", { money: "gold", n: 100001, target: "everyone" })).err || "")) && /1 to 1,000/.test((await tester(A9, "give", { item: "fertiliser", n: 1001, target: { user: "pia59" } })).err || ""), "for others at most 100,000 of money and 1,000 of a thing");
   check((await tester(A9, "give", { money: "gold", n: 1000000 })).ok, "…for yourself still 1,000,000");
   for (const [tool, arg] of [["grow", {}], ["time", { hours: "6" }], ["merchant", { to: "away" }]]) {
     check(/own farm only/.test((await tester(A9, tool, Object.assign({ target: { user: "pia59" } }, arg))).err || ""), tool + " for a player: refused (for your own farm only)");
@@ -4478,7 +4480,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql69); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
-  if (ran76) await db.exec(sql76); // (and 76's over those)
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); // (and 76's over those)
   ran69 = true;
   check((await db.query("select visitors from worlds where owner = $1", [Q])).rows[0].visitors === "friends", "update 69 runs, and runs again; a closed island opened to friends");
   const take = async (who) => (await as(who, "select world_reopened_take() as a")).v;
@@ -4570,7 +4572,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql70); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
-  if (ran76) await db.exec(sql76); // (and 76's over those)
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); // (and 76's over those)
   ran70 = true;
   const settled = (await db.query("select extract(epoch from farm_now() - settled_at)::float8 as s from farm_farms where owner = $1", [P])).rows[0].s;
   const sheep = (await db.query("select goods from farm_animals where owner = $1 and id = 1", [P])).rows[0];
@@ -4716,7 +4718,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql71); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
-  if (ran76) await db.exec(sql76); // (and 76's over those)
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); // (and 76's over those)
   ran71 = true;
   const priv = (await db.query("select has_function_privilege('authenticated', 'farm_trip_roll_at(uuid, integer, numeric, timestamptz, text)', 'execute') as a, has_function_privilege('authenticated', 'farm_trip_invites_for(uuid)', 'execute') as b, has_function_privilege('authenticated', 'farm_trip_join_gold(integer, integer)', 'execute') as c, has_function_privilege('anon', 'farm_trip_join(uuid, text)', 'execute') as d, has_function_privilege('authenticated', 'farm_trip_join(uuid, text)', 'execute') as e")).rows[0];
   const peek = await as(A, "select count(*)::int as n from farm_trip_invites");
@@ -4876,7 +4878,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql72); // (safe to run twice)
   if (ran73) await db.exec(sql73); // (the second run: 73's counts' check and copies back over this update's)
   if (ran74) await db.exec(sql74); // (and 74's copies over 73's)
-  if (ran76) await db.exec(sql76); // (and 76's over those)
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); // (and 76's over those)
   ran72 = true;
   check(sql72.includes(M.rowsSql72()), "update 72 runs, and runs again; its rows (grade 5's crops, two collections) are the model's");
   const after = (await as(O, "select * from farm_crops order by sort")).rows;
@@ -4952,7 +4954,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql73); // (safe to run twice)
   ran73 = true;
   if (ran74) await db.exec(sql74); // (the second run: 74's copies back over 73's)
-  if (ran76) await db.exec(sql76);
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77);
   check(sql73.includes(M.rowsSql73()), "update 73 runs, and runs again; its rows (the achievements, the stars' gems, the trophies) are the model's");
   check(JSON.stringify(await totalsOf("ranch_help")) === JSON.stringify(rh1) && JSON.stringify(await totalsOf("together")) === JSON.stringify(tg1), "a second run counts nothing in again");
   check(rh1[V] === 5 && rh1[U] === undefined, "Val's brush and 4 grass for Una's animals: 5 for Val, nothing for Una, a crop's help not counted (" + rh1[V] + ")");
@@ -5053,7 +5055,7 @@ check(true, "update 67 runs, and runs again");
   await db.exec(sql74);
   await db.exec(sql74); // (safe to run twice)
   ran74 = true;
-  if (ran76) await db.exec(sql76); // (the second run: 76's copies back over 74's)
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); // (the second run: 76's copies back over 74's)
   check(sql74.includes(M.rowsSql74()), "update 74 runs, and runs again; its rows (each spot's first style) are the model's");
   const kinds = (await as(O, "select id, spot, style, name, level, price::int as price, sort from farm_field_deco_kinds" + (ALL ? " where event is null" : "") + " order by sort")).rows; // (the second run: 76's event style there from the start)
   check(kinds.length === (ALL ? 12 : 4) && JSON.stringify(kinds.slice(0, 4)) === JSON.stringify(M.fieldDecoRows(M.FIELD_DECOS_74)), "farm_field_deco_kinds: the model's four (and 75's eight after them in the second run), read by signed-in players");
@@ -5259,9 +5261,40 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 75 first \(supabase\/updates\/update-75-farm-field-decos-2\.sql\), then this one\.$/.test(stopped76), "update 76 without 75: stops with its message (" + stopped76 + ")");
 }
 
+// ===== Update 77: the Admin panel's money as much as you like =====
+{
+  await db.exec(sql77);
+  await db.exec(sql77); // (safe to run twice)
+  ran77 = true;
+  const A7 = "00000000-0000-0000-0000-000000007701";
+  const B7 = "00000000-0000-0000-0000-000000007702";
+  for (const [id, u, n] of [[A7, "ada77", "Ada"], [B7, "bea77", "Bea"]]) {
+    await db.query("insert into profiles values ($1, $2, $3)", [id, u, n]);
+    await get(id);
+  }
+  await db.query("insert into farm_testers (user_id) values ($1) on conflict do nothing", [A7]);
+  await db.query("insert into sunrise_admins (user_id) values ($1) on conflict do nothing", [A7]);
+  const t7 = (tool, arg) => call(A7, "select farm_tester($1, $2::jsonb, null) as a", [tool, JSON.stringify(arg)]);
+  const gold7 = async (who) => Number(((await db.query("select balance from farm_wallet where owner = $1 and money = 'gold'", [who])).rows[0] || { balance: 0 }).balance);
+  const g0 = await gold7(A7);
+  const own = await t7("give", { money: "gold", n: 5000000000000 });
+  check(own.ok && (await gold7(A7)) === g0 + 5000000000000, "money for yourself as much as you like: 5,000,000,000,000 farm gold (" + (own.ok ? "given" : own.err) + ")");
+  const over = await t7("give", { money: "gems", n: 2e15 });
+  const things = await t7("give", { item: "fertiliser", n: 1000001 });
+  check(!over.ok && /whole number, 1 or more/.test(over.err) && !things.ok && /1 to 1,000,000/.test(things.err), "over a thousand million million money, or over 1,000,000 of a thing: refused");
+  const sent = await t7("give", { money: "gems", n: 3000000000, target: { user: "bea77" } });
+  const op = sent.ok ? await get(B7) : {};
+  check(sent.ok && op.sunrise_gifts && op.sunrise_gifts.length === 1 && op.sunrise_gifts[0].words === "3,000,000,000 gems", "money for a player as much as you like: 3,000,000,000 gems, its words counted (" + (sent.ok ? JSON.stringify(op.sunrise_gifts) : sent.err) + ")");
+  const many = await t7("give", { item: "fertiliser", n: 1001, target: { user: "bea77" } });
+  check(!many.ok, "things for others still 1,000 at most");
+  const guard77 = sql77.slice(sql77.indexOf("do $$"), sql77.indexOf("end $$;") + "end $$;".length);
+  const stopped77 = await db.exec(guard77.replace("'public.farm_events'", "'public.farm_no_such_table'")).then(() => "", (e) => e.message);
+  check(/^Run update 76 first/.test(stopped77), "update 77 without 76: stops with its message (" + stopped77 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 76): " + failed + " failed, " : "Farm (updates 38 to 76): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 77): " + failed + " failed, " : "Farm (updates 38 to 77): ") + passed + " checks passed");
 if (failed) process.exit(1);

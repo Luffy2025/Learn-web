@@ -44,7 +44,9 @@ const chosenText = (s) => s.options[s.selectedIndex].text;
 
 // ----- Stage A: whose the tools are for, kept while the window is open (every action draws the panel again) -----
 export const BIG_MAX = 300; // (a big message's letters, as the server's)
-export const OTHERS_MONEY = 100000; // (for a player or everyone: at most this much money, and OTHERS_THINGS of a thing)
+// (update 77, the product owner: money as much as you like, for yourself, a player or everyone: up to a thousand million
+// million, what the farm's numbers hold safely; things keep their limits: OTHERS_THINGS of a thing for others)
+export const MONEY_MAX = 1e15;
 export const OTHERS_THINGS = 1000;
 /** @type {{ who: string, name: string, draft: string, check: any, checking: string, accounts: number, noPaddock: number, sent: any[] | null, stale: boolean, timer: any, recheck: any }} */
 const admin = { who: "me", name: "", draft: "", check: null, checking: "", accounts: 0, noPaddock: 0, sent: null, stale: true, timer: 0, recheck: null };
@@ -309,13 +311,13 @@ function giveRows(box, ctx, kit, rows, own) {
     const ok = await askFirst(ctx, kit.say, one ? "Give " + whoWords() + " " + one + "?" : "Give " + thing + " to " + whoWords() + "?", later() + (needsPaddock ? paddockNote() : ""), admin.who === "everyone" ? "Give to everyone" : "Give it");
     if (ok) return kit.run(() => ctx.tester("give", Object.assign({ target: target() }, arg)), sentWords);
   };
-  const maxMoney = own ? 1000000 : OTHERS_MONEY;
+  const maxMoney = MONEY_MAX;
   const maxThings = own ? 1000000 : OTHERS_THINGS;
   const money = el("div", "farmTesterRow");
   money.dataset.item = "money";
   const which = select([["gold", "Farm gold"], ["gems", "Gems"], ["acorns", "Acorns"]]);
   const many = numberInput(10000, 1, maxMoney);
-  money.append(field("Money", which), field("How much (1 to " + maxMoney.toLocaleString("en") + ")", many));
+  money.append(field("Money", which), field("How much (1 or more)", many));
   const moneyWords = (n, m) => ctx.G.full(n) + " " + (m === "gold" ? "farm gold" : n === 1 ? m.replace(/s$/, "") : m);
   money.append(kit.button("Give", () => ask(moneyWords(whole(many), which.value), { money: which.value, n: whole(many) }), "farmTesterGo"));
   box.append(money);

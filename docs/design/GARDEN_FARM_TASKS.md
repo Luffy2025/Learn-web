@@ -61,7 +61,9 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 7b1 Decorating your field: four spots, their first styles (update 74) | T7b1.1 ☑ · T7b1.2 ☑ · T7b1.3 ☑ · T7b1.4 ☑ · T7b1.5 ☑ · T7b1.6 ☑ · T7b1.7 ☑ · T7b1.8 ☑ | ☑ (29 Dec 2026: update 74) |
 | 7b2 The field's other eight decorations (update 75) | the models, the pieces, the glow, update 75, the tests (as 7b1's tasks, rows added) | ☑ (29 Dec 2026: update 75) |
 | 7c1 Events: the calendar, Lunar New Year, the free side (update 76) | T7c1.1 ☑ · T7c1.2 ☑ · T7c1.3 ☑ · T7c1.4 ☑ · T7c1.5 ☑ · T7c1.6 ☑ · T7c1.7 ☑ · T7c1.8 ☑ | ☑ (29 Dec 2026: update 76) |
-| 7c2 | (the premium side: written when the one before is done) | ☐ |
+| A2 The Admin panel's money as much as you like (update 77: the product owner's ask, 29 December 2026) | as asked | ☑ (29 Dec 2026: update 77) |
+| 7c2a The premium side: the third look, the buy, the plants, the gate, the lion, the coat (update 78) | T7c2a.1 ☐ · T7c2a.2 ☐ · T7c2a.3 ☐ · T7c2a.4 ☐ · T7c2a.5 ☐ · T7c2a.6 ☐ · T7c2a.7 ☐ · T7c2a.8 ☐ | ☐ (the plan: the product owner's go) |
+| 7c2b The premium side: the paddock's lanterns (update 79) | T7c2b.1 ☐ · T7c2b.2 ☐ | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -5048,6 +5050,91 @@ the models' looks (checked by me, close up).
 - **Change**: the pages touched, one at a time; `npm run check`; the SQL test both ways; the docs; `?v=`; the Result;
   the board; a stage review; main; 76 checked live.
 - **Done when**: all pass; on main; 76 live.
+- **Size**: M
+
+## Stage 7c2a: the premium side: the third look, the buy, the plants, the gate, the lion, the coat (the PRD's "The contract: stage 7c2")
+
+After 7c1 and update 77 (the Admin panel's money). The product owner (29 December 2026): "plan 7c2 the premium side";
+Build things, field styles, paddock decorations, an animal look and special limited plants; five premium steps, six
+things; the same set every year; the plants sell for farm gold and give red lanterns (decision 0013). Update 78. The
+risky task first. Tests: only the pages each change touches, World pages one at a time, once at the end. No stop for the
+models' looks (checked by me, close up).
+
+### T7c2a.1 The third look (**risky**, first)
+- **Change**: `animal_pics.py`'s pictures three looks high (each kind's own, its merchant look, a premium look; gutters
+  kept), every kind's UV rects moved, all six animals rebuilt, the game's shift by a third (`ranch.js`), the window's
+  pictures; new file and material names, `?v=` bumped with the models and the scripts together (an older page never
+  mixes them); the New Year coat on the sheep (red and gold, a gold collar band painted: a look is a recolour, never new
+  geometry).
+- **Done when**: Node (every older look's colours unchanged); steps102 (the ranch's 3D) passes; looked at close up.
+- **Size**: L
+
+### T7c2a.2 The numbers model
+- **Change**: `EVENT_PREMIUM` (300 gems; steps 2, 4, 6, 8, 10; six things), the two premium crops (`premium`, each its
+  rhythm's free crop's numbers), `eventRun` with the premium side (each plant from the day its step's reached: the same
+  red lanterns, steps and gold, a check), `rowsSql78`, `--sql78`, `--json`.
+- **Done when**: `--check` passes; the numbers printed.
+- **Size**: S
+
+### T7c2a.3 The models and pictures
+- **Change**: the dragon fruit tree and moon cake blossom (`farm_crops_event.py`), their cells on the second sheet; the
+  red moon gate (`farm_field_decos.py`, the Arch spot's fourth style, its pieces, 2.1 m clear under it); the lion dance
+  lion (`event_things.py`, collision built in); registry, `collide.json`, BLENDER.md, SIZES.md.
+- **Done when**: the Node checks; looked at close up.
+- **Size**: M
+
+### T7c2a.4 Update 78
+- **Change**: `farm_event_premium_steps`; event crops' `premium`; `farm_event_unlocks`; the coat's look row (`event`:
+  never the merchant's); `farm_event_premium_buy` (on, level, 300 earned gems as `buy_gems`, once an event, not with all
+  six, players only once every row's there); copies of `farm_event_claim` (each side its own key; what waits never fails
+  the claim), `farm_event_json`, `farm_json`, `farm_buy`, the testers' tool (Reset's gems back), `farm_ach_have`
+  (premium crops as their twin; event rows out of "Merchant's friend"), the merchant's picks and asks (no event rows);
+  `farm_animal_look` (the coat on and off); `earn_item`'s `farm_event_premium`; the gate's row; setup.sql; the migration.
+- **Done when**: the SQL test both ways.
+- **Size**: L
+
+### T7c2a.5 The calls, the pretend server
+- **Change**: `server.js`, `context.js` (`eventPremiumBuy`, `animalLook`), `fake.js` (`FB.farmPremiumOff`, implied by
+  `farmAdminMoneyOff`, itself by `farmEventOff`).
+- **Done when**: `tsc`; `node --check`.
+- **Size**: S
+
+### T7c2a.6 The Event place's premium side, the coat in the ranch
+- **Change**: `event-window.js` (each step's premium reward, Get the premium side asked first with what's new, short of
+  gems, "Yours already", "Ready once you have…", the unlocked plants with the crops), `ranch-window.js` (a sheep's coat:
+  On, Off), css, UI.md.
+- **Done when**: `tsc`; looked at in the window.
+- **Size**: M
+
+### T7c2a.7 The tests
+- **Change**: Node (rows, models, sheets, looks); the SQL test (`ran78`, the cases the PRD lists); steps115 (before 78
+  none; bought, asked first; steps reached before; premium after the free side's claimed; the plant unlocked, its seeds;
+  the coat put on; no paddock: the claim still works; all six had: not offered; short of gems; the phone); steps114,
+  steps113, steps102.
+- **Done when**: written; run with the rest in T7c2a.8.
+- **Size**: M
+
+### T7c2a.8 The test run, the docs, the stage review, main
+- **Change**: the pages touched, one at a time; `npm run check`; the SQL test both ways; the docs (decision 0013
+  accepted, 0012 amended); `?v=`; the Result; the board; a stage review; main; 78 checked live.
+- **Done when**: all pass; on main; 78 live.
+- **Size**: M
+
+## Stage 7c2b: the premium side: the paddock's lanterns
+
+After 7c2a. Update 79: the buy opens to players with it (before 6 February 2027).
+
+### T7c2b.1 The lanterns and update 79
+- **Change**: red paper lanterns on the shelter (a paddock decoration: its model, its window picture; `event`, never
+  the merchant's); the model's rows; update 79 (step 8's premium row; the decoration's row; the claim gives it, waiting
+  for the paddock); registry; fake.js (`FB.farmPremium2Off`).
+- **Done when**: the Node checks; the SQL test both ways; looked at close up.
+- **Size**: M
+
+### T7c2b.2 The tests, the docs, the stage review, main
+- **Change**: steps116 (the lanterns claimed, waiting without the paddock, in the paddock); steps102, steps115; the docs;
+  the Result; a stage review; at the end of 7c the full set of reviews (REVIEWS.md); main; 79 live.
+- **Done when**: all pass; on main; 79 live.
 - **Size**: M
 
 ### Stage 6c's task review (26 December 2026)

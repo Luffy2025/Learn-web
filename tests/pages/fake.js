@@ -2930,8 +2930,8 @@ Object.assign(Server, {
       let what = null;
       if (tool === "give") {
         const n = arg.deco || arg.ware ? 1 : arg.n;
-        const cap = arg.money ? 100000 : 1000;
-        if (!whole(n, 1, cap)) throw new Error("For others, choose 1 to " + cap.toLocaleString("en") + ".");
+        const cap = arg.money ? 1e15 : 1000; // (update 77: money as much as you like)
+        if (!whole(n, 1, cap)) throw new Error(arg.money ? "Choose a whole number, 1 or more." : "For others, choose 1 to " + cap.toLocaleString("en") + ".");
         if (arg.money) {
           if (!["gold", "gems", "acorns"].includes(arg.money)) throw new Error("The farm can't do that.");
           what = { money: arg.money, n };
@@ -2967,7 +2967,7 @@ Object.assign(Server, {
       f.xp = FAKE_FARM.level(arg.n).total;
     } else if (tool === "give") {
       const n = arg && (arg.deco || arg.ware) ? 1 : arg && arg.n;
-      if (!whole(n, 1, 1000000)) throw new Error("Choose 1 to 1,000,000.");
+      if (!whole(n, 1, arg && arg.money ? 1e15 : 1000000)) throw new Error(arg && arg.money ? "Choose a whole number, 1 or more." : "Choose 1 to 1,000,000."); // (update 77: money as much as you like)
       if (arg.money) {
         if (!["gold", "gems", "acorns"].includes(arg.money)) throw new Error("The farm can't do that.");
         FAKE_FARM.pay(f, arg.money, n, "Testing");

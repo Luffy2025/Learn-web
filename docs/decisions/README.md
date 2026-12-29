@@ -17,3 +17,4 @@ has to work out later why it is the way it is. How and when to write one:
 | [0010](0010-gardening.md) | Gardening: plants on the server apart from the island; the hotbar is the garden's | Replaced by 0011 (in part) |
 | [0011](0011-the-farm.md) | The Farm: played in a 2D farm screen; one farm per person; farm gold, earned gems, a limited exchange into Sunrise coins | Accepted |
 | [0012](0012-things-earned-by-play.md) | Things earned by play: locked in Build until earned, never for coins | Accepted |
+| [0013](0013-premium-plants-and-earned-gems.md) | An event's premium side: earned gems only; its plants crop as the free ones | Proposed |

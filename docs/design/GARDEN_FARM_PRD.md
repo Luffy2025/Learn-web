@@ -3603,6 +3603,94 @@ grade (M2); the border a fourth style, never sold (M3); the testers' start, end 
 weekends-only player printed, from level 5 (M5); the checks and sources named, the end's rules, the post once, no bean,
 section 7's row, the tests (minors); "red lanterns", a json helper, "Lunar New Year" and a goat (nits).
 
+### The contract: stage 7c2 (the premium side: R31, R5; written 29 December 2026, its review taken in)
+
+**The product owner's answers** (29 December 2026): after 7c1, "plan 7c2 the premium side"; it gives **Build things,
+field styles, paddock decorations, an animal look, and special limited plants** ("like dragon something, moon cake
+blossom, and more"); **five premium steps, six things**; **the same set every year** (missed things come back; someone
+who has them all isn't offered the buy); and the plants **"can be sold for farm gold or red lanterns"** (a change to
+R5, 7c1's rule and decision 0012, written in decision 0013 for the product owner to accept with the plan).
+
+**The premium side**: 300 gems (R5's price), bought once an event (each year's its own: `farm_claims
+'event_premium:<id>'`), only while it's on and from its level; **only earned gems** (the ledger keeps bought gems apart
+once they come; for that PRD to check again). The buy's ledger line is counted as gems spent (`buy_gems`), never a task's
+`buy`. It adds a second reward to steps 2, 4, 6, 8 and 10 of the same ten steps, reached by the same red lanterns
+earned in all: **gems never buy a step, red lanterns or a free-side reward** (QQ Classic Farm's paid side sells extra
+levels at 22 diamonds each; we don't: a level bought would buy the free side's gems and acorns). Bought after steps are
+reached, their premium rewards are claimable at once (retroactive, as battle passes do); **each side of a step claimed
+on its own** (`event:<id>:<step>` and `event:<id>:<step>:p`), so buying after claiming the free side loses nothing;
+claimable after the end as the free side (the Event place stays while a premium reward waits). Nothing by chance. Not
+offered, and refused, to someone who has all six; someone with some sees what they'd get ("You'll get 4 new things: you
+have the other 2"), as studios show what a pass gives now. A tester's Reset gives the 300 gems back through the ledger
+and takes the buy away; the things stay (as the post).
+
+**The six things** (each its own model, made in Blender, checked close up; the same set every year; "has" for each in
+brackets):
+- **Step 2: the dragon fruit tree** (its plant unlocked: kept for good, by kind, so next year's event needn't buy it
+  again) and **step 4: moon cake blossom** (the same): the special limited plants (below), early so they're grown while
+  the event's on.
+- **Step 6: the red moon gate**: the field's Arch spot's fourth style, a round red gate hung with knots and tassels (its
+  own look, never the lantern arch sold for farm gold); never sold, in the Field tab once yours (had: in
+  `farm_field_decos`).
+- **Step 8: red paper lanterns for the paddock**: a paddock decoration (stage 5b2's), on the shelter; never sold by the
+  merchant (`event`); waits, never failing the claim, until you have the paddock ("ready once you have the paddock").
+- **Step 10: a lion dance lion** for Build (an earned thing: decision 0012's new source `farm_event_premium`, had: in
+  `earned`), and **the New Year coat**: a red-and-gold coat with a gold collar band **for a sheep you already have**
+  (a look you put on one of your sheep in the ranch, and take off again; never a new animal: nothing more to collect,
+  within the paddock's room); waits until you have a sheep ("ready once you have a sheep"); had: the look unlocked.
+
+**The special limited plants** (event crops of their own, `premium`: never in a list on sale or the merchant's): the
+premium step **unlocks** the plant for good; its seeds are then bought with **farm gold** in the Event place, at its
+level's price, only while the event's on (as mandarins), planted only then. The dragon fruit tree crops once a day and
+moon cake blossom in a couple of hours; each **sells and gives red lanterns exactly as the free crop of its rhythm**
+(mandarins, plum blossom: the same sale, seed, fruit and red lanterns a harvest, a check), so **gems buy a look, never
+more gold or red lanterns a plot** (the numbers model plays them from the day each unlocks: the premium player's red
+lanterns, steps and gold the same as the free player's on the same farm). Fast fertiliser refuses them as every event
+crop; at the end their seeds turn into farm gold as the others. For achievements they count as their free twin (never
+2 more kinds toward the stars: gems never buy a star).
+
+**The screen**: each step's row shows both sides ("Step 6 · 120 red lanterns · 27,000 farm gold · Premium: the red moon
+gate"), a premium reward not bought with its picture and the word "Premium" (never greyed into a nag); one line under
+the steps says what the premium side is and its price; **Get the premium side** (300 gems: asked first, what you'll get,
+what you'll have left, "Gems never buy steps: the same red lanterns reach them"); short of gems: "You have 180 gems; it's
+300." (no route to buy, no nag); bought: Claim for each premium reward reached; had already: "Yours already"; waiting:
+"Ready once you have the paddock". The plants unlocked show with the event's crops (their buy as mandarins'); the gate
+in the Field tab; the lanterns in the paddock's decorations; the coat in the ranch (a sheep's look: On, Off); the lion
+in Build. No countdown, no notice outside the farm. Words, 44 px buttons and focus as UI.md.
+
+**The server**: `farm_event_premium_steps` (kind, step, what: crop, field, deco, thing, look; item); event crops gain
+`premium`; `farm_event_unlocks` (owner, item: plants and the coat, for good); the farm's `event` gains `premium`,
+`premium_claimed`, `premium_waiting`, `unlocked`, `premium_new` (how many you'd get); `farm_event_premium_buy(event, req)`
+(on, its level, 300 earned gems, once an event, not with all six, **refused for players until all its rows are there**);
+copies of `farm_event_claim` (each side its own key; a premium reward that waits stays unclaimed, never failing the
+claim), `farm_event_json`, `farm_buy` (a premium crop only once unlocked), `farm_json`, the testers' tool (Reset gives
+the gems back); `farm_ach_have` (premium crops as their twin; event decorations out of "Merchant's friend"); the
+merchant's picks and asks leave out event rows; a sheep's coat put on and off (`farm_animal_look`). **Update 78
+(7c2a)**: the third look first, then the buy, the claim, the plants, the gate, the lion, the coat. **Update 79 (7c2b)**:
+the lanterns for the paddock (the last row: the buy opens to players with it). Both before 6 February 2027.
+
+**R5, R31 and decision 0012 as they change** (decision 0013): R5's "gems never buy farm gold" keeps one exception: an
+event's premium plants, whose seeds are bought with farm gold and which crop only as its free crops; 7c1's "nothing
+bought with gems gives red lanterns" the same (never more, never sooner: fast fertiliser refused); 0012's "never for
+gems (a paid side of a pass included)" gives way for the premium side's things, paid with earned gems only. Golden
+beans, acorns, goods and steps never. **For later gem packs**: no pack's fertiliser may touch an event's crops (as R5's
+rule for grass).
+
+**Tests**: the model (the premium plants the free crops' numbers, played from their unlock day; the premium player's red
+lanterns, steps and gold the same; 300 gems by day 60 once a day); Node (rows, models, sheets, the third look's
+pictures, every older look unchanged); the SQL test both ways (earned gems only; once an event; only while on; not with
+all six; fewer than 300 gems; retroactive claims; premium after the free side's claimed; ended with only premium left;
+a paddock or sheep missing: the claim still works; the unlock and the seeds; fast fertiliser refused; achievements and
+the merchant unchanged; the ledger line as `buy_gems`; Reset's gems back; never a step or a red lantern bought); page
+tests (steps115 for 7c2a, steps116 for 7c2b); steps102 (the ranch's 3D, the looks), steps114, steps113.
+
+**The plan's review** (29 December 2026: one reviewer): 1 Blocker, 7 Major, 7 Minor, 1 Nit, all taken in: the coat on a
+sheep you have, never an extra animal (B1); 0012 amended openly (M1); each side claimed on its own (M2); unlocks for
+good, the buy per event, "has" for each (M3); the plants on steps 2 and 4 (M4); achievements and the merchant kept clear
+(M5); the third look first, the buy closed to players until every row's there (M6); the third look sized L, the collar a
+painted band (M7); Reset, gem packs, the gate's own look, the tests, the sources, the storage, short of gems (minors);
+step 6's 120 (nit).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
