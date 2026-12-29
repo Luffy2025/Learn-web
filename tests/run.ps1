@@ -5,6 +5,7 @@
 #   tests\run.ps1                           the full suite (ask the product owner first)
 #   tests\run.ps1 -names two -parallel 2    fewer at the same time (a busy computer)
 #   tests\run.ps1 -names steps80 -parallel 1 -record   the game's walks saved again for Node (walking changed on purpose)
+#   (-limit 420: seconds one test may take; a page gives up by itself after 4 minutes, so longer is a stuck Edge)
 #
 # How it works: each test page is Sunrise (hello.html) with a pretend server
 # (pages\fake.js, or fake2.js for the two-window tests) and one test script.
@@ -13,7 +14,7 @@
 # this script reads the test's log from it.
 # Each run copies Sunrise's css, js and icons into pages\ first, so it always
 # tests the project as it is now. (Those copies aren't saved in git.)
-param([string[]]$names, [int]$parallel = 8, [int]$port = 8767, [switch]$list, [switch]$record)
+param([string[]]$names, [int]$parallel = 8, [int]$port = 8767, [int]$limit = 420, [switch]$list, [switch]$record)
 $started = Get-Date
 $here = $PSScriptRoot
 $pages = Join-Path $here "pages"
@@ -102,12 +103,24 @@ $startJob = if (Get-Command Start-ThreadJob -ErrorAction SilentlyContinue) { "St
 # (Start-ThreadJob runs only 5 at once unless told: -parallel decides)
 $throttle = if ($startJob -eq "Start-ThreadJob") { @{ ThrottleLimit = [Math]::Max($parallel, 1) } } else { @{} }
 $jobs = @()
+# A test past -limit is stuck (Edge never closed: once it sat all night). Only that test's own Edge is
+# stopped (found by its profile folder); the test then counts as not finished, and the others go on.
+function Stop-StuckTest {
+  foreach ($j in $jobs) {
+    if ($j.State -ne 'Running' -or -not $j.PSBeginTime -or ((Get-Date) - $j.PSBeginTime).TotalSeconds -lt $limit) { continue }
+    $own = [regex]::Escape("sunrise-test-profiles\$($j.Name)") + '(["\s\\]|$)'
+    Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -match $own } |
+      ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    "$($j.Name.Substring(2)): stopped, stuck for more than $limit s"
+    Start-Sleep -Seconds 1
+  }
+}
 try {
   foreach ($pg in $run) {
     $prof = "$profiles\$pg"; Copy-Item -Recurse $template $prof
     # (some tests need a big window for two Sunrise windows side by side; steps28 is phone-sized)
     $ws = if ($pg -match "two17|two20|two25|two27|steps19|steps21") { "2450,1600" } elseif ($pg -match "steps28") { "600,900" } elseif ($pg -match "steps82|steps84|steps91|steps102|steps103|steps107|steps108|steps110|steps111|steps112|steps113|steps114|steps115|steps116|steps117|steps118|steps119|steps120|steps121") { "390,844" } elseif ($pg -match "steps85") { "844,390" } else { "2050,900" }
-    $jobs += & $startJob @throttle -ScriptBlock { param($edge, $prof, $pg, $ws, $port, $edgeFlags)
+    $jobs += & $startJob @throttle -Name $pg -ScriptBlock { param($edge, $prof, $pg, $ws, $port, $edgeFlags)
       $t0 = Get-Date
       $o = & $edge @edgeFlags --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required --user-data-dir="$prof" --window-size=$ws --dump-dom "http://127.0.0.1:$port/pages/$pg.html" 2>$null | Out-String
       $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
@@ -126,8 +139,9 @@ try {
     } -ArgumentList $edge, $prof, $pg, $ws, $port, $edgeFlags
     # (every job not finished counts, the ones not started yet too: counting only
     # "Running" let a second World test start alongside the first, even with -parallel 1)
-    while (($jobs | Where-Object { $_.State -notin 'Completed', 'Failed', 'Stopped' }).Count -ge $parallel) { Start-Sleep -Milliseconds 300 }
+    while (($jobs | Where-Object { $_.State -notin 'Completed', 'Failed', 'Stopped' }).Count -ge $parallel) { Stop-StuckTest; Start-Sleep -Milliseconds 300 }
   }
+  while ($jobs | Where-Object { $_.State -notin 'Completed', 'Failed', 'Stopped' }) { Stop-StuckTest; Start-Sleep -Milliseconds 300 }
   $results = $jobs | Wait-Job | Receive-Job
 } finally {
   Stop-Process $server.Id -ErrorAction SilentlyContinue
