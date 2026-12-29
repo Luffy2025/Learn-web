@@ -207,7 +207,10 @@ def alpaca():
     k.empty_scene()
     # (its rare look above: a chocolate alpaca, deep brown fleece, a lighter face)
     pic, (FLEECE, FACE, EYE, HOOF) = look_bands("alpaca_pic", [("#DCC6A2", "#F4E6C8"), ("#C8A880", "#E4C8A0"), ("#1E1410", "#3A2A20"), ("#6A5244", "#8A6E5C")],
-                                                [("#5C3A24", "#7E5636"), ("#7A5238", "#9A7052"), ("#0E0A08", "#24180F"), ("#3A2A22", "#54403A")])
+                                                [("#5C3A24", "#7E5636"), ("#7A5238", "#9A7052"), ("#0E0A08", "#24180F"), ("#3A2A22", "#54403A")],
+                                                # (stage 7g3: the moonlight coat: silver-blue fleece starred with white, silver hooves; its face its own)
+                                                coat=[("#7E90C8", "#B8C6EE"), ("#C8A880", "#E4C8A0"), ("#1E1410", "#3A2A20"), ("#A8AEC4", "#E8EAF4")],
+                                                coat_spots=[(0, "#FFFFFF", 40, 91, 4, 7)])
     mat = shaded_material("alpaca_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
     sh = Sheet("animal_alpaca")
     rng = random.Random(401)
@@ -508,8 +511,30 @@ def deco_lanterns(sh, R):
         slab(sh, CREAM, ((xa + xb) / 2, y0, (za + zb) / 2), (math.hypot(xb - xa, zb - za), 0.008, 0.008), ry=-math.atan2(zb - za, xb - xa), shade_side=0.9)
 
 
+def deco_paper_moons(sh, R):
+    """Stage 7g3, Mid-Autumn's premium side's step 8: a string of paper moons along the front fence right of the gate (as
+    the bunting on its left): a cream cord sagging between the post tops, round pale-gold paper moons hanging from it; above the fence, never in an animal's way: never sold by the merchant."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    y0 = -D / 2 - 0.035
+    for xa, xb in ((0.48, 1.44), (1.44, W / 2)):
+        pts = []
+        for i in range(4):
+            t = i / 3
+            pts.append(Vector((xa + (xb - xa) * t, y0, 0.9 - 0.06 * math.sin(math.pi * t))))
+        for a, b in zip(pts, pts[1:]):
+            m = (a + b) / 2
+            ln = (b - a).length
+            slab(sh, CREAM, tuple(m), (ln + 0.01, 0.008, 0.008), ry=-math.atan2(b.z - a.z, b.x - a.x), shade_side=0.9)
+        for i in range(2):
+            t = (i + 0.5) / 2
+            x = xa + (xb - xa) * t
+            z = 0.9 - 0.06 * math.sin(math.pi * t)
+            ball(sh, YELLOW, Vector((x, y0, z - 0.08)), 0.075, sides=7, rows=4, shade=lambda q: 0.9 + 0.1 * q)  # (a paper moon, hanging from the cord)
+
+
 DECOS = [("flower_box", deco_flower_box), ("water_tub", deco_water_tub), ("bench", deco_bench), ("bunting", deco_bunting),
-         ("scarecrow", deco_scarecrow), ("weathervane", deco_weathervane), ("lanterns_red", deco_lanterns)]
+         ("scarecrow", deco_scarecrow), ("weathervane", deco_weathervane), ("lanterns_red", deco_lanterns),
+         ("paper_moons", deco_paper_moons)]
 
 
 def decoration(key, make):

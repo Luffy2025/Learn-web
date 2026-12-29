@@ -12,6 +12,7 @@ a sky, simple shapes), saved small as WebP (720 x 240, at most about 40 KB; a No
 
   blender -b --factory-startup --python tools/blender/event_banner.py               (the twelve)
   blender -b --factory-startup --python tools/blender/event_banner.py -- old         (the first one, with the sheep)
+  blender -b --factory-startup --python tools/blender/event_banner.py -- midautumn   (stage 7g2: Mid-Autumn's twelve)
 """
 
 import math
@@ -76,11 +77,37 @@ def lunar(animal=None):
     print("SUNRISE-BANNER", out, size // 1024, "KB")
 
 
+def midautumn(colour):
+    """Stage 7g2: Mid-Autumn's banner for a year's colour (assets/world/sunrise/event_midautumn_<colour>.webp): a dusk sky
+    with a huge pale full moon low behind, a soft violet bank, pomelo trees and osmanthus either side, the two moon
+    lantern posts, the year's rabbit lantern in the middle. No lettering."""
+    pk.scene(sky_top="#1E2260", sky_low="#8A78C0", sun_dir=(62, 0, 30), sun_colour="#F0E4FF", sun_power=2.8)
+    pk.plane((0, 0, 0), (40, 40), pk.mat("grass_dusk", "#7CAE6E"))
+    pk.ball((0, 7, -3.6), 5.0, pk.mat("bank_dusk", "#6A9A6C"), scale=(3.2, 1.0, 0.85))
+    pk.ball((4.6, 16, 2.4), 1.7, pk.mat("full_moon", "#FFE6A0", glow=0.5))  # (the big full moon, low behind, to one side)
+    pk.fill(power=0.7, colour="#C8B8FF", turn=(70, 0, -30))
+    put("event_rabbit_" + colour, (0.05, 0.1, 0), turn=0, scale=1.25)
+    put("crop_pomelos", (-1.3, 0.6, 0), turn=10, scale=1.5)
+    put("crop_pomelos", (-2.1, 1.5, 0), turn=60, scale=1.3)
+    put("crop_osmanthus", (1.35, 0.6, 0), turn=-15, scale=1.6)
+    put("crop_osmanthus", (2.15, 1.6, 0), turn=40, scale=1.4)
+    put("event_moon_post", (-0.95, 2.4, 0), turn=0)
+    put("event_moon_post", (1.05, 2.4, 0), turn=0)
+    out = "event_midautumn_" + colour
+    size = pk.shot(os.path.join(MODELS, out + ".webp"), at=(0.05, -5.4, 1.05), look=(0.05, 1.2, 0.95), lens=30, w=720, h=240)
+    print("SUNRISE-BANNER", out, size // 1024, "KB")
+
+
+RABBIT_COLOURS = ["jade", "silver", "gold", "rose", "sky", "violet", "coral", "teal", "amber", "indigo", "ruby", "lilac"]
 ANIMALS = ["rat", "ox", "tiger", "rabbit", "dragon", "snake", "horse", "goat", "monkey", "rooster", "dog", "pig"]
 ZOOM = {"dragon": 0.95, "snake": 1.3, "monkey": 1.3, "dog": 1.3, "rooster": 1.25, "horse": 1.1, "tiger": 1.1, "ox": 1.1}
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if "old" in argv:
     lunar()
+elif "midautumn" in argv:
+    for c in [x for x in argv if x in RABBIT_COLOURS] or RABBIT_COLOURS:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        midautumn(c)
 else:
     for a in [x for x in argv if x in ANIMALS] or ANIMALS:
         bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -19,6 +19,11 @@ Each crop's reference first (what makes it read as itself from above at the farm
                      moon-cake blooms (flat discs, a pressed pattern) all over it, a pale full moon on top. (A night
                      sky as a tree: never green.)
 
+  crop_pomelos       Stage 7g2, Mid-Autumn: pomelos (about 0.62 m): a loose crown of big glossy dark leaves, a few huge pale
+                     yellow-green pomelos hanging round its lower front. (Not the mandarins' many small orange balls.)
+  crop_osmanthus     Stage 7g2: osmanthus (about 0.55 m): a dense round little tree of narrow dark leaves, clusters of tiny
+                     golden-orange flowers all over it. (Not the plum blossom's bare twigs: tiny gold flowers.)
+
 Build them:  tools\\blender\\make-model.ps1 farm_crops_event
 """
 
@@ -324,7 +329,177 @@ def moon_cake_blossom():
     finish("crop_moon_cake_blossom", sh, mat, budget=2000)
 
 
+# ---------------------------------------------------------------------------
+# Stage 7g2: Mid-Autumn's two crops (looking like themselves: their premium twins are the fantastical ones)
+
+def pomelos():
+    """Pomelos (about 0.62 m): a little tree, a loose crown of big glossy dark leaves, a few huge pale yellow-green
+    pomelos hanging round its lower front, pear-round. (Not the mandarins' many small orange balls.)"""
+    k.empty_scene()
+    rng = random.Random(7501)
+    img = np.zeros((512, 512, 4), np.float32)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#1A5226"), rgb("#3E8A3A"), rgb("#9CCB78"), rgb("#25622E"), 7503,
+               veins=5, vein_slope=0.8, rib=0.05, rim_w=0.05, vein_w=0.01, mottle=0.05, frill=1)
+    paint_shine(img, 256, 256, 256, 256, rgb("#B8CC4E"), rgb("#EEF08E"), rgb("#FFFFE0"), 7504, at=(0.3, 0.7), size=0.22)
+    paint_band(img, 256, 0, 256, 256, rgb("#5A4232"), rgb("#7E644E"), 7505, mottle=0.1, streaks=0.3)
+    mat = shaded_material("pomelo_own", make_image("pomelo_pic", img), clip=True)
+    LEAF, FRUIT, BARK = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0), (0.5, 0.0, 1.0, 0.5)
+    sh = Sheet("crop_pomelos")
+    c = Vector((0, 0, 0.45))
+    tree(sh, rng, BARK, Vector((0, 0, -0.02)), c, [0.02, 0.017, 0.014])
+    R = 0.17
+    for i in range(60):
+        z = 1 - 2 * (i + 0.5) / 60
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        L = rng.uniform(0.085, 0.1)
+        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.045), 2, 2, LEAF,
+             shade_leaf(0.5), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * 0.7))
+    # (the pomelos: few and big, hanging round the crown's lower front and sides, pear-round)
+    for i in range(6):
+        a = -math.pi / 2 + (i - 2.5) * 0.75 + rng.uniform(-0.1, 0.1)
+        D = Vector((math.cos(a), math.sin(a), 0))
+        at = c + D * (R * 0.95) - UP * rng.uniform(0.05, 0.12)
+        stalk(sh, [at + UP * 0.07, at + UP * 0.045], [0.004, 0.004], 4, BARK, lambda s: 0.7)
+        ball(sh, FRUIT, at, 0.052, sides=8, rows=5, squash=1.12, shade=lambda s: 0.62 + 0.38 * s)
+    finish("crop_pomelos", sh, mat, budget=2000)
+
+
+def osmanthus():
+    """Osmanthus (about 0.55 m): a dense round little tree of narrow dark glossy leaves, clusters of tiny golden-orange
+    flowers tucked all over it. (Not the plum blossom's bare twigs, nor the mandarins' fruit: tiny gold flowers.)"""
+    k.empty_scene()
+    rng = random.Random(7601)
+    img = np.zeros((512, 512, 4), np.float32)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#16442A"), rgb("#2E6A3A"), rgb("#7EAE74"), rgb("#1E5230"), 7603,
+               veins=3, vein_slope=0.8, rib=0.05, rim_w=0.05, vein_w=0.01, mottle=0.05, frill=1)
+    paint_shine(img, 256, 256, 256, 256, rgb("#E89A1E"), rgb("#FFD45A"), rgb("#FFF4C0"), 7604, at=(0.4, 0.6), size=0.3)
+    paint_band(img, 256, 0, 256, 256, rgb("#4E3A2C"), rgb("#6E5444"), 7605, mottle=0.1, streaks=0.3)
+    mat = shaded_material("osmanthus_own", make_image("osmanthus_pic", img), clip=True)
+    LEAF, FLOWER, BARK = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0), (0.5, 0.0, 1.0, 0.5)
+    sh = Sheet("crop_osmanthus")
+    c = Vector((0, 0, 0.36))
+    tree(sh, rng, BARK, Vector((0, 0, -0.02)), c, [0.016, 0.013, 0.011])
+    R = 0.15
+    for i in range(100):
+        z = 1 - 2 * (i + 0.5) / 100
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        L = rng.uniform(0.06, 0.072)
+        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.03), 2, 2, LEAF,
+             shade_leaf(0.5), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * rng.uniform(0.4, 0.75)))
+    # (the flowers: little golden clusters of four, all over the crown's outer side)
+    for i in range(15):
+        z = 0.8 - 1.5 * (i + 0.5) / 15
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996 + 0.3
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        base = c + D * (R * 1.0)
+        for j in range(3):
+            off = Vector((rng.uniform(-0.012, 0.012), rng.uniform(-0.012, 0.012), rng.uniform(-0.008, 0.012)))
+            ball(sh, FLOWER, base + off, 0.013, sides=4, rows=3, shade=lambda s: 0.8 + 0.2 * s)
+    finish("crop_osmanthus", sh, mat, budget=2000)
+
+
+# ---------------------------------------------------------------------------
+# Stage 7g3: Mid-Autumn's premium plants (the product owner: "fantasy is the key for these limited and special seeds")
+
+def moonlit_pomelo():
+    """The Moonlit pomelo tree (the pomelos' twin, about 0.65 m): a silver tree with pale silvery-blue leaves, hung with
+    glowing pale-blue pomelos like little full moons, a small jade rabbit sitting at its foot. (Never green: a night
+    tree.)"""
+    k.empty_scene()
+    rng = random.Random(7701)
+    img = np.zeros((512, 512, 4), np.float32)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#6A7EB8"), rgb("#A8C0F0"), rgb("#E8F0FF"), rgb("#7C90C8"), 7703,
+               veins=5, vein_slope=0.8, rib=0.05, rim_w=0.05, vein_w=0.01, mottle=0.05, frill=1)
+    stars(img, 0, 0, 256, 512, 40, 7706, colour="#FFFFFF")
+    paint_spots(img, 256, 256, 256, 256, rgb("#BFE0FF"), rgb("#F4FAFF"), rgb("#9CC4EE"), 7704, per=5, rows=5, size=0.12)
+    paint_band(img, 256, 0, 256, 128, rgb("#A8AEC4"), rgb("#E8EAF4"), 7705, mottle=0.08, streaks=0.35)
+    paint_shine(img, 256, 128, 256, 128, rgb("#2E9A6A"), rgb("#7AE0B0"), rgb("#E0FFF0"), 7707, at=(0.4, 0.5), size=0.3)
+    mat = shaded_material("moonlit_pomelo_own", make_image("moonlit_pomelo_pic", img), clip=True)
+    LEAF, MOON, BARK, JADE = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0), (0.5, 0.0, 1.0, 0.25), (0.5, 0.25, 1.0, 0.5)
+    sh = Sheet("crop_moonlit_pomelo")
+    c = Vector((0, 0, 0.45))
+    stalk(sh, [Vector((0, 0, -0.02)), Vector((0.025, 0.0, 0.15)), Vector((-0.02, 0.01, 0.3)), c], [0.022, 0.019, 0.016, 0.013], 6, BARK, lambda s: 0.75 + 0.25 * s)
+    R = 0.17
+    for i in range(60):
+        z = 1 - 2 * (i + 0.5) / 60
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        L = rng.uniform(0.085, 0.1)
+        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.045), 2, 2, LEAF,
+             shade_leaf(0.7), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * 0.7))
+    # (the moons: glowing pale-blue pomelos hanging round its lower front)
+    for i in range(6):
+        a = -math.pi / 2 + (i - 2.5) * 0.75 + rng.uniform(-0.1, 0.1)
+        D = Vector((math.cos(a), math.sin(a), 0))
+        at = c + D * (R * 0.95) - UP * rng.uniform(0.05, 0.12)
+        stalk(sh, [at + UP * 0.07, at + UP * 0.045], [0.004, 0.004], 4, BARK, lambda s: 0.85)
+        ball(sh, MOON, at, 0.05, sides=10, rows=6, shade=lambda s: 0.9 + 0.1 * s)
+    # (a small jade rabbit sitting at its foot, facing you)
+    fx, fy = -0.14, -0.16
+    ball(sh, JADE, Vector((fx, fy, 0.05)), 0.052, sides=8, rows=5, squash=1.05, shade=lambda s: 0.75 + 0.25 * s)
+    ball(sh, JADE, Vector((fx, fy - 0.02, 0.125)), 0.038, sides=8, rows=5, shade=lambda s: 0.8 + 0.2 * s)
+    for sx in (-1, 1):  # (two tall ears, spread a little)
+        stalk(sh, [Vector((fx + sx * 0.015, fy - 0.015, 0.15)), Vector((fx + sx * 0.03, fy - 0.01, 0.215)), Vector((fx + sx * 0.035, fy - 0.005, 0.25))], [0.011, 0.009, 0.003], 5, JADE, lambda s: 0.85)
+    finish("crop_moonlit_pomelo", sh, mat, budget=2000)
+
+
+def moon_palace_osmanthus():
+    """The Moon palace osmanthus (the osmanthus' twin, about 0.7 m): a silver-white tree, a dense crown of pale leaves
+    glowing with golden osmanthus, and over it a little moon palace floating on a cloud: a round pale moon behind a tiny
+    red-and-gold roofed hall. (Never green: the moon's own tree.)"""
+    k.empty_scene()
+    rng = random.Random(7801)
+    img = np.zeros((512, 512, 4), np.float32)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#B8B4D8"), rgb("#E8E6F8"), rgb("#FFFFFF"), rgb("#C8C4E4"), 7803,
+               veins=3, vein_slope=0.8, rib=0.05, rim_w=0.05, vein_w=0.01, mottle=0.05, frill=1)
+    paint_shine(img, 256, 256, 256, 256, rgb("#F2B02A"), rgb("#FFE47A"), rgb("#FFF8D8"), 7804, at=(0.4, 0.6), size=0.3)
+    paint_band(img, 256, 0, 256, 128, rgb("#D8D4E8"), rgb("#FAF8FF"), 7805, mottle=0.08, streaks=0.3)
+    paint_band(img, 256, 128, 256, 64, rgb("#B83A2E"), rgb("#E0584A"), 7806, mottle=0.06, streaks=0.2)
+    paint_shine(img, 256, 192, 256, 64, rgb("#F6E8B8"), rgb("#FFFCEC"), rgb("#FFFFFF"), 7807, at=(0.4, 0.5), size=0.3)
+    mat = shaded_material("moon_palace_osmanthus_own", make_image("moon_palace_osmanthus_pic", img), clip=True)
+    LEAF, GOLD, BARK, RED, MOON = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0), (0.5, 0.0, 1.0, 0.25), (0.5, 0.25, 1.0, 0.375), (0.5, 0.375, 1.0, 0.5)
+    sh = Sheet("crop_moon_palace_osmanthus")
+    c = Vector((0, 0, 0.34))
+    stalk(sh, [Vector((0, 0, -0.02)), Vector((0.018, 0.0, 0.12)), Vector((-0.012, 0.01, 0.24)), c], [0.016, 0.014, 0.012, 0.01], 6, BARK, lambda s: 0.8 + 0.2 * s)
+    R = 0.14
+    for i in range(70):
+        z = 1 - 2 * (i + 0.5) / 70
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        L = rng.uniform(0.06, 0.072)
+        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.03), 2, 2, LEAF,
+             shade_leaf(0.75), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * rng.uniform(0.4, 0.75)))
+    for i in range(14):
+        z = 0.8 - 1.5 * (i + 0.5) / 14
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996 + 0.3
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        for j in range(3):
+            off = Vector((rng.uniform(-0.012, 0.012), rng.uniform(-0.012, 0.012), rng.uniform(-0.008, 0.012)))
+            ball(sh, GOLD, c + D * R + off, 0.015, sides=4, rows=3, shade=lambda s: 0.9 + 0.1 * s)
+    # (the moon palace floating over it: a cloud, a round pale moon behind, a tiny hall with a red-and-gold roof)
+    p0 = c + UP * 0.25
+    stalk(sh, [c + UP * 0.12, p0 - UP * 0.03], [0.004, 0.003], 4, BARK, lambda s: 0.9)
+    ball(sh, BARK, p0, 0.05, sides=8, rows=4, squash=0.35, shade=lambda s: 0.85 + 0.15 * s)
+    ball(sh, MOON, p0 + Vector((0, 0.06, 0.09)), 0.07, sides=12, rows=6, shade=lambda s: 0.92 + 0.08 * s)
+    ball(sh, BARK, p0 + Vector((0, -0.03, 0.04)), 0.04, sides=4, rows=2, squash=0.8, shade=lambda s: 0.95)  # (the hall, in front of the moon)
+    ball(sh, RED, p0 + Vector((0, -0.03, 0.08)), 0.058, sides=4, rows=2, squash=0.42, shade=lambda s: 0.9)  # (its red roof, wide)
+    ball(sh, GOLD, p0 + Vector((0, -0.03, 0.105)), 0.014, sides=4, rows=2, shade=lambda s: 0.95)  # (a gold top)
+    finish("crop_moon_palace_osmanthus", sh, mat, budget=2000)
+
+
 mandarins()
 plum_blossom()
+moonlit_pomelo()
+moon_palace_osmanthus()
+pomelos()
+osmanthus()
 dragon_fruit()
 moon_cake_blossom()

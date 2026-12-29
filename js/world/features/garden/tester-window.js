@@ -255,8 +255,8 @@ function ownTools(box, ctx, kit, d, rows, top) {
     // (stage 7f, update 83: which year: every year's banner, line and lantern tried on your own farm; the next first)
     const cal = (rows.events || []).slice().sort((a, b) => String(a.first_day).localeCompare(String(b.first_day)));
     const today = new Date().toISOString().slice(0, 10);
-    const pickable = cal.some((x) => x.animal);
-    const year = pickable ? select(cal.map((x) => [x.id, x.name + " " + x.year + (x.animal ? " (the " + x.animal + ")" : "")])) : null;
+    const pickable = cal.some((x) => x.animal || x.colour);
+    const year = pickable ? select(cal.map((x) => [x.id, x.name + " " + x.year + (x.animal ? " (the " + x.animal + ")" : x.colour ? " (" + x.colour + ")" : "")])) : null;
     if (year) {
       year.value = (ev && ev.id) || (cal.find((x) => String(x.last_day) >= today) || cal[0]).id;
       er.append(field("Year", year));

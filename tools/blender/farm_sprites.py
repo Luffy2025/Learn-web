@@ -236,6 +236,10 @@ CELLS2 = [
     # (stage 7c2a: the premium side's two plants)
     ("fruit.dragon_fruit", "crop_dragon_fruit.glb", True),
     ("flower.moon_cake_blossom", "crop_moon_cake_blossom.glb", True),
+    ("fruit.pomelo", "crop_pomelos.glb", True),  # (stage 7g2: Mid-Autumn's two)
+    ("flower.osmanthus", "crop_osmanthus.glb", True),
+    ("fruit.moonlit_pomelo", "crop_moonlit_pomelo.glb", True),  # (stage 7g3: its premium side's two)
+    ("flower.moon_palace_osmanthus", "crop_moon_palace_osmanthus.glb", True),
     # (stage 7d: grade 6's nine)
     ("fruit.coconut", "crop_coconut.glb", True),
     ("flower.peony", "crop_peonies.glb", True),
@@ -258,6 +262,9 @@ CELLS2 = [
     ("fruit.olive", "crop_olives.glb", True),
     ("flower.moonflower", "crop_moonflowers.glb", True),
 ]
+# (stage 7g3: the alpaca's moonlight coat: its picture's second slot, a quarter up, as the sheep's New Year coat (the first
+# sheet being full))
+CELLS2.append(("animal.alpaca~moonlight_coat", "animal_alpaca.glb", False, 0.25))
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")
 for _kind, _look in LOOKS.items():
@@ -525,7 +532,7 @@ PAD_HALF = (2.45, 2.0)  # (the paddock model's half sizes: grow.js RANCH.paddock
 
 
 # (stage 5b2: the paddock's decorations, back to front from the window's camera (laid over in this order))
-DECO_ORDER = ["scarecrow", "weathervane", "lanterns_red", "water_tub", "bench", "bunting", "flower_box"]  # (stage 7c2b: the lanterns on the shelter, after its weathervane)
+DECO_ORDER = ["scarecrow", "weathervane", "lanterns_red", "water_tub", "bench", "bunting", "paper_moons", "flower_box"]  # (stage 7c2b: the lanterns on the shelter, after its weathervane)
 
 
 def render_paddock(tmp):
@@ -889,7 +896,7 @@ def sheet2():
     tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
     cells, metres, feet, boxes = {}, {}, {}, {}
     for i, (name, file, *more) in enumerate(CELLS2):
-        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, bool(more and more[0]), False)
+        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, bool(more and more[0]), more[1] if len(more) > 1 else False)  # (stage 7g3: a coat's slot too)
         r, c = divmod(i, COLS)
         sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = px
         cells[name] = i
@@ -919,7 +926,7 @@ def sheet2():
 FIELD_DECO_FILES = ["fielddeco_path_gravel", "fielddeco_arch_wood", "fielddeco_caps_acorn", "fielddeco_border_marigold",
                     "fielddeco_path_shell", "fielddeco_path_brick", "fielddeco_arch_wisteria", "fielddeco_arch_lantern",
                     "fielddeco_caps_copper", "fielddeco_caps_lantern", "fielddeco_border_lavender", "fielddeco_border_tulip",
-                    "fielddeco_border_redlantern", "fielddeco_arch_moongate"]  # (7b1's four, 7b2's eight, 7c1's event border)
+                    "fielddeco_border_redlantern", "fielddeco_arch_moongate", "fielddeco_border_osmanthus", "fielddeco_caps_rabbit"]  # (7b1's four, 7b2's eight, 7c1's event border, 7c2a's moon gate, 7g2's osmanthus border)
 
 
 def field_camera():

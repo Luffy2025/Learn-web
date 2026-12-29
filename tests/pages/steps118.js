@@ -86,7 +86,7 @@ const at = (iso) => Date.parse(iso) - Date.now();
     place("testing").click();
     check(await until(() => panel() && panel().querySelector('.farmTesterRow[data-item="event"] select')), "the Admin place's Events: a year to pick");
     const pick = panel().querySelector('.farmTesterRow[data-item="event"] select');
-    check([...pick.options].length === 10 && pick.value === "lunar_2027" && /Lunar New Year 2030 \(the dog\)/.test(pick.textContent), "its years: 2027 to 2036, the next first (" + pick.value + ")");
+    check([...pick.options].length === 20 && pick.value === "lunar_2027" && /Lunar New Year 2030 \(the dog\)/.test(pick.textContent) && /Mid-Autumn 2027 \(jade\)/.test(pick.textContent), "its years: both events, 2027 to 2036, the next first (" + pick.value + ")");
     pick.value = "lunar_2030";
     [...panel().querySelectorAll('.farmTesterRow[data-item="event"] button')].find((b) => b.textContent === "Start it now").click();
     check(await until(() => /^Lunar New Year 2030 is on for your farm now, for its days\./.test(said()) && place("event")), "Start it now: 2030 on for their farm (" + said() + ")");

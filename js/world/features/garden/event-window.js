@@ -37,10 +37,11 @@ export function eventPanel(box, ctx, kit) {
   // (stage 7f: the year's own banner, its animal's (update 83); a picture that won't load, or a server before it: the
   // event's first one)
   const first = ctx.picture ? ctx.picture("event_" + ev.kind + ".webp") : null;
-  const src = ev.animal && ctx.picture ? ctx.picture("event_" + ev.kind + "_" + ev.animal + ".webp") : first;
+  const year = ev.animal || ev.colour; // (stage 7g2: Mid-Autumn's by its year's colour)
+  const src = year && ctx.picture ? ctx.picture("event_" + ev.kind + "_" + year + ".webp") : first;
   if (src) {
     const img = /** @type {HTMLImageElement} */ (el("img", "farmEventBanner"));
-    img.dataset.animal = ev.animal || "";
+    img.dataset.animal = year || "";
     img.onerror = () => {
       if (!first || img.src.endsWith(first)) return;
       img.onerror = null;
@@ -180,12 +181,12 @@ export function eventPanel(box, ctx, kit) {
     // (stage 7f, the product owner: each earlier year's lantern you haven't, once each, the newest first)
     const zw = (rows.eventWares || []).find((w) => w.kind === ev.kind && w.what === "zodiac");
     for (const l of zw ? ev.lanterns_left || [] : []) {
-      const name = "the " + l.animal + " lantern";
+      const name = "the " + (l.animal || l.colour + " rabbit") + " lantern"; // (stage 7g2: Mid-Autumn's rabbit lanterns)
       const price = Number(zw.lanterns);
       const row = el("div", "farmRowItem farmEventWare farmEventLantern");
       row.dataset.item = "ware:zodiac:" + l.id;
       const about = el("span", "farmItemAbout");
-      about.append(el("b", "", "The " + l.animal + " lantern"), document.createTextNode(" · from " + l.year + " · " + G.full(price) + " " + TM + " · once"));
+      about.append(el("b", "", "The " + (l.animal || l.colour + " rabbit") + " lantern"), document.createTextNode(" · from " + l.year + " · " + G.full(price) + " " + TM + " · once"));
       row.append(about);
       const b = button("Buy", async () => {
         const ok = await ctx.askYesNo("Buy " + name + " for " + G.full(price) + " " + TM + "?", { words: "You'll have " + G.full(held - price) + " " + TM + " left to spend. Your steps stay as they are.", yes: "Buy it", no: "Not now" });
@@ -247,7 +248,7 @@ function boughtWords(a, G) {
   const b = a && a.bought;
   if (!b) return "Bought.";
   if (b.ware === "rare" && b.crop) return "A rare " + G.seedWord(b.crop) + " seed: it's with your seeds.";
-  if (b.ware === "post") return "The red lantern post is yours: it's in Build.";
+  if (b.ware === "post") return "The " + String(b.name).replace(/^A /, "").replace(/ for Build$/, "") + " is yours: it's in Build."; // (any kind's post: "The moon lantern post")
   if (/^zodiac:/.test(b.ware)) return b.name + " is yours: it's in Build."; // (stage 7f)
   return "Bought: " + b.name.replace(/^A /, "a ") + ".";
 }

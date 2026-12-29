@@ -317,6 +317,24 @@ def caps_lantern(sh, R):
             slab(sh, IRON, (x, y, POST_TOP + 0.135), (0.05, 0.05, 0.035), rz=0.785)
 
 
+def caps_rabbit(sh, R):
+    """Mid-Autumn's caps (the premium side's, stage 7g3: the caps' fourth style): a little jade rabbit sitting on each
+    outer corner post, looking into the field, its tall ears up, on a pale cloud plinth."""
+    JADE, CLOUD, WHITE = R[16], R[9], R[21]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * OUTER_X, sy * OUTER_Y
+            a = math.atan2(-sy, -sx)  # (facing into the field)
+            fx, fy = math.cos(a), math.sin(a)
+            slab(sh, CLOUD, (x, y, POST_TOP + 0.01), (0.1, 0.1, 0.02))
+            ball(sh, JADE, (x, y, POST_TOP + 0.05), 0.04, squash=1.05)
+            ball(sh, JADE, (x + 0.015 * fx, y + 0.015 * fy, POST_TOP + 0.1), 0.028)
+            for side in (-1, 1):
+                ox, oy = -fy * 0.012 * side, fx * 0.012 * side
+                slab(sh, JADE, (x + ox, y + oy, POST_TOP + 0.145), (0.012, 0.02, 0.05), rz=a)
+            ball(sh, WHITE, (x - 0.035 * fx, y - 0.035 * fy, POST_TOP + 0.04), 0.014)  # (its round tail)
+
+
 def border_runs():
     """The border's runs just outside each side, gaps where the paths come out: ((x0, y0), (x1, y1))."""
     out = 0.13
@@ -386,6 +404,24 @@ def border_redlantern(sh, R):
             slab(sh, GOLD, (bx, by, 0.139), (0.08, 0.08, 0.018))
 
 
+def border_osmanthus(sh, R):
+    """Mid-Autumn's border (its fifth style, from the event, stage 7g2): a low clipped hedge of dark leaves all round,
+    flecked with tiny golden osmanthus flowers (not the marigolds' big orange heads)."""
+    LEAF, DARK, YELLOW, ORANGE = R[4], R[8], R[6], R[5]
+    rng = random.Random(23)
+    for (x0, y0), (x1, y1) in border_runs():
+        length = math.hypot(x1 - x0, y1 - y0)
+        along_x = abs(y1 - y0) < 1e-6
+        slab(sh, LEAF, ((x0 + x1) / 2, (y0 + y1) / 2, 0.05), (length, 0.2, 0.1) if along_x else (0.2, length, 0.1), shade_top=0.92, shade_side=0.75)
+        count = max(1, int(length / 0.24))
+        for i in range(count):
+            t = (i + 0.5) / count
+            bx, by = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            j = rng.uniform(-0.07, 0.07)
+            bx, by = (bx, by + j) if along_x else (bx + j, by)
+            slab(sh, YELLOW if i % 3 else ORANGE, (bx, by, 0.106), (0.055, 0.055, 0.016), rz=rng.uniform(0, 1.5), shade_top=1.0, shade_side=0.9)
+
+
 def border_marigold(sh, R):
     """A low strip of leaves just outside each side, marigolds along it; gaps where the paths come out."""
     LEAF, ORANGE, YELLOW = R[4], R[5], R[6]
@@ -429,3 +465,7 @@ model("fielddeco_border_tulip", border_tulip, budget=1000)
 # (7c1: Lunar New Year's own border)
 model("fielddeco_border_redlantern", border_redlantern, budget=1000)
 model("fielddeco_arch_moongate", arch_moongate)  # (stage 7c2a: the premium side's)
+# (7g2: Mid-Autumn's own border, the border's fifth style)
+model("fielddeco_border_osmanthus", border_osmanthus, budget=1000)
+# (7g3: Mid-Autumn's premium caps, the caps' fourth style)
+model("fielddeco_caps_rabbit", caps_rabbit)

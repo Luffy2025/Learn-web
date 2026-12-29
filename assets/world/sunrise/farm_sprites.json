@@ -1205,7 +1205,7 @@
   }
  },
  "sheet2": {
-  "file": "farm_sprites_2_44.png",
+  "file": "farm_sprites_2_46.png",
   "cols": 6,
   "cells": {
    "veg.sea_kale": 0,
@@ -1233,25 +1233,27 @@
    "flower.plum_blossom": 22,
    "fruit.dragon_fruit": 23,
    "flower.moon_cake_blossom": 24,
-   "fruit.coconut": 25,
-   "flower.peony": 26,
-   "fruit.papaya": 27,
-   "fruit.macadamia": 28,
-   "fruit.lychee": 29,
-   "veg.tea": 30,
-   "veg.bamboo": 31,
-   "veg.artichoke": 32,
-   "flower.lotus": 33,
-   "veg.coffee": 34,
-   "veg.vanilla": 35,
-   "veg.ginseng": 36,
-   "veg.yam": 37,
-   "fruit.cocoa": 38,
-   "flower.cherry_blossom": 39,
-   "flower.saffron": 40,
-   "fruit.starfruit": 41,
-   "fruit.olive": 42,
-   "flower.moonflower": 43
+   "fruit.pomelo": 25,
+   "flower.osmanthus": 26,
+   "fruit.coconut": 27,
+   "flower.peony": 28,
+   "fruit.papaya": 29,
+   "fruit.macadamia": 30,
+   "fruit.lychee": 31,
+   "veg.tea": 32,
+   "veg.bamboo": 33,
+   "veg.artichoke": 34,
+   "flower.lotus": 35,
+   "veg.coffee": 36,
+   "veg.vanilla": 37,
+   "veg.ginseng": 38,
+   "veg.yam": 39,
+   "fruit.cocoa": 40,
+   "flower.cherry_blossom": 41,
+   "flower.saffron": 42,
+   "fruit.starfruit": 43,
+   "fruit.olive": 44,
+   "flower.moonflower": 45
   },
   "metres": {
    "veg.sea_kale": 0.5962,
@@ -1279,6 +1281,8 @@
    "flower.plum_blossom": 0.795,
    "fruit.dragon_fruit": 0.9058,
    "flower.moon_cake_blossom": 0.7912,
+   "fruit.pomelo": 0.797,
+   "flower.osmanthus": 0.6596,
    "fruit.coconut": 1.026,
    "flower.peony": 0.6122,
    "fruit.papaya": 0.9771,
@@ -1399,6 +1403,14 @@
    "flower.moon_cake_blossom": [
     0.501,
     0.7945
+   ],
+   "fruit.pomelo": [
+    0.4998,
+    0.7745
+   ],
+   "flower.osmanthus": [
+    0.4936,
+    0.7635
    ],
    "fruit.coconut": [
     0.4529,
@@ -1628,6 +1640,18 @@
     0.7396,
     0.9427
    ],
+   "fruit.pomelo": [
+    0.2396,
+    0.0938,
+    0.7552,
+    0.9219
+   ],
+   "flower.osmanthus": [
+    0.2344,
+    0.1146,
+    0.7604,
+    0.9427
+   ],
    "fruit.coconut": [
     0.2083,
     0.1302,
@@ -1745,10 +1769,10 @@
   }
  },
  "field_decos": {
-  "file": "farm_field_decos_51.png",
+  "file": "farm_field_decos_59.png",
   "px": [
    1100,
-   2993
+   3389
   ],
   "pieces": {
    "path_gravel": [
@@ -2745,6 +2769,160 @@
      "foot": [
       -0.0,
       -2.91
+     ]
+    }
+   ],
+   "border_osmanthus": [
+    {
+     "key": "bl",
+     "cell": [
+      0,
+      2993,
+      202,
+      146
+     ],
+     "at": [
+      0.55818,
+      0.00408,
+      0.18364,
+      0.19837
+     ],
+     "foot": [
+      -1.314,
+      -3.091
+     ]
+    },
+    {
+     "key": "br",
+     "cell": [
+      202,
+      2993,
+      197,
+      147
+     ],
+     "at": [
+      0.80273,
+      0.24321,
+      0.17909,
+      0.19973
+     ],
+     "foot": [
+      1.314,
+      -3.071
+     ]
+    },
+    {
+     "key": "fl",
+     "cell": [
+      399,
+      2993,
+      202,
+      147
+     ],
+     "at": [
+      0.01818,
+      0.54348,
+      0.18364,
+      0.19973
+     ],
+     "foot": [
+      -1.314,
+      3.094
+     ]
+    },
+    {
+     "key": "fr",
+     "cell": [
+      601,
+      2993,
+      202,
+      146
+     ],
+     "at": [
+      0.25818,
+      0.78397,
+      0.18364,
+      0.19837
+     ],
+     "foot": [
+      1.314,
+      3.068
+     ]
+    },
+    {
+     "key": "lb",
+     "cell": [
+      803,
+      2993,
+      285,
+      197
+     ],
+     "at": [
+      0.32818,
+      0.00408,
+      0.25909,
+      0.26766
+     ],
+     "foot": [
+      -2.28,
+      -1.823
+     ]
+    },
+    {
+     "key": "lf",
+     "cell": [
+      0,
+      3190,
+      274,
+      199
+     ],
+     "at": [
+      0.01818,
+      0.3125,
+      0.24909,
+      0.27038
+     ],
+     "foot": [
+      -2.284,
+      1.822
+     ]
+    },
+    {
+     "key": "rb",
+     "cell": [
+      274,
+      3190,
+      279,
+      199
+     ],
+     "at": [
+      0.72818,
+      0.40217,
+      0.25364,
+      0.27038
+     ],
+     "foot": [
+      2.278,
+      -1.822
+     ]
+    },
+    {
+     "key": "rf",
+     "cell": [
+      553,
+      3190,
+      282,
+      198
+     ],
+     "at": [
+      0.41545,
+      0.71332,
+      0.25636,
+      0.26902
+     ],
+     "foot": [
+      2.297,
+      1.822
      ]
     }
    ]

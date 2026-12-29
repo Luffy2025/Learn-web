@@ -1248,7 +1248,7 @@ export const starReward = (star, taskGold) => ({ gems: ACH_GEMS[star - 1], gold:
 export const FIELD_SPOTS = [["path", "Path"], ["arch", "Arch"], ["caps", "Post caps"], ["border", "Border"]];
 // (the styles this page has models for (the model's FIELD_DECOS: a Node check): a newer one a server or a friend shows is
 // never asked for)
-export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip", "border_redlantern", "arch_moongate"]; // (stage 7c1: and Lunar New Year's border; 7c2a: its moon gate)
+export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip", "border_redlantern", "arch_moongate", "border_osmanthus"]; // (stage 7c1: and Lunar New Year's border; 7c2a: its moon gate; 7g2: Mid-Autumn's border)
 // (update 74 there? The farm says so: the one sign)
 export const hasFieldDecos = (data, rows) => Boolean(data && data.field_decos && rows && rows.fieldDecos && rows.fieldDecos.length);
 // (what each spot shows: the server's choice, a style being tried in its place (never bought by trying))
@@ -1302,11 +1302,27 @@ export function eventStepWords(step, taskGold, rows) {
 // ----- stage 7f (update 83): the year's animal: the Chinese calendar's twelve (2020 the rat), its line, its lantern -----
 export const ZODIAC = ["rat", "ox", "tiger", "rabbit", "dragon", "snake", "horse", "goat", "monkey", "rooster", "dog", "pig"];
 export const zodiacOf = (year) => ZODIAC[(((Number(year) - 2020) % 12) + 12) % 12];
-// (a lantern's animal from its Build thing: "garden.event_zodiac_monkey" → "monkey"; anything else null)
-export const lanternOf = (item) => (/^garden\.event_zodiac_([a-z]+)$/.exec(String(item || "")) || [])[1] || null;
+// (a year's keepsake from its Build thing: Lunar New Year's animal lantern ("garden.event_zodiac_monkey"), stage 7g2's
+// Mid-Autumn rabbit lantern ("garden.event_rabbit_jade"): its kind, its key (the animal or colour), its words before
+// "lantern" ("monkey", "jade rabbit"); anything else null)
+export const RABBIT_COLOURS = ["jade", "silver", "gold", "rose", "sky", "violet", "coral", "teal", "amber", "indigo", "ruby", "lilac"];
+export const rabbitOf = (year) => RABBIT_COLOURS[(((Number(year) - 2027) % 12) + 12) % 12];
+export function keepsakeOf(item) {
+  const z = /^garden\.event_zodiac_([a-z]+)$/.exec(String(item || ""));
+  if (z) return { kind: "lunar", key: z[1], word: z[1], event: "Lunar New Year", next: (y) => zodiacOf(y) === z[1] };
+  const r = /^garden\.event_rabbit_([a-z]+)$/.exec(String(item || ""));
+  if (r) return { kind: "midautumn", key: r[1], word: r[1] + " rabbit", event: "Mid-Autumn", next: (y) => rabbitOf(y) === r[1] };
+  return null;
+}
+export const lanternOf = (item) => (keepsakeOf(item) || {}).word || null;
 // (the line under the event's name: "2028 is the year of the monkey."; coming: "The year of the monkey starts on 26
 // January."; none before update 83)
 export function yearLine(ev) {
+  // (stage 7g2: Mid-Autumn's: its day (the middle of its 15) and the year's rabbit lantern)
+  if (ev && ev.colour) {
+    const mid = new Date(Date.parse(ev.first_day + "T00:00:00Z") + 7 * 86400000);
+    return "Mid-Autumn " + (ev.state === "ended" ? "was" : "is") + " on " + mid.getUTCDate() + " " + MONTHS[mid.getUTCMonth()] + ". This year's rabbit lantern is " + ev.colour + ".";
+  }
   if (!ev || !ev.animal) return "";
   if (ev.state === "coming") {
     const [, m, d] = String(ev.first_day).split("-").map(Number);
@@ -1319,18 +1335,20 @@ export function yearLine(ev) {
 // `today` (when none's on): this year's Lunar New Year over (its row's last day, or past early March without a row,
 // as it's always over by then) counts as gone by)
 export function lanternWhere(item, rows, year, today) {
-  const a = lanternOf(item);
-  if (!a) return "From a farm event.";
-  const name = a.charAt(0).toUpperCase() + a.slice(1) + " lantern";
-  const events = ((rows && rows.events) || []).filter((e) => e.animal);
-  const over = (y) => Boolean(today) && String(today) > String(((events.find((e) => Number(e.year) === y) || {}).last_day) || y + "-03-06");
+  const k = keepsakeOf(item);
+  if (!k) return "From a farm event.";
+  const name = k.word + " lantern";
+  const events = ((rows && rows.events) || []).filter((e) => e.kind === k.kind && e.thing);
+  const over = (y) => Boolean(today) && String(today) > String(((events.find((e) => Number(e.year) === y) || {}).last_day) || y + (k.kind === "midautumn" ? "-10-20" : "-03-06"));
   let next = Number(year);
   if (over(next)) next++;
-  while (zodiacOf(next) !== a) next++;
-  const ware = ((rows && rows.eventWares) || []).find((w) => w.what === "zodiac");
-  const past = events.some((e) => e.animal === a && (Number(e.year) < Number(year) || (Number(e.year) === Number(year) && over(Number(year)))));
-  if (past && ware) return "The " + name.toLowerCase() + ": at Lunar New Year's stall for " + full(Number(ware.lanterns)) + " red lanterns, or from step 10 in the year of the " + a + " (next in " + next + ").";
-  return "The " + name.toLowerCase() + ": from step 10 of Lunar New Year in the year of the " + a + " (next in " + next + ").";
+  while (!k.next(next)) next++;
+  const ware = ((rows && rows.eventWares) || []).find((w) => w.what === "zodiac" && (w.kind || "lunar") === k.kind);
+  const past = events.some((e) => e.thing === item && (Number(e.year) < Number(year) || (Number(e.year) === Number(year) && over(Number(year)))));
+  const tokens = kindTokens(rows, k.kind).token_many;
+  const when = k.kind === "midautumn" ? "in a " + k.key + " year" : "in the year of the " + k.key;
+  if (past && ware) return "The " + name + ": at " + k.event + "'s stall for " + full(Number(ware.lanterns)) + " " + tokens + ", or from step 10 " + when + " (next in " + next + ").";
+  return "The " + name + ": from step 10 of " + k.event + " " + when + " (next in " + next + ").";
 }
 // (the steps: each reached (red lanterns earned in all) and claimed or not; the next one's red lanterns)
 export function eventSteps(rows, ev) {

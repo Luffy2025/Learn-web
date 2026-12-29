@@ -8309,6 +8309,126 @@
    "sort": 10,
    "animal": "dragon",
    "thing": "garden.event_zodiac_dragon"
+  },
+  {
+   "id": "midautumn_2027",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2027,
+   "first": "2027-09-08",
+   "last": "2027-09-22",
+   "level": 5,
+   "sort": 11,
+   "colour": "jade",
+   "thing": "garden.event_rabbit_jade"
+  },
+  {
+   "id": "midautumn_2028",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2028,
+   "first": "2028-09-26",
+   "last": "2028-10-10",
+   "level": 5,
+   "sort": 12,
+   "colour": "silver",
+   "thing": "garden.event_rabbit_silver"
+  },
+  {
+   "id": "midautumn_2029",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2029,
+   "first": "2029-09-15",
+   "last": "2029-09-29",
+   "level": 5,
+   "sort": 13,
+   "colour": "gold",
+   "thing": "garden.event_rabbit_gold"
+  },
+  {
+   "id": "midautumn_2030",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2030,
+   "first": "2030-09-05",
+   "last": "2030-09-19",
+   "level": 5,
+   "sort": 14,
+   "colour": "rose",
+   "thing": "garden.event_rabbit_rose"
+  },
+  {
+   "id": "midautumn_2031",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2031,
+   "first": "2031-09-24",
+   "last": "2031-10-08",
+   "level": 5,
+   "sort": 15,
+   "colour": "sky",
+   "thing": "garden.event_rabbit_sky"
+  },
+  {
+   "id": "midautumn_2032",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2032,
+   "first": "2032-09-12",
+   "last": "2032-09-26",
+   "level": 5,
+   "sort": 16,
+   "colour": "violet",
+   "thing": "garden.event_rabbit_violet"
+  },
+  {
+   "id": "midautumn_2033",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2033,
+   "first": "2033-09-01",
+   "last": "2033-09-15",
+   "level": 5,
+   "sort": 17,
+   "colour": "coral",
+   "thing": "garden.event_rabbit_coral"
+  },
+  {
+   "id": "midautumn_2034",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2034,
+   "first": "2034-09-20",
+   "last": "2034-10-04",
+   "level": 5,
+   "sort": 18,
+   "colour": "teal",
+   "thing": "garden.event_rabbit_teal"
+  },
+  {
+   "id": "midautumn_2035",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2035,
+   "first": "2035-09-09",
+   "last": "2035-09-23",
+   "level": 5,
+   "sort": 19,
+   "colour": "amber",
+   "thing": "garden.event_rabbit_amber"
+  },
+  {
+   "id": "midautumn_2036",
+   "kind": "midautumn",
+   "name": "Mid-Autumn",
+   "year": 2036,
+   "first": "2036-09-27",
+   "last": "2036-10-11",
+   "level": 5,
+   "sort": 20,
+   "colour": "indigo",
+   "thing": "garden.event_rabbit_indigo"
   }
  ],
  "eventKinds": [
@@ -8321,6 +8441,16 @@
    "premium_rows": 6,
    "premium_gems": 300,
    "sort": 1
+  },
+  {
+   "kind": "midautumn",
+   "money": "moon_lanterns",
+   "token_one": "moon lantern",
+   "token_many": "moon lanterns",
+   "gold_crop": "fruit.pomelo",
+   "premium_rows": 6,
+   "premium_gems": 300,
+   "sort": 2
   }
  ],
  "eventCrops": [
@@ -8409,6 +8539,48 @@
    "event": "lunar",
    "lanterns": 1,
    "premium": true
+  },
+  {
+   "id": "fruit.pomelo",
+   "name": "Pomelos",
+   "kind": "fruit",
+   "level": 5,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 800,
+   "seed": 1600,
+   "xp": 72,
+   "stage": "7",
+   "for_sale": false,
+   "sort": 705,
+   "special": "event",
+   "event": "midautumn",
+   "lanterns": 4
+  },
+  {
+   "id": "flower.osmanthus",
+   "name": "Osmanthus",
+   "kind": "flower",
+   "level": 5,
+   "rhythm": "h2",
+   "label": "back in a couple of hours",
+   "grow": 6300,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 10,
+   "sell": 130,
+   "seed": 130,
+   "xp": 5,
+   "stage": "7",
+   "for_sale": false,
+   "sort": 706,
+   "special": "event",
+   "event": "midautumn",
+   "lanterns": 1
   }
  ],
  "eventSteps": [
@@ -8491,6 +8663,86 @@
    "what": "deco",
    "n": 1,
    "item": "border_redlantern"
+  },
+  {
+   "kind": "midautumn",
+   "step": 1,
+   "lanterns": 10,
+   "what": "seeds",
+   "n": 6,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 2,
+   "lanterns": 25,
+   "what": "bags",
+   "n": 3,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 3,
+   "lanterns": 45,
+   "what": "gold",
+   "n": 3,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 4,
+   "lanterns": 70,
+   "what": "gems",
+   "n": 10,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 5,
+   "lanterns": 95,
+   "what": "acorns",
+   "n": 40,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 6,
+   "lanterns": 120,
+   "what": "gold",
+   "n": 6,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 7,
+   "lanterns": 145,
+   "what": "gems",
+   "n": 10,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 8,
+   "lanterns": 165,
+   "what": "bags",
+   "n": 3,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 9,
+   "lanterns": 185,
+   "what": "gems",
+   "n": 30,
+   "item": null
+  },
+  {
+   "kind": "midautumn",
+   "step": 10,
+   "lanterns": 200,
+   "what": "deco",
+   "n": 1,
+   "item": "border_osmanthus"
   }
  ],
  "eventWares": [
@@ -8559,6 +8811,72 @@
    "item": null,
    "once": false,
    "sort": 6
+  },
+  {
+   "kind": "midautumn",
+   "ware": "bags",
+   "name": "3 bags of fertiliser",
+   "lanterns": 20,
+   "what": "bags",
+   "n": 3,
+   "item": null,
+   "once": false,
+   "sort": 1
+  },
+  {
+   "kind": "midautumn",
+   "ware": "acorns",
+   "name": "40 acorns",
+   "lanterns": 60,
+   "what": "acorns",
+   "n": 40,
+   "item": null,
+   "once": false,
+   "sort": 2
+  },
+  {
+   "kind": "midautumn",
+   "ware": "rare",
+   "name": "A rare seed",
+   "lanterns": 120,
+   "what": "rare",
+   "n": 1,
+   "item": null,
+   "once": false,
+   "sort": 3
+  },
+  {
+   "kind": "midautumn",
+   "ware": "post",
+   "name": "A moon lantern post for Build",
+   "lanterns": 150,
+   "what": "thing",
+   "n": 1,
+   "item": "garden.event_moon_post",
+   "once": true,
+   "sort": 4
+  },
+  {
+   "kind": "midautumn",
+   "ware": "seeds",
+   "name": "5 pomelo seeds",
+   "lanterns": 25,
+   "what": "seeds",
+   "n": 5,
+   "item": "fruit.pomelo",
+   "once": false,
+   "sort": 5
+  },
+  {
+   "kind": "midautumn",
+   "ware": "zodiac",
+   "name": "An earlier year's rabbit lantern",
+   "lanterns": 150,
+   "what": "zodiac",
+   "n": 1,
+   "item": null,
+   "once": false,
+   "sort": 6
   }
  ],
  "eventDecos": [
@@ -8581,6 +8899,16 @@
    "price": 1000000000000,
    "sort": 14,
    "event": "lunar"
+  },
+  {
+   "id": "border_osmanthus",
+   "spot": "border",
+   "style": 5,
+   "name": "Osmanthus border",
+   "level": 5,
+   "price": 1000000000000,
+   "sort": 15,
+   "event": "midautumn"
   }
  ],
  "eventPrices": [
@@ -10980,6 +11308,1206 @@
   },
   {
    "crop": "flower.moon_cake_blossom",
+   "level": 100,
+   "sell": 370,
+   "seed": 370
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 1,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 2,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 3,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 4,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 5,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 6,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 7,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 8,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 9,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 10,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 11,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 12,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 13,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 14,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 15,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 16,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 17,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 18,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 19,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 20,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 21,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 22,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 23,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 24,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 25,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 26,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 27,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 28,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 29,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 30,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 31,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 32,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 33,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 34,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 35,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 36,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 37,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 38,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 39,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 40,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 41,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 42,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 43,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 44,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 45,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 46,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 47,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 48,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 49,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 50,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 51,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 52,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 53,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 54,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 55,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 56,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 57,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 58,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 59,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 60,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 61,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 62,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 63,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 64,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 65,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 66,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 67,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 68,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 69,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 70,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 71,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 72,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 73,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 74,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 75,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 76,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 77,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 78,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 79,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 80,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 81,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 82,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 83,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 84,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 85,
+   "sell": 2000,
+   "seed": 4000
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 86,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 87,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 88,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 89,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 90,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 91,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 92,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 93,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 94,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 95,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 96,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 97,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 98,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 99,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "fruit.pomelo",
+   "level": 100,
+   "sell": 2200,
+   "seed": 4400
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 1,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 2,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 3,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 4,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 5,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 6,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 7,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 8,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 9,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 10,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 11,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 12,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 13,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 14,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 15,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 16,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 17,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 18,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 19,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 20,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 21,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 22,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 23,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 24,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 25,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 26,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 27,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 28,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 29,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 30,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 31,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 32,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 33,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 34,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 35,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 36,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 37,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 38,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 39,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 40,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 41,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 42,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 43,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 44,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 45,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 46,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 47,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 48,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 49,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 50,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 51,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 52,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 53,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 54,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 55,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 56,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 57,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 58,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 59,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 60,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 61,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 62,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 63,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 64,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 65,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 66,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 67,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 68,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 69,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 70,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 71,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 72,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 73,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 74,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 75,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 76,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 77,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 78,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 79,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 80,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 81,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 82,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 83,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 84,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 85,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 86,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 87,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 88,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 89,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 90,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 91,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 92,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 93,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 94,
+   "sell": 330,
+   "seed": 330
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 95,
+   "sell": 370,
+   "seed": 370
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 96,
+   "sell": 370,
+   "seed": 370
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 97,
+   "sell": 370,
+   "seed": 370
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 98,
+   "sell": 370,
+   "seed": 370
+  },
+  {
+   "crop": "flower.osmanthus",
+   "level": 99,
+   "sell": 370,
+   "seed": 370
+  },
+  {
+   "crop": "flower.osmanthus",
    "level": 100,
    "sell": 370,
    "seed": 370

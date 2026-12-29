@@ -6179,6 +6179,34 @@ No change a player sees: Lunar New Year exactly as before (every test unchanged)
   endings, the priority, a tester switching); the model 4,073; Node 365; pages steps114 to 118 unchanged, steps119
   (new, 10: a pretend second kind on the page).
 
+## Result: stage 7g2 (Mid-Autumn, the free side, update 86)
+
+- **Its models:** pomelos (a loose crown, a few huge pale yellow-green pomelos) and osmanthus (a dense dark crown flecked
+  with gold flower clusters), each its own model and plot picture (the second sheet, 46 cells, 272 KB of 300); twelve
+  rabbit lanterns (one script: a jade rabbit sitting up on a round cloud base, a pale moon ring behind its head, its
+  paper in the year's colour; jade, silver, gold, rose, sky, violet, coral, teal, amber, indigo, ruby, lilac: pearl and
+  mint at first, too like silver and jade at the tray's size; 2,120 triangles, 4 materials, 92 KB each); the moon
+  lantern post (pale round moon lanterns on a silver crossbar, 46 KB); the osmanthus border (a clipped hedge flecked
+  with gold, the border's fifth style; flecks made bigger and fewer to read and fit its 1,000 triangles); twelve
+  banners (a dusk sky, a big golden full moon, the moon lantern posts, pomelos and osmanthus, the year's rabbit
+  lantern; 12 KB each).
+- **Update 86:** Mid-Autumn's kind, calendar (each year's colour and lantern filled in by the database, as the
+  animals), crops and prices, steps, stall and border; the field's styles widened to five; the event's answer says the
+  colour; the stall never sells this year's own keepsake. The old update printers pinned to Lunar New Year's rows (so
+  every past update's rows are still the model's).
+- **The page:** the banner by colour (`event_midautumn.webp` the first), its line, the rabbit lanterns' words in the
+  stall, step 10 and Build (`keepsakeOf`), the post's words by kind, the Admin panel's year list with both events.
+- **The stage review** (no blocker, no major): every past update's rows still the model's (all 39 printers checked); the
+  crop pictures on the second sheet, not a third (the plan's): its limit is 300 KB, at 272 with Mid-Autumn's two and
+  about 285 with 7g3's twins, so no new sheet (and its page code) was needed; "Mid-Autumn was on …" once it's over;
+  the pretend server's Mid-Autumn kind and prices hidden before 86; SETUP-ONLINE: an older update run again is followed
+  by every update after it. Moved to 7g3 (its update): a tester's own event first when the real other kind is on. The
+  scripts already hold 7g3's pieces (the premium plants, the mortar rabbit, the rabbit caps, the paper moons, the
+  alpaca's coat): their models and pictures come with 7g3. A risk written down: `farm_event_prices` is read in one go
+  (Supabase's 1,000-row limit): 800 rows with 7g3; a third event needs the read in pages.
+- **Tests:** SQL 1,192 in order and 1,155 with every update first; the model 4,523 (Mid-Autumn's checks per kind); Node
+  368; pages steps120 (new, 15), steps113 to 119.
+
 ## Final review: stage 7 (updates 73 to 82)
 
 Five fresh reviewers (docs/REVIEWS.md): code and architecture (lenses 1, 2), tests (3), data and security (4, 5),
