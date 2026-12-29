@@ -7708,6 +7708,50 @@
    "special": "event",
    "event": "lunar",
    "lanterns": 1
+  },
+  {
+   "id": "fruit.dragon_fruit",
+   "name": "Dragon fruit tree",
+   "kind": "fruit",
+   "level": 5,
+   "rhythm": "day",
+   "label": "once a day",
+   "grow": 75600,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 20,
+   "sell": 800,
+   "seed": 1600,
+   "xp": 72,
+   "stage": "7",
+   "for_sale": false,
+   "sort": 703,
+   "special": "event",
+   "event": "lunar",
+   "lanterns": 4,
+   "premium": true
+  },
+  {
+   "id": "flower.moon_cake_blossom",
+   "name": "Moon cake blossom",
+   "kind": "flower",
+   "level": 5,
+   "rhythm": "h2",
+   "label": "back in a couple of hours",
+   "grow": 6300,
+   "regrow": 0,
+   "harvests": 1,
+   "fruit": 10,
+   "sell": 130,
+   "seed": 130,
+   "xp": 5,
+   "stage": "7",
+   "for_sale": false,
+   "sort": 704,
+   "special": "event",
+   "event": "lunar",
+   "lanterns": 1,
+   "premium": true
   }
  ],
  "eventSteps": [
@@ -7858,6 +7902,16 @@
    "level": 5,
    "price": 1000000000000,
    "sort": 13,
+   "event": "lunar"
+  },
+  {
+   "id": "arch_moongate",
+   "spot": "arch",
+   "style": 4,
+   "name": "Red moon gate",
+   "level": 5,
+   "price": 1000000000000,
+   "sort": 14,
    "event": "lunar"
   }
  ],
@@ -9061,6 +9115,1256 @@
    "level": 100,
    "sell": 290,
    "seed": 290
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 1,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 2,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 3,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 4,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 5,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 6,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 7,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 8,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 9,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 10,
+   "sell": 800,
+   "seed": 1600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 11,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 12,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 13,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 14,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 15,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 16,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 17,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 18,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 19,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 20,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 21,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 22,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 23,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 24,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 25,
+   "sell": 1000,
+   "seed": 2000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 26,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 27,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 28,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 29,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 30,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 31,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 32,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 33,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 34,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 35,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 36,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 37,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 38,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 39,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 40,
+   "sell": 1300,
+   "seed": 2600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 41,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 42,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 43,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 44,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 45,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 46,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 47,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 48,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 49,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 50,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 51,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 52,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 53,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 54,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 55,
+   "sell": 1500,
+   "seed": 3000
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 56,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 57,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 58,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 59,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 60,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 61,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 62,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 63,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 64,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 65,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 66,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 67,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 68,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 69,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 70,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 71,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 72,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 73,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 74,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 75,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 76,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 77,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 78,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 79,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 80,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 81,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 82,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 83,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 84,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 85,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 86,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 87,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 88,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 89,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 90,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 91,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 92,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 93,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 94,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 95,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 96,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 97,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 98,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 99,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "fruit.dragon_fruit",
+   "level": 100,
+   "sell": 1800,
+   "seed": 3600
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 1,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 2,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 3,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 4,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 5,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 6,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 7,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 8,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 9,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 10,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 11,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 12,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 13,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 14,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 15,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 16,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 17,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 18,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 19,
+   "sell": 130,
+   "seed": 130
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 20,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 21,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 22,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 23,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 24,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 25,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 26,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 27,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 28,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 29,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 30,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 31,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 32,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 33,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 34,
+   "sell": 170,
+   "seed": 170
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 35,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 36,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 37,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 38,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 39,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 40,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 41,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 42,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 43,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 44,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 45,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 46,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 47,
+   "sell": 210,
+   "seed": 210
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 48,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 49,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 50,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 51,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 52,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 53,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 54,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 55,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 56,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 57,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 58,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 59,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 60,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 61,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 62,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 63,
+   "sell": 250,
+   "seed": 250
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 64,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 65,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 66,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 67,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 68,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 69,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 70,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 71,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 72,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 73,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 74,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 75,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 76,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 77,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 78,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 79,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 80,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 81,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 82,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 83,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 84,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 85,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 86,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 87,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 88,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 89,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 90,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 91,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 92,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 93,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 94,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 95,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 96,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 97,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 98,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 99,
+   "sell": 290,
+   "seed": 290
+  },
+  {
+   "crop": "flower.moon_cake_blossom",
+   "level": 100,
+   "sell": 290,
+   "seed": 290
+  }
+ ],
+ "eventPremium": {
+  "kind": "lunar",
+  "gems": 300,
+  "rows": 6
+ },
+ "eventPremiumSteps": [
+  {
+   "kind": "lunar",
+   "step": 2,
+   "what": "crop",
+   "item": "fruit.dragon_fruit",
+   "sort": 1
+  },
+  {
+   "kind": "lunar",
+   "step": 4,
+   "what": "crop",
+   "item": "flower.moon_cake_blossom",
+   "sort": 2
+  },
+  {
+   "kind": "lunar",
+   "step": 6,
+   "what": "field",
+   "item": "arch_moongate",
+   "sort": 3
+  },
+  {
+   "kind": "lunar",
+   "step": 10,
+   "what": "thing",
+   "item": "garden.event_lion",
+   "sort": 4
+  },
+  {
+   "kind": "lunar",
+   "step": 10,
+   "what": "coat",
+   "item": "new_year_coat",
+   "sort": 5
+  }
+ ],
+ "coats": [
+  {
+   "id": "new_year_coat",
+   "animal": "sheep",
+   "name": "New Year coat",
+   "words": "red wool with gold dots and gold hooves"
   }
  ]
 }

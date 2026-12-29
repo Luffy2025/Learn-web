@@ -185,7 +185,7 @@ const farmWin = () => document.getElementById("worldFarm");
     Object.assign(me.ranch, { trough: 30 * 60000, settled_at: sec(), trough_out: null });
     await open();
     await close();
-    check(await until(() => R().kinds.includes("alpaca") && R().looks.length === 6, 15000) && ["chicken", "duck", "sheep", "pig"].every((k) => R().looks.some((s) => s.startsWith(k + ":") && /0/.test(s) && /1/.test(s))) && ["cow", "alpaca"].every((k) => R().looks.includes(k + ":1")) && R().lookMaterials >= 6, "3D: each kind's layer with its look (" + R().looks.join(", ") + "; " + R().lookMaterials + " look materials)");
+    check(await until(() => R().kinds.includes("alpaca") && R().looks.length === 6, 15000) && ["chicken", "duck", "sheep", "pig"].every((k) => R().looks.some((s) => s.startsWith(k + ":") && /0/.test(s) && /2/.test(s))) && ["cow", "alpaca"].every((k) => R().looks.includes(k + ":2")) && R().lookMaterials >= 6, "3D: each kind's layer with its look (" + R().looks.join(", ") + "; " + R().lookMaterials + " look materials)");
     document.documentElement.classList.add("calmMotion");
     {
       const sheepOf = (look) => me.ranch.animals.find((a) => a.kind === "sheep" && Boolean(a.look) === look);

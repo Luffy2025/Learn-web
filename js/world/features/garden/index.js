@@ -98,6 +98,8 @@ const MODELS = {
   "fruit.mango": "garden.crop_mango",
   "fruit.mandarin": "garden.crop_mandarins", // (stage 7c1: Lunar New Year's crops)
   "flower.plum_blossom": "garden.crop_plum_blossom",
+  "fruit.dragon_fruit": "garden.crop_dragon_fruit", // (stage 7c2a: the premium side's plants)
+  "flower.moon_cake_blossom": "garden.crop_moon_cake_blossom",
 };
 // (a plant that crops again, between its crops (stage 4b; the product owner's "Vine stays, grapes regrow"): the plant
 // alone, full size, until its next crop is ripe)

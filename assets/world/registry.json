@@ -4415,6 +4415,21 @@
    "from": "Lunar New Year on your farm"
   },
   {
+   "id": "garden.event_lion",
+   "name": "Lion dance lion",
+   "category": "outdoors",
+   "file": "sunrise/event_lion.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.32,
+   "earned": "garden",
+   "from": "Lunar New Year's premium side on your farm"
+  },
+  {
    "id": "garden.trophy_silver",
    "name": "Silver trophy",
    "category": "outdoors",
@@ -4726,6 +4741,34 @@
    "tray": false
   },
   {
+   "id": "garden.crop_dragon_fruit",
+   "name": "Dragon fruit tree",
+   "category": "outdoors",
+   "file": "sunrise/crop_dragon_fruit.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.53,
+   "tray": false
+  },
+  {
+   "id": "garden.crop_moon_cake_blossom",
+   "name": "Moon cake blossom",
+   "category": "outdoors",
+   "file": "sunrise/crop_moon_cake_blossom.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 0.36,
+   "tray": false
+  },
+  {
    "id": "garden.fielddeco_path_gravel",
    "name": "Gravel path (the field's)",
    "category": "outdoors",
@@ -4905,6 +4948,20 @@
    "price": null,
    "placeholder": false,
    "w": 6.38,
+   "tray": false
+  },
+  {
+   "id": "garden.fielddeco_arch_moongate",
+   "name": "Red moon gate (the field's)",
+   "category": "outdoors",
+   "file": "sunrise/fielddeco_arch_moongate.glb",
+   "pack": "Sunrise garden (made in Blender)",
+   "author": "Sunrise",
+   "licence": "Sunrise's own",
+   "free": true,
+   "price": null,
+   "placeholder": false,
+   "w": 1.08,
    "tray": false
   },
   {

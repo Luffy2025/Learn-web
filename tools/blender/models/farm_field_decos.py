@@ -228,6 +228,30 @@ def arch_lantern(sh, R):
         slab(sh, IRON, (lx, y, 1.428), (0.075, 0.075, 0.01))
 
 
+def arch_moongate(sh, R):
+    """Stage 7c2a, the premium side's step 6: the red moon gate (the Arch spot's fourth style, never sold): red posts on the
+    back beds' inner corner posts, a red beam across (its underside 2.11 m up), a round red ring like a moon on it with a
+    gold knot in its middle, gold caps, a red-and-gold tassel on each post's outer side (over the bed). Its own look: never
+    the lantern arch sold for farm gold."""
+    RED, GOLD = R[22], R[23]
+    y = OUTER_Y
+    for sx in (-1, 1):
+        slab(sh, RED, (sx * INNER, y, (POST_TOP + 2.2) / 2), (0.08, 0.08, 2.2 - POST_TOP), shade_side=0.85)
+        slab(sh, GOLD, (sx * INNER, y, 2.22), (0.11, 0.11, 0.03))
+        # (a tassel on the post's outer side: a gold knot, a red fall)
+        slab(sh, GOLD, (sx * (INNER + 0.06), y, 1.55), (0.04, 0.04, 0.04), rz=0.785)
+        slab(sh, RED, (sx * (INNER + 0.06), y, 1.42), (0.03, 0.03, 0.2))
+    slab(sh, RED, (0.0, y, 2.15), (2 * INNER + 0.14, 0.08, 0.08), shade_top=1.0, shade_side=0.85)
+    # (the ring: 14 short pieces round a circle standing on the beam)
+    cz, r, n = 2.19 + 0.3, 0.3, 14
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        x0, z0, x1, z1 = r * math.cos(a0), cz + r * math.sin(a0), r * math.cos(a1), cz + r * math.sin(a1)
+        ang = math.atan2(z1 - z0, x1 - x0)
+        slab(sh, RED, ((x0 + x1) / 2, y, (z0 + z1) / 2), (math.hypot(x1 - x0, z1 - z0) + 0.02, 0.06, 0.06), ry=-ang, shade_top=1.0, shade_side=0.85)
+    slab(sh, GOLD, (0.0, y, cz), (0.12, 0.04, 0.12), ry=0.785, shade_top=1.0, shade_side=0.9)
+
+
 def arch_wood(sh, R):
     """Two posts on the back beds' inner corner posts, a curved top of planks (2.4 m), slats across (at the back: in the
     window every plant stands in front of it, so it never hides one)."""
@@ -404,3 +428,4 @@ model("fielddeco_border_lavender", border_lavender, budget=1000)
 model("fielddeco_border_tulip", border_tulip, budget=1000)
 # (7c1: Lunar New Year's own border)
 model("fielddeco_border_redlantern", border_redlantern, budget=1000)
+model("fielddeco_arch_moongate", arch_moongate)  # (stage 7c2a: the premium side's)

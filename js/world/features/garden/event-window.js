@@ -48,7 +48,8 @@ export function eventPanel(box, ctx, kit) {
     return;
   }
   // ----- its crops: planted only while it's on; their seeds here, by your level -----
-  const crops = G.eventCropsOf(rows, ev.kind);
+  // (stage 7c2a: a premium plant only once its premium step's unlocked it (yours for good))
+  const crops = G.eventCropsOf(rows, ev.kind).filter((c) => !c.premium || (ev.unlocked || []).includes(c.id));
   if (ev.state !== "ended" && crops.length) {
     box.append(el("h4", "", "Its crops"));
     box.append(el("p", "farmAbout", ev.state === "on" ? "Plant them while it's on: each harvest gives red lanterns as well as its fruit." : "Their seeds come on " + MONTH(ev.first_day) + ": each harvest gives red lanterns as well as its fruit."));
@@ -87,10 +88,13 @@ export function eventPanel(box, ctx, kit) {
   box.append(el("p", "farmEventLanterns", "Red lanterns: " + G.full(Number(ev.earned || 0)) + " earned in all" + (ev.state === "ended" ? "" : " · " + G.full(held) + " to spend at the stall") + "."));
   // ----- the steps -----
   const steps = G.eventSteps(rows, ev);
-  const ready = steps.filter((x) => x.reached && !x.claimed);
+  const prem = G.hasPremium(ev, rows); // (stage 7c2a: the premium side: each step's second reward)
+  const pOf = (x) => (prem ? G.premiumStep(rows, ev, x) : { list: [], claimed: false, ready: false });
+  const ready = steps.filter((x) => (x.reached && !x.claimed) || pOf(x).ready);
   const next = steps.find((x) => !x.reached);
   box.append(el("h4", "", "Steps"));
   box.append(el("p", "farmAbout", "Each step comes with red lanterns earned in all (spending them never takes a step back)." + (ev.state === "ended" ? "" : next ? " Next: step " + next.step + ", " + G.full(next.lanterns - Number(ev.earned || 0)) + " more red lanterns." : " Every step reached!")));
+  if (prem) premiumPart(box, ctx, kit, ev, rows);
   if (ready.length > 1) {
     const all = button("Claim all " + ready.length, () => run(() => ctx.eventClaim(ev.id, null), (a) => claimWords(a, G, lv, rows)), "primary farmEventClaimAll");
     box.append(all);
@@ -101,9 +105,17 @@ export function eventPanel(box, ctx, kit) {
     row.dataset.item = "step:" + x.step;
     const about = el("span", "farmItemAbout");
     about.append(el("b", "", "Step " + x.step), document.createTextNode(" · " + G.full(x.lanterns) + " red lanterns · " + G.eventStepWords(x, lv.task_gold, rows) + (x.claimed ? " · Claimed" : "")));
+    // (stage 7c2a: its premium reward, in words: "Premium" (never greyed); yours already; claimed)
+    const ps = pOf(x);
+    if (ps.list.length) {
+      const had = ps.list.every((q) => (ev.premium_had || []).includes(q.item));
+      const pw = el("span", "farmEventPremium" + (ev.premium ? " farmEventPremiumOn" : ""));
+      pw.append(el("b", "", "Premium: "), document.createTextNode(ps.list.map((q) => G.premiumWords(q, rows)).join(" and ") + (ps.claimed ? " · Claimed" : had && !ev.premium ? " · Yours already" : ev.premium && x.reached && ps.waiting ? " · Ready once you have the paddock" : "")));
+      about.append(pw);
+    }
     row.append(about);
-    if (x.reached && !x.claimed) {
-      const named = "Claim step " + x.step + ": " + G.eventStepWords(x, lv.task_gold, rows);
+    if ((x.reached && !x.claimed) || ps.ready) {
+      const named = "Claim step " + x.step + ": " + [!x.claimed ? G.eventStepWords(x, lv.task_gold, rows) : "", ps.ready ? ps.list.map((q) => G.premiumWords(q, rows)).join(" and ") : ""].filter(Boolean).join(" and ");
       const b = button("Claim", () => run(() => ctx.eventClaim(ev.id, x.step), (a) => claimWords(a, G, lv, rows)), "primary farmEventClaim");
       b.setAttribute("aria-label", named);
       b.title = named;
@@ -142,13 +154,42 @@ export function eventPanel(box, ctx, kit) {
 }
 
 // (a claim's words: "Step 3: 27,000 farm gold." / "Steps 1 and 2: 6 carrot seeds, 3 bags of fertiliser.")
+// (stage 7c2a: the premium side: what it is and its price; Get it (asked first: what you'd get new, what you'll have
+// left); bought; short of gems (no route to buy, no nag); not ready for players till every row's there)
+function premiumPart(box, ctx, kit, ev, rows) {
+  const G = ctx.G;
+  const gems = Number((ctx.state().data.wallet && ctx.state().data.wallet.gems) || 0);
+  const all = G.premiumOf(rows, ev);
+  const fresh = Number(ev.premium_new || 0);
+  const line = el("p", "farmAbout farmEventPremiumLine");
+  line.dataset.item = "premium";
+  if (ev.premium) line.textContent = "The premium side is yours this year: its rewards come with the same steps.";
+  else if (!fresh) line.textContent = "You have every premium thing already.";
+  else if (ev.state === "ended") line.textContent = "The premium side came with the event: it's back next year.";
+  else if (!ev.premium_ready) line.textContent = "The premium side isn't ready yet: it comes before the event.";
+  else if (ev.state !== "on") line.textContent = "The premium side: " + G.PREMIUM_GEMS + " gems while it's on, for " + fresh + (fresh === 1 ? " more thing" : " more things") + " on its steps.";
+  else {
+    line.textContent = "The premium side: " + G.PREMIUM_GEMS + " gems for " + fresh + (fresh === 1 ? " more thing" : " more things") + " on steps 2 to 10, reached by the same red lanterns. Gems never buy steps." + (gems < G.PREMIUM_GEMS ? " You have " + G.full(gems) + " gems; it's " + G.PREMIUM_GEMS + "." : "");
+    const b = kit.button("Get the premium side", async () => {
+      const had = all.length - fresh;
+      const ok = await ctx.askYesNo("Get " + ev.name + "'s premium side for " + G.PREMIUM_GEMS + " gems?", { words: "You'll get " + fresh + (fresh === 1 ? " new thing" : " new things") + (had ? ": you have the other " + had : "") + ". You'll have " + G.full(gems - G.PREMIUM_GEMS) + " gems left. Gems never buy steps: the same red lanterns reach them, and every step you've reached gives its premium reward now.", yes: "Get it", no: "Not now" });
+      if (!ok) return;
+      await kit.run(() => ctx.eventPremiumBuy(ev.id), "The premium side is yours: claim each step's premium reward as you reach it.");
+    }, "primary farmEventPremiumBuy");
+    b.disabled = gems < G.PREMIUM_GEMS;
+    line.append(document.createTextNode(" "), b);
+  }
+  box.append(line);
+}
 function claimWords(a, G, lv, rows) {
   const got = (a && a.claimed) || [];
   if (!got.length) return "Claimed.";
-  const words = got.map((x) => (x.what === "seeds" && x.crop ? x.n + " " + G.seedWord(x.crop) + " seeds" : G.eventStepWords(x, lv.task_gold, rows)));
-  const names = got.map((x) => x.step);
+  const words = got.map((x) => (x.premium ? "premium: " + G.premiumWords(x, rows) + (x.had ? " (yours already)" : "") : x.what === "seeds" && x.crop ? x.n + " " + G.seedWord(x.crop) + " seeds" : G.eventStepWords(x, lv.task_gold, rows)));
+  const names = [...new Set(got.map((x) => x.step))];
   const head = names.length === 1 ? "Step " + names[0] : "Steps " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-  return head + ": " + words.join(", ") + "." + (got.some((x) => x.what === "deco") ? " The border's in the Shop's Field tab: choose it there to show it." : "");
+  const fresh = got.filter((x) => !x.had);
+  const where = [fresh.some((x) => (x.what === "deco" && !x.premium) || (x.premium && x.what === "field")) ? "It's in the Shop's Field tab: choose it there to show it." : "", fresh.some((x) => x.premium && x.what === "coat") ? "Put the coat on one of your sheep in the ranch." : "", fresh.some((x) => x.premium && x.what === "thing") ? "The lion's in Build now." : "", fresh.some((x) => x.premium && x.what === "crop") ? "Its seeds are with the event's crops here." : ""].filter(Boolean);
+  return head + ": " + words.join(", ") + "." + (where.length ? " " + where.join(" ") : "");
 }
 function boughtWords(a, G) {
   const b = a && a.bought;

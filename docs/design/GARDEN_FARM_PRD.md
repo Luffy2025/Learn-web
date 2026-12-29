@@ -3637,7 +3637,7 @@ brackets):
 - **Step 10: a lion dance lion** for Build (an earned thing: decision 0012's new source `farm_event_premium`, had: in
   `earned`), and **the New Year coat**: a red-and-gold coat with a gold collar band **for a sheep you already have**
   (a look you put on one of your sheep in the ranch, and take off again; never a new animal: nothing more to collect,
-  within the paddock's room); waits until you have a sheep ("ready once you have a sheep"); had: the look unlocked.
+  within the paddock's room); unlocked at once (put on once you have a sheep: built, the stage review); had: unlocked.
 
 **The special limited plants** (event crops of their own, `premium`: never in a list on sale or the merchant's): the
 premium step **unlocks** the plant for good; its seeds are then bought with **farm gold** in the Event place, at its
@@ -5731,6 +5731,38 @@ runs update 71).
   (`farm_trick` copied: it said "Precious crops"); the stall's mandarin seeds, as planned; "+1 red lantern"; no "Next
   step" after the end; the border's price so high a page from before shows its Buy greyed. Noted: during next year's event
   last year's unclaimed steps aren't shown (the server still takes them).
+
+## Result: the Admin panel's money (update 77)
+
+**Built (29 December 2026)**, the product owner's ask ("there should be no limit to how much currency you can give to
+myself or anyone", for the Admin panel): farm gold, gems and acorns for yourself, a player or everyone, any whole number
+from 1 up to a thousand million million (what the farm's numbers hold safely); things keep their limits. On main; live.
+
+## Result: stage 7c2a
+
+**Built (29 December 2026)** (on main once tested: Supabase's GitHub link runs update 78).
+
+- **What it does**: Lunar New Year's premium side (decision 0013): 300 gems, once an event, while it's on; a second
+  reward on steps 2, 4, 6 and 10 (step 8's, the paddock's lanterns, comes with 7c2b; players can buy it only then, the
+  testers now), each step's premium side claimed on its own: the dragon fruit tree and moon cake blossom (unlocked for
+  good; seeds for farm gold, each its free twin's numbers), the red moon gate for the field, a lion dance lion for
+  Build, the New Year coat for a sheep you have (On, Off on its card in the ranch). The animals' pictures four slots
+  high (own, coat, the merchant's look half-way up as before, a spare), the game's shift a quarter a slot.
+- **Changed while building**: the coat is the animal's own `coat` (a look would have taken it off the paddock's count);
+  the coat's collar band dropped (a look recolours its bands: red wool with gold dots and gold hooves instead); the
+  unlocked coats in the ranch's part of the farm (the event's goes when no event shows); the dragon a coiling body with
+  its head out (first a chain of rounds, like dice); moon cake blossom's crown filled. The moon gate's posts read a
+  little pale at the window's size (the decorations' shared bands: white beside red); the beam and ring read red.
+- **Tests**: the model (3,701), Node (358), `npm run check`, the SQL test both ways (1,125; 1,089); the pages one at a
+  time: steps115 (20, new), steps114 (40), steps113 (21), steps102 (34: the black sheep still black in 3D), steps101
+  (33), steps86 (98), steps85 (27), steps84 (39). All pass.
+- **The stage review** (0 Blockers, 2 Major, 3 Minor, 1 Nit), taken in: `?v=` bumped with the four-slot animals (an old
+  cached model never meets the new shift); the buy counted as gems spent (`buy_gems`); a premium reward waiting for the
+  paddock (7c2b's) never a Claim, a dot or an "ended" that can't be claimed (`premium_waiting`, "Ready once you have the
+  paddock"); the premium line's words after the event and before it's ready; the SQL test's ended-with-only-premium,
+  buy-when-over, `buy_gems` and "Merchant's friend" cases. Kept: the coat unlocks at once (it goes on once you have a
+  sheep; nothing to wait for); a page from before 78 lists the premium plants with a Buy the server refuses (until it
+  reloads).
 
 ## Where it comes from
 

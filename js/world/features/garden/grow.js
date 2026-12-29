@@ -717,6 +717,9 @@ export const wareTurn = decoTurn;
 export const ANIMAL_CAP = 30;
 export const isLook = (x) => Boolean(x && x.kind === "look");
 export const lookKind = (x) => (isLook(x) ? String(x.item).replace(/^animal\./, "") : null);
+// (stage 7c2a: an animal's slot in its picture (animal_pics.py): 0 its own colours, 1 a coat (the New Year coat, put on
+// a sheep you have), 2 its merchant look (half-way up, where a page from before 7c2 finds it too); a coat over a look)
+export const lookSlot = (animal) => (animal && animal.coat ? 1 : animal && animal.look ? 2 : 0);
 export const lookOf = (rows, animal) => (animal && animal.look && rows && rows.wares ? rows.wares.find((x) => x.id === animal.look && isLook(x)) || null : null);
 export const ordinaryCount = (animals) => (animals || []).filter((a) => !a.look).length; // (the ones the cap counts)
 // (a look's gold: its kind's own price (kinds: the ranch's animal rows); null when the kind's unknown)
@@ -732,7 +735,7 @@ export function wareWords(x, kinds) {
 }
 // (an animal's picture's cell in the farm's sheet: "animal.chicken", a look's "animal.chicken~speckled_hen"; a look's
 // ware alone: lookCell(x))
-export const animalCell = (a) => "animal." + a.kind + (a.look ? "~" + a.look : "");
+export const animalCell = (a) => "animal." + a.kind + (a.coat ? "~" + a.coat : a.look ? "~" + a.look : ""); // (stage 7c2a: a coat over a look)
 export const lookCell = (x) => "animal." + lookKind(x) + "~" + x.id;
 // (what an animal is, in a word or two: "Speckled hen", "Chicken")
 export function animalKindName(a, rows) {
@@ -1240,7 +1243,7 @@ export const starReward = (star, taskGold) => ({ gems: ACH_GEMS[star - 1], gold:
 export const FIELD_SPOTS = [["path", "Path"], ["arch", "Arch"], ["caps", "Post caps"], ["border", "Border"]];
 // (the styles this page has models for (the model's FIELD_DECOS: a Node check): a newer one a server or a friend shows is
 // never asked for)
-export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip", "border_redlantern"]; // (stage 7c1: and Lunar New Year's border)
+export const FIELD_DECO_IDS = ["path_gravel", "arch_wood", "caps_acorn", "border_marigold", "path_shell", "arch_wisteria", "caps_copper", "border_lavender", "path_brick", "arch_lantern", "caps_lantern", "border_tulip", "border_redlantern", "arch_moongate"]; // (stage 7c1: and Lunar New Year's border; 7c2a: its moon gate)
 // (update 74 there? The farm says so: the one sign)
 export const hasFieldDecos = (data, rows) => Boolean(data && data.field_decos && rows && rows.fieldDecos && rows.fieldDecos.length);
 // (what each spot shows: the server's choice, a style being tried in its place (never bought by trying))
@@ -1309,3 +1312,31 @@ export function eventEndWords(end, rows) {
   }
   return end.name + " is over for this year: " + (said.length ? said.join("; ") + "." : "thanks for joining in.") + " It's back next year.";
 }
+
+// ----- Stage 7c2a (update 78): an event's premium side (the PRD's "The contract: stage 7c2"; decision 0013): 300 gems,
+// once an event, earned gems only; a second reward on steps 2 to 10 (each step's own claim); its plants unlocked for
+// good (their seeds for farm gold, cropping as their free twins), the moon gate, the lion, the coat. The farm's `event`
+// gains premium, premium_claimed, premium_had, premium_ready, premium_new, unlocked; the rows `eventPremiumSteps`, `coats` -----
+export const PREMIUM_GEMS = 300;
+export const hasPremium = (ev, rows) => Boolean(ev && ev.premium !== undefined && rows && (rows.eventPremiumSteps || []).some((p) => p.kind === ev.kind));
+export const premiumOf = (rows, ev, step) => ((rows && rows.eventPremiumSteps) || []).filter((p) => p.kind === ev.kind && (step === undefined || p.step === step)).sort((a, b) => a.sort - b.sort);
+// (a premium reward in words: "the dragon fruit tree", "the red moon gate for your field", "a lion dance lion for Build",
+// "the New Year coat for a sheep", "red paper lanterns for your paddock")
+export function premiumWords(p, rows) {
+  const find = (list, id) => ((rows && rows[list]) || []).find((x) => x.id === id);
+  if (p.what === "crop") return "the " + ((find("crops", p.item) || { name: seedWord(p.item) }).name.toLowerCase());
+  if (p.what === "field") return "the " + ((find("fieldDecos", p.item) || { name: "decoration" }).name.toLowerCase()) + " for your field";
+  if (p.what === "coat") { const c = find("coats", p.item) || { name: "coat", animal: "animal" }; return "the " + c.name + " for a " + c.animal; }
+  if (p.what === "deco") return "the " + ((find("decorations", p.item) || { name: "decoration" }).name.toLowerCase()) + " for your paddock";
+  if (p.what === "thing") return p.item === "garden.event_lion" ? "a lion dance lion for Build" : "a thing for Build";
+  return p.item;
+}
+// (a step: its premium side's rewards, claimed or not, and whether it waits to be claimed)
+export function premiumStep(rows, ev, step) {
+  const list = premiumOf(rows, ev, step.step);
+  const claimed = (ev.premium_claimed || []).includes(step.step);
+  const waiting = (ev.premium_waiting || []).includes(step.step); // (a paddock decoration before the paddock: it waits)
+  return { list, claimed, waiting, ready: Boolean(list.length && ev.premium && step.reached && !claimed && !waiting) };
+}
+// (the coats you can put on one of your animals: unlocked, for its kind)
+export const coatsFor = (rows, data, kind) => ((rows && rows.coats) || []).filter((c) => c.animal === kind && ((data && data.ranch && data.ranch.coats) || []).includes(c.id)); // (the ranch's: yours for good)

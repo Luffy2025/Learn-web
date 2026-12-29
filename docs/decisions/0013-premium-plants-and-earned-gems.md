@@ -1,6 +1,6 @@
 # 0013. An event's premium side: earned gems only; its plants crop as the free ones
 
-Status: Proposed (the product owner, 29 December 2026: the premium side's plants "can be sold for farm gold or red
+Status: Accepted (the product owner, 29 December 2026: "Yes, build it"; the premium side's plants "can be sold for farm gold or red
 lanterns"; docs/design/GARDEN_FARM_PRD.md, "The contract: stage 7c2")
 
 ## Context

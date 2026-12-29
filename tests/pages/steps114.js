@@ -109,7 +109,7 @@ const at = (iso) => Date.parse(iso) - Date.now(); // (the pretend clock at a mom
     await open();
     await eventPlace();
     step(10).querySelector(".farmEventClaim").click();
-    check(await until(() => /^Step 10: the red lantern border for your field\. The border's in the Shop's Field tab/.test(said())) && me.fieldDecos.includes("border_redlantern"), "step 10: the red lantern border (" + said() + ")");
+    check(await until(() => /^Step 10: the red lantern border for your field\. It's in the Shop's Field tab/.test(said())) && me.fieldDecos.includes("border_redlantern"), "step 10: the red lantern border (" + said() + ")");
     place("shop").click();
     await until(() => panel().querySelector('.farmShopTab[data-tab="field"]'));
     panel().querySelector('.farmShopTab[data-tab="field"]').click();

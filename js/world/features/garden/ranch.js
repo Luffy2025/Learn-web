@@ -371,8 +371,9 @@ export function makeRanch(the) {
     return m;
   }
   // (stage 5b3b: a rare look: its kind's own model, its picture's upper half (animal_pics.py; glTF's v flipped, so -0.5
-  // here): a clone of the part's material reading the instance's `look` (0 or 1); one a part material, kept till the 3D
-  // stops; the shared picture never let go (the template's))
+  // here): a clone of the part's material reading the instance's `look`; one a part material, kept till the 3D stops;
+  // the shared picture never let go (the template's). Stage 7c2a: four slots a picture, a quarter each: `look` the
+  // instance's slot (G.lookSlot: 0 own, 1 a coat, 2 the merchant's look: -0.5 as before))
   const lookMats = new Map();
   function lookMat(material) {
     let m = lookMats.get(material);
@@ -384,9 +385,9 @@ export function makeRanch(the) {
     const beforeKey = material.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => {
       before.call(material, sh, r);
-      sh.vertexShader = "attribute float look;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv.y -= 0.5 * look;\n#endif");
+      sh.vertexShader = "attribute float look;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv.y -= 0.25 * look;\n#endif");
     };
-    m.customProgramCacheKey = () => beforeKey.call(material) + "|garden-animal-look";
+    m.customProgramCacheKey = () => beforeKey.call(material) + "|garden-animal-look4";
     lookMats.set(material, m);
     return m;
   }
@@ -402,13 +403,13 @@ export function makeRanch(the) {
     for (const grp of geometry.groups) g.addGroup(grp.start, grp.count, grp.materialIndex);
     g.boundingBox = geometry.boundingBox;
     g.boundingSphere = geometry.boundingSphere;
-    g.setAttribute("look", new THREE.InstancedBufferAttribute(new Float32Array(list.map((a) => (a.row.look ? 1 : 0))), 1));
+    g.setAttribute("look", new THREE.InstancedBufferAttribute(new Float32Array(list.map((a) => G.lookSlot(a.row))), 1));
     return g;
   }
   const heights = new Map(); // (each kind's height as drawn: where its bubble and hearts go)
   async function buildHerd(fm) {
     const inPaddock = known(fm).filter((a) => a.place === "paddock" && ANIMAL[a.kind]);
-    const sig = inPaddock.map((a) => a.id + ":" + a.kind + ":" + (a.look || "")).join(); // (not where it is: moving it (Build) only moves them, each frame; stage 5b3b: and its look)
+    const sig = inPaddock.map((a) => a.id + ":" + a.kind + ":" + (a.look || "") + ":" + (a.coat || "")).join(); // (not where it is: moving it (Build) only moves them, each frame; stage 5b3b: and its look)
     if (herd && herd.sig === sig) return;
     const mine = ++building;
     const kinds = [...new Set(inPaddock.map((a) => a.kind))];
@@ -434,7 +435,7 @@ export function makeRanch(the) {
       const t = tpl.get(kind);
       if (!t) continue;
       const list = animals.filter((a) => a.kind === kind);
-      const looks = list.some((a) => a.row.look);
+      const looks = list.some((a) => G.lookSlot(a.row) > 0);
       let top = 0;
       for (const part of t.parts) {
         if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
@@ -988,7 +989,7 @@ export function makeRanch(the) {
         slots: herd && herd.bubbles ? herd.animals.map((a, i) => [a.kind, herd.bubbles.userData.slots[i]]) : [],
         pops: herd ? herd.animals.filter((a) => a.pop > 0).length : 0, // (stage 5b1: giant bursts showing)
         kinds: herd ? herd.layers.map((l) => l.kind) : [],
-        // (stage 5b3b: each layer with a look among it: its kind and each instance's look (1: the rare half); the look
+        // (stage 5b3b: each layer with a look among it: its kind and each instance's slot (2: the merchant's look; 7c2a: 1 a coat); the look
         // materials made)
         looks: herd ? [...new Set(herd.layers.filter((l) => l.looks).map((l) => l.kind + ":" + Array.from(l.mesh.geometry.getAttribute("look").array).join("")))] : [],
         lookMaterials: lookMats.size,

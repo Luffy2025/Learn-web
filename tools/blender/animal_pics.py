@@ -1,8 +1,11 @@
-"""Stage 5b3b (docs/design/GARDEN_FARM_TASKS.md, T5b3b.3): the six animals' pictures, each two halves stacked (Blender's
-rows go bottom up): the animal's own colouring below (rows 0 to 255) and its rare look's above (rows 256 to 511), the same
-bands in the same places in each. Each half's bands sit between a gutter of GUTTER rows (the band's edge row repeated),
-so neither half's colours bleed into the other's, whatever the filtering. A part's UVs (its rect) are in the lower half;
-the look's are the same moved up by half (+0.5 in v in Blender; glTF flips v, so the game moves it by -0.5).
+"""Stage 5b3b (docs/design/GARDEN_FARM_TASKS.md, T5b3b.3), widened by stage 7c2a (T7c2a.1): the six animals' pictures,
+four slots of 256 rows stacked (Blender's rows go bottom up): the animal's own colouring (slot 0, rows 0 to 255), a coat
+(slot 1: stage 7c2's New Year coat for the sheep; the own colouring again for the others), its merchant's rare look (slot
+2, rows 512 to 767: half-way up, as before, so a page from before 7c2 still finds it there) and a spare (the own again),
+the same bands in the same places in each. Each slot's bands sit between a gutter of GUTTER rows (the band's edge row
+repeated), so no slot's colours bleed into the next, whatever the filtering. A part's UVs (its rect) are in slot 0; a
+slot's are the same moved up by a quarter a slot (+0.25 in v in Blender; glTF flips v, so the game moves it by -0.25 a
+slot: the merchant's look -0.5, as before).
 
 Only for the animals: the goods' and the paddock room's pictures keep their own bands() (256 x 256).
 """
@@ -47,10 +50,16 @@ def _half(colours, spots):
     return img, rects
 
 
-def look_bands(name, colours, rare, spots=None, rare_spots=None):
-    """The animal's picture (256 x 512): `colours` its own bands (bottom to top, (lo, hi) each), `rare` its look's (the
-    same parts, in the same order); spots each half's patches. The rects: each band's (0, v0, 1, v1) in the lower half."""
-    assert len(colours) == len(rare)
+SLOTS = 4  # (own, coat, the merchant's look, spare)
+
+
+def look_bands(name, colours, rare, spots=None, rare_spots=None, coat=None, coat_spots=None):
+    """The animal's picture (256 x 1024): `colours` its own bands (bottom to top, (lo, hi) each), `rare` its merchant look's
+    and `coat` its coat's (the same parts, in the same order; none: its own again); spots each slot's patches. The rects:
+    each band's (0, v0, 1, v1) in slot 0."""
+    assert len(colours) == len(rare) and (coat is None or len(coat) == len(colours))
     own, rects = _half(colours, spots)
     look, _ = _half(rare, rare_spots)
-    return make_image(name, np.concatenate([own, look], 0)), rects
+    dressed = _half(coat, coat_spots)[0] if coat else own
+    rects = [(u0, v0 * 2 / SLOTS, u1, v1 * 2 / SLOTS) for (u0, v0, u1, v1) in rects]
+    return make_image(name, np.concatenate([own, dressed, look, own], 0)), rects

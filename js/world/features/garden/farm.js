@@ -1946,7 +1946,7 @@ function drawNav(nav) {
       }
     }
     // (stage 7c1: steps reached and not claimed: the event's dot (inside the farm only))
-    const steps = ev && ev.open ? ctx.G.eventSteps(ctx.state().rows, ev).filter((x) => x.reached && !x.claimed).length : 0;
+    const steps = ev && ev.open ? ctx.G.eventSteps(ctx.state().rows, ev).filter((x) => (x.reached && !x.claimed) || (ctx.G.hasPremium(ev, ctx.state().rows) && ctx.G.premiumStep(ctx.state().rows, ev, x).ready)).length : 0; // (stage 7c2a: a premium reward too)
     if (steps) {
       b.append(el("span", "farmDot", String(steps)));
       b.setAttribute("aria-label", words + ": " + steps + (steps === 1 ? " step" : " steps") + " to claim");

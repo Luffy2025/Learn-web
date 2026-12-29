@@ -23,7 +23,7 @@ Each model's reference first (what makes it read as itself):
                     goods' pictures.
 
 Materials: farm_wood, farm_wood_dark (the field's own), paddock_earth, paddock_straw, paddock_roof, hay_own,
-chicken_own, duck_own, grass_own, egg_own, duck_egg_own.
+chicken_own4, duck_own4, grass_own, egg_own, duck_egg_own.
 
 Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a
 speckled hen: mahogany with cream speckles; a blue duck: slate blue), its UVs in the lower half; the game moves a look's.
@@ -167,7 +167,7 @@ def chicken():
     pic, (BODY, COMB, BEAK, EYE) = look_bands("chicken_pic", [("#EADFC8", "#FFFBF0"), ("#C8242A", "#F0504A"), ("#E07A1A", "#FFAE3C"), ("#1E1410", "#3A2A20")],
                                               [("#6A3C24", "#8E5A38"), ("#C8242A", "#F0504A"), ("#E07A1A", "#FFAE3C"), ("#1E1410", "#3A2A20")],
                                               rare_spots=[(0, "#F4EAD6", 70, 411, 3.0, 6.0)])
-    mat = shaded_material("chicken_own", pic, clip=False)
+    mat = shaded_material("chicken_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
     sh = Sheet("animal_chicken")
     # (a round body, a little forward-heavy; a big round head on top at the front)
     lathe_grid(sh, [(0.0, 0.05), (0.075, 0.07), (0.1, 0.12), (0.095, 0.17), (0.06, 0.205), (0.0, 0.215)], 12, BODY, lambda s: 0.72 + 0.28 * s, at=(0.0, 0.0, 0.0))
@@ -202,7 +202,7 @@ def duck():
     # (its rare look above: a blue duck, slate blue, its tail tip darker)
     pic, (BODY, BILL, EYE, TIP) = look_bands("duck_pic", [("#E8E6DE", "#FFFFFF"), ("#E8801C", "#FFB040"), ("#1E1410", "#3A2A20"), ("#CFCBBE", "#ECEAE2")],
                                              [("#5E7EA6", "#8EAED4"), ("#E8801C", "#FFB040"), ("#1E1410", "#3A2A20"), ("#3E5A80", "#5E7AA0")])
-    mat = shaded_material("duck_own", pic, clip=False)
+    mat = shaded_material("duck_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
     sh = Sheet("animal_duck")
     # (a plump body lying long, lathed along its length)
     lathe_tilted(sh, [(0.0, -0.15), (0.065, -0.12), (0.09, -0.04), (0.088, 0.05), (0.06, 0.12), (0.0, 0.15)], 12, BODY, lambda s: 0.72 + 0.28 * s, at=(0.0, 0.0, 0.095), axis=(1, 0, 0), angle=math.pi / 2)

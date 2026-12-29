@@ -87,7 +87,8 @@
   "animal.sheep~black_sheep": 82,
   "animal.cow~ginger_cow": 83,
   "animal.pig~spotted_pig": 84,
-  "animal.alpaca~chocolate_alpaca": 85
+  "animal.alpaca~chocolate_alpaca": 85,
+  "animal.sheep~new_year_coat": 86
  },
  "metres": {
   "mound": 0.4672,
@@ -175,7 +176,8 @@
   "animal.sheep~black_sheep": 0.7216,
   "animal.cow~ginger_cow": 0.9332,
   "animal.pig~spotted_pig": 0.6938,
-  "animal.alpaca~chocolate_alpaca": 0.9003
+  "animal.alpaca~chocolate_alpaca": 0.9003,
+  "animal.sheep~new_year_coat": 0.7216
  },
  "feet": {
   "mound": [
@@ -521,6 +523,10 @@
   "animal.alpaca~chocolate_alpaca": [
    0.5077,
    0.8311
+  ],
+  "animal.sheep~new_year_coat": [
+   0.525,
+   0.724
   ]
  },
  "boxes": {
@@ -1039,6 +1045,12 @@
    0.2292,
    0.7031,
    0.9271
+  ],
+  "animal.sheep~new_year_coat": [
+   0.1823,
+   0.1667,
+   0.7969,
+   0.849
   ]
  },
  "field": {
@@ -1185,7 +1197,7 @@
   }
  },
  "sheet2": {
-  "file": "farm_sprites_2_23.png",
+  "file": "farm_sprites_2_25.png",
   "cols": 6,
   "cells": {
    "veg.sea_kale": 0,
@@ -1210,7 +1222,9 @@
    "trophy.silver": 19,
    "trophy.gold": 20,
    "fruit.mandarin": 21,
-   "flower.plum_blossom": 22
+   "flower.plum_blossom": 22,
+   "fruit.dragon_fruit": 23,
+   "flower.moon_cake_blossom": 24
   },
   "metres": {
    "veg.sea_kale": 0.5962,
@@ -1235,7 +1249,9 @@
    "trophy.silver": 1.3128,
    "trophy.gold": 1.6313,
    "fruit.mandarin": 0.7385,
-   "flower.plum_blossom": 0.795
+   "flower.plum_blossom": 0.795,
+   "fruit.dragon_fruit": 0.8122,
+   "flower.moon_cake_blossom": 0.6832
   },
   "feet": {
    "veg.sea_kale": [
@@ -1329,6 +1345,14 @@
    "flower.plum_blossom": [
     0.5043,
     0.7163
+   ],
+   "fruit.dragon_fruit": [
+    0.4888,
+    0.7343
+   ],
+   "flower.moon_cake_blossom": [
+    0.4972,
+    0.7646
    ]
   },
   "boxes": {
@@ -1469,14 +1493,26 @@
     0.0365,
     0.8229,
     0.8646
+   ],
+   "fruit.dragon_fruit": [
+    0.1667,
+    0.1354,
+    0.8021,
+    0.8802
+   ],
+   "flower.moon_cake_blossom": [
+    0.2292,
+    0.1198,
+    0.7604,
+    0.9375
    ]
   }
  },
  "field_decos": {
-  "file": "farm_field_decos_50.png",
+  "file": "farm_field_decos_51.png",
   "px": [
    1100,
-   2882
+   2993
   ],
   "pieces": {
    "path_gravel": [
@@ -2452,6 +2488,27 @@
      "foot": [
       2.29,
       1.801
+     ]
+    }
+   ],
+   "arch_moongate": [
+    {
+     "key": "all",
+     "cell": [
+      828,
+      2688,
+      114,
+      305
+     ],
+     "at": [
+      0.70273,
+      -0.15625,
+      0.10364,
+      0.4144
+     ],
+     "foot": [
+      -0.0,
+      -2.91
      ]
     }
    ]

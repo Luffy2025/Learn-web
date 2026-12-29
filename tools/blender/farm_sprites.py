@@ -233,11 +233,16 @@ CELLS2 = [
     # (stage 7c1: Lunar New Year's two crops, on the shared mound)
     ("fruit.mandarin", "crop_mandarins.glb", True),
     ("flower.plum_blossom", "crop_plum_blossom.glb", True),
+    # (stage 7c2a: the premium side's two plants)
+    ("fruit.dragon_fruit", "crop_dragon_fruit.glb", True),
+    ("flower.moon_cake_blossom", "crop_moon_cake_blossom.glb", True),
 ]
 # (stage 5b3b: each kind's rare look: its own model with its UVs moved to its picture's upper half (animal_pics.py): no
 # file more. "animal.chicken~speckled_hen")
 for _kind, _look in LOOKS.items():
     CELLS.append(("animal.%s~%s" % (_kind, _look), "animal_%s.glb" % _kind, False, True))
+# (stage 7c2a: the sheep's New Year coat: its picture's second slot, a quarter up; appended: every older cell where it was)
+CELLS.append(("animal.sheep~new_year_coat", "animal_sheep.glb", False, 0.25))
 # (stage 5a2: the bubble atlas's slots, in the kinds' order: each good's picture in a cream bubble, for 3D)
 BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.truffle", "goods.fleece", "giant", "mosquitoes"]  # (stage 5b1: and the giant pop; stage 5c3: a cloud of mosquitoes, appended: the old slots kept)
 BUBBLE_PX = 128
@@ -250,9 +255,10 @@ def render_cell(path, tmp, on_mound=False, look=False):
     s = setup(CELL, CELL)
     bpy.ops.import_scene.gltf(filepath=path)
     if look:
+        up = 0.5 if look is True else float(look)  # (the merchant's look half-way up; stage 7c2a: the coat a quarter)
         for o in [o for o in s.objects if o.type == "MESH"]:
             for loop in o.data.uv_layers[0].data:
-                loop.uv = (loop.uv[0], loop.uv[1] + 0.5)
+                loop.uv = (loop.uv[0], loop.uv[1] + up)
     if on_mound:
         bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, "farm_mound.glb"))
     # (a model's collision shapes (COL_…: docs/COLLISION.md) aren't drawn in the game: not here either)
@@ -758,7 +764,7 @@ def main():
     was = before()
     for i, (name, file, *more) in enumerate(CELLS):
         on_mound = bool(more and more[0])
-        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, on_mound, bool(len(more) > 1 and more[1]))
+        px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, on_mound, more[1] if len(more) > 1 else False)
         # (stage 5b3b: each ordinary animal's cell the same as before, within a little (its picture's bands a touch
         # shorter, between the halves' gutters; the old sheet's 255 colours): its shape the same, its colours close)
         if name.startswith("animal.") and "~" not in name and name in was:
@@ -889,7 +895,7 @@ def sheet2():
 FIELD_DECO_FILES = ["fielddeco_path_gravel", "fielddeco_arch_wood", "fielddeco_caps_acorn", "fielddeco_border_marigold",
                     "fielddeco_path_shell", "fielddeco_path_brick", "fielddeco_arch_wisteria", "fielddeco_arch_lantern",
                     "fielddeco_caps_copper", "fielddeco_caps_lantern", "fielddeco_border_lavender", "fielddeco_border_tulip",
-                    "fielddeco_border_redlantern"]  # (7b1's four, 7b2's eight, 7c1's event border)
+                    "fielddeco_border_redlantern", "fielddeco_arch_moongate"]  # (7b1's four, 7b2's eight, 7c1's event border)
 
 
 def field_camera():

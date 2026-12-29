@@ -592,8 +592,9 @@ const Server = {
   // (stage 7c1, update 76: the events' rows, each read on its own: before 76, none (no Event place), never an error)
   async farmEventRows() {
     const read = (table, order) => this.client.from(table).select("*").order(order).then((d) => (d.error ? [] : d.data || []), () => []);
-    const [events, eventSteps, eventWares, eventPrices] = await Promise.all([read("farm_events", "first_day"), read("farm_event_steps", "step"), read("farm_event_wares", "sort"), read("farm_event_prices", "level")]);
-    return { events, eventSteps, eventWares, eventPrices };
+    // (update 78: the premium side's steps and its coats, on their own too: none before it)
+    const [events, eventSteps, eventWares, eventPrices, eventPremiumSteps, coats] = await Promise.all([read("farm_events", "first_day"), read("farm_event_steps", "step"), read("farm_event_wares", "sort"), read("farm_event_prices", "level"), read("farm_event_premium_steps", "sort"), read("farm_coats", "id")]);
+    return { events, eventSteps, eventWares, eventPrices, eventPremiumSteps, coats };
   },
   // (update 63: the trips' rows, each read on its own: before 63, none (no Trips shown), never an error)
   async farmTripRows() {
@@ -868,6 +869,13 @@ const Server = {
   },
   async farmEventBuy(ware, request) {
     return answer(await this.client.rpc("farm_event_buy", { ware, req: request || null }));
+  },
+  // (stage 7c2a, update 78: the premium side bought; a coat put on one of your animals (null: off))
+  async farmEventPremiumBuy(event, request) {
+    return answer(await this.client.rpc("farm_event_premium_buy", { event_id: event, req: request || null }));
+  },
+  async farmAnimalCoat(animal, coat, request) {
+    return answer(await this.client.rpc("farm_animal_coat", { animal, coat: coat || null, req: request || null }));
   },
   async farmTesterEvent(tool, request) {
     return answer(await this.client.rpc("farm_tester_event", { tool, req: request || null }));

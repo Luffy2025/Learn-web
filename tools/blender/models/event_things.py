@@ -9,6 +9,12 @@ Its reference first:
                        lantern hanging from each end (glowing at night), gold caps and tassels. (Not Lantern Market's
                        souvenir post: two round red lanterns, gold, a red post.)
 
+  event_lion           Stage 7c2a, the premium side's step 10: a lion dance lion (about 0.85 m tall, 1.1 m long), a
+                       statue for Build on a low stone plinth: a big round red head with a gold brow and a little gold
+                       horn, big white eyes with dark middles, an open gold jaw, white fur trim round its face and
+                       ears, a red cloth body with gold scallops draped behind on four short legs with gold paws, a
+                       white fluffy tail. (Not a real lion or a dragon: the dance costume's big round head and cloth.)
+
 Build them:  tools\\blender\\make-model.ps1 event_things
 """
 
@@ -43,4 +49,47 @@ def lantern_post():
     k.finish("event_lantern_post", opts, budget=3000)
 
 
+def lion():
+    k.empty_scene()
+    stone = k.material("farm_stone", "#B4AA9A", "stone", rough=0.9)
+    red = k.material("event_red_cloth", "#C8302A", "cloth", rough=0.85)
+    gold = k.material("event_gold", "#D8A830", "metal", rough=0.5, metal=0.25)
+    fur = k.material("event_white_fur", "#F4EEE2", "cloth", rough=0.95)
+    dark = k.material("event_eye_dark", "#1E1410", "painted", rough=0.5)
+    k.box((1.15, 0.5, 0.1), stone, at=(0.05, 0, 0.05), bevel=0.02, segments=1)
+    # (the body: a red cloth hump draped behind, gold scallops along its edge, four short legs with gold paws)
+    k.sphere(0.26, red, at=(0.22, 0, 0.44), segments=14, rings=8, scale=(1.55, 0.95, 0.78))
+    for i in range(6):
+        x = -0.12 + i * 0.13
+        for sy in (-1, 1):
+            k.sphere(0.045, gold, at=(x, sy * 0.19, 0.33), segments=8, rings=5, scale=(1.2, 0.6, 0.8))
+    for x in (-0.1, 0.5):
+        for sy in (-1, 1):
+            k.cylinder(0.06, 0.2, red, at=(x, sy * 0.13, 0.2), sides=10)
+            k.sphere(0.07, gold, at=(x - 0.02, sy * 0.13, 0.12), segments=10, rings=6, scale=(1.2, 1, 0.6))
+    k.sphere(0.1, fur, at=(0.6, 0, 0.55), segments=10, rings=6)  # (the tail)
+    # (the head: big and round, a gold brow and horn, white eyes, an open gold jaw, white fur round the face and ears)
+    hx, hz = -0.32, 0.62
+    k.sphere(0.27, red, at=(hx, 0, hz), segments=16, rings=10, scale=(0.95, 1.05, 0.95))
+    k.box((0.12, 0.46, 0.07), gold, at=(hx - 0.14, 0, hz + 0.17), bevel=0.02, segments=1, rot=(0, -0.5, 0))
+    k.cylinder(0.035, 0.1, gold, at=(hx - 0.08, 0, hz + 0.3), sides=8, radius_top=0.005, rot=(0, -0.3, 0))
+    for sy in (-1, 1):
+        k.sphere(0.08, fur, at=(hx - 0.2, sy * 0.11, hz + 0.07), segments=12, rings=8)
+        k.sphere(0.04, dark, at=(hx - 0.27, sy * 0.11, hz + 0.07), segments=10, rings=6)
+        k.sphere(0.07, fur, at=(hx + 0.04, sy * 0.25, hz + 0.18), segments=10, rings=6, scale=(1, 0.6, 1.3))  # (the ears)
+    k.box((0.2, 0.36, 0.06), gold, at=(hx - 0.2, 0, hz - 0.17), bevel=0.02, segments=1, rot=(0, 0.25, 0))  # (the open jaw)
+    k.box((0.12, 0.3, 0.03), red, at=(hx - 0.18, 0, hz - 0.12), bevel=0.01, segments=1)  # (the mouth's inside)
+    for a in range(9):
+        t = math.pi * (0.15 + 0.7 * a / 8)
+        k.sphere(0.05, fur, at=(hx - 0.06, math.cos(t) * 0.27, hz - 0.12 + math.sin(t) * 0.08 - 0.05), segments=8, rings=5)
+    # (turned to face the front (-y), as Build places things)
+    import bpy
+    for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
+        o.location = (-o.location.y, o.location.x, o.location.z)
+        o.rotation_euler.z += math.pi / 2
+    k.collide_box((0.55, 1.15, 0.9), at=(0, 0.05, 0.45))
+    k.finish("event_lion", opts, budget=4000)
+
+
 lantern_post()
+lion()

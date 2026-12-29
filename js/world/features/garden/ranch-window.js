@@ -532,7 +532,7 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     return a.goods ? ctx.G.goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
   };
   // (drawn again only when what it shows changes; stage 5c3: each cloud's state too)
-  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null, Boolean(a.brushed || a.brushed_by), a.brushed_by || null, a.boosted || 0, G.cloudState(a, kindOf(ctx, a.kind), now.now), Boolean(a.clouded)]), seeing && seeing.data.ranch_me, seeing ? Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0) : null]);
+  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null, a.coat || null, ((data.ranch && data.ranch.coats) || []).join(), Boolean(a.brushed || a.brushed_by), a.brushed_by || null, a.boosted || 0, G.cloudState(a, kindOf(ctx, a.kind), now.now), Boolean(a.clouded)]), seeing && seeing.data.ranch_me, seeing ? Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0) : null]);
   if (sig === drawn && box.childElementCount) return;
   drawn = sig;
   // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
@@ -698,7 +698,7 @@ function card(ctx, say, redraw, a, status, seeing) {
   c.setAttribute("role", "group");
   c.setAttribute("aria-label", a.name + " the " + what.toLowerCase() + (look ? " (rare)" : "") + (a.favourite ? ", the favourite" : "") + ": " + status);
   const head = el("div", "farmAnimalHead");
-  head.append(picture(ctx, "animal." + a.kind, a.grown_at > Math.floor(ctx.now() / 1000) ? "young" : "", look ? G.animalCell(a) : null));
+  head.append(picture(ctx, "animal." + a.kind, a.grown_at > Math.floor(ctx.now() / 1000) ? "young" : "", look || a.coat ? G.animalCell(a) : null)); // (stage 7c2a: or its coat)
   const words = el("span", "farmAnimalWords");
   const name = el("b", "farmAnimalName", a.name);
   if (a.favourite) {
@@ -707,7 +707,8 @@ function card(ctx, say, redraw, a, status, seeing) {
     star.title = "The favourite: it comes to the fence";
     name.append(star);
   }
-  words.append(name, el("span", "farmAnimalKind", look ? what + " · rare" : what), el("span", "farmAnimalStatus", status));
+  const coat = a.coat ? ((ctx.state().rows.coats || []).find((x) => x.id === a.coat) || { name: "coat" }) : null; // (stage 7c2a)
+  words.append(name, el("span", "farmAnimalKind", (look ? what + " · rare" : what) + (coat ? " · " + coat.name : "")), el("span", "farmAnimalStatus", status));
   // (stage 5c1: a friend's brush waiting (who: to you only), the goods made after one, ready)
   const brushed = a.brushed || a.brushed_by;
   if (!seeing && brushed) words.append(el("span", "farmAnimalBrushed", G.brushedWords(a.brushed_by || "a friend", k)));
@@ -787,6 +788,12 @@ function card(ctx, say, redraw, a, status, seeing) {
     nm.setAttribute("aria-expanded", String(Boolean(naming && naming.id === a.id)));
     row.append(nm);
     if (!a.favourite) row.append(button("Favourite", "fav:" + a.id, "farmFavourite", () => run(ctx, say, redraw, "fav:" + a.id, () => ctx.nameAnimal(a.id, null, true), a.name + " is your favourite now: it comes to the fence when you're by.")));
+    // (stage 7c2a: a coat from an event's premium side, for its kind: on, or off again (never a new animal))
+    if (ctx.animalCoat)
+      for (const ct of G.coatsFor(ctx.state().rows, ctx.state().data, a.kind)) {
+        const on = a.coat === ct.id;
+        row.append(button(on ? "Take off the coat" : "Put on the " + ct.name, "coat:" + a.id, "farmCoat", () => run(ctx, say, redraw, "coat:" + a.id, () => ctx.animalCoat(a.id, on ? null : ct.id), on ? a.name + "'s " + ct.name + " is off." : a.name + " is wearing the " + ct.name + " now: " + ct.words + ".")));
+      }
     // (stage F2, update 70: let it go, asked first: its goods collected first; it leaves the ranch (never sold))
     if (ctx.letGo && G.hasF2(ctx.state().rows))
       row.append(

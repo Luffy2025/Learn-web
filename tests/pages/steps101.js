@@ -64,7 +64,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(b.getAttribute("aria-label") === "Straw beehive, locked: from the travelling merchant on your farm" && /To get/.test(b.querySelector(".worldEarnedFrom").textContent) && b.querySelector(".worldEarnedFrom svg"), "its padlock and words, its spoken name (" + b.getAttribute("aria-label") + ")");
     const tiles = [...document.querySelectorAll("#worldTray [data-item]")];
     const firstLocked = tiles.findIndex((t) => t.classList.contains("worldEarnedLocked"));
-    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 18, "the eighteen locked ones last in the tray (the merchant's six, stage 6b1's eight souvenirs, stage 7a's three trophies, stage 7c1's lantern post)");
+    check(firstLocked > 0 && tiles.slice(firstLocked).every((t) => t.classList.contains("worldEarnedLocked")) && tiles.filter((t) => t.classList.contains("worldEarnedLocked")).length === 19, "the nineteen locked ones last in the tray (the merchant's six, stage 6b1's eight souvenirs, stage 7a's three trophies, stage 7c1's lantern post, 7c2a's lion)");
     // (tapped: your own farm, saying the merchant comes with the paddock; closed: focus back on the tile)
     b.click();
     check(await until(() => farmWin() && farmWin().open && /The travelling merchant comes once you have the paddock \(level 15\)\./.test(said()), 15000), "tapped: your farm's window, the merchant's words before the paddock");

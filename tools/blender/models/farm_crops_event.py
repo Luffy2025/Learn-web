@@ -9,6 +9,13 @@ Each crop's reference first (what makes it read as itself from above at the farm
                      peaches' blush or the mango's umbrella: round, dark glossy, orange balls.)
   crop_plum_blossom  Plum blossom (about 0.5 m): a little tree of dark crooked twigs, no leaves, covered in five-petalled
                      pink and white blossom along the twigs. (Not the peaches or cherries: bare dark twigs, all blossom.)
+  crop_dragon_fruit  Stage 7c2a, the premium side: the dragon fruit tree (about 0.6 m): a wooden post, the cactus's thick
+                     three-sided green stems arching out of its top and drooping, bright magenta fruit with green-tipped
+                     scales at their ends, and a little red-and-gold paper dragon curling up the post. (Not the
+                     mandarins' round crown: arching green stems, pink fruit, the dragon.)
+  crop_moon_cake_blossom  Stage 7c2a: moon cake blossom (about 0.55 m): a little round tree of glossy green leaves with
+                     round golden-brown blooms like moon cakes (flat discs, a pressed pattern of dots) all over it.
+                     (Not the plum blossom's bare twigs: leaves, gold discs.)
 
 Build them:  tools\\blender\\make-model.ps1 farm_crops_event
 """
@@ -214,5 +221,78 @@ def plum_blossom():
     finish("crop_plum_blossom", sh, mat, budget=2000)
 
 
+# ---------------------------------------------------------------------------
+# Stage 7c2a: the premium side's plants
+
+def dragon_fruit():
+    k.empty_scene()
+    rng = random.Random(7301)
+    img = np.zeros((512, 512, 4), np.float32)
+    paint_band(img, 0, 0, 256, 256, rgb("#3E8A3A"), rgb("#7CC25C"), 7302, mottle=0.12, streaks=0.4)
+    paint_band(img, 256, 0, 256, 256, rgb("#7A5636"), rgb("#A47C52"), 7303, mottle=0.1, streaks=0.35)
+    paint_spots(img, 256, 256, 256, 256, rgb("#D81E6E"), rgb("#FF6AA8"), rgb("#8ED04A"), 7304, per=5, rows=6, size=0.09)
+    paint_dots(img, 0, 256, 256, 256, rgb("#C8241C"), rgb("#F2C040"), rgb("#8A1410"), 7305, per=6, rows=6, size=0.3)
+    mat = shaded_material("dragon_fruit_own", make_image("dragon_fruit_pic", img), clip=True)
+    STEM, POST, FRUIT, DRAGON = (0.0, 0.0, 0.5, 0.5), (0.5, 0.0, 1.0, 0.5), (0.5, 0.5, 1.0, 1.0), (0.0, 0.5, 0.5, 1.0)
+    sh = Sheet("crop_dragon_fruit")
+    top = Vector((0, 0, 0.4))
+    stalk(sh, [Vector((0, 0, -0.02)), Vector((0, 0, 0.2)), top], [0.024, 0.022, 0.02], 6, POST, lambda s: 0.65 + 0.35 * s)
+    # (the stems: three-sided, arching out of the post's top and drooping; a fruit at each end)
+    for b in range(6):
+        a = TAU * b / 6 + rng.uniform(-0.25, 0.25)
+        D = Vector((math.cos(a), math.sin(a), 0))
+        p1 = top + D * 0.06 + UP * rng.uniform(0.05, 0.08)
+        p2 = p1 + D * 0.1 + UP * rng.uniform(0.0, 0.03)
+        p3 = p2 + D * 0.07 - UP * rng.uniform(0.08, 0.13)
+        stalk(sh, [top, p1, p2, p3], [0.02, 0.019, 0.016, 0.012], 3, STEM, lambda s: 0.6 + 0.4 * s)
+        if b % 3 != 2:
+            ball(sh, FRUIT, p3 - UP * 0.03, 0.036, sides=7, rows=4, squash=1.2, shade=lambda s: 0.62 + 0.38 * s)
+    # (the paper dragon: one red body with gold scales coiling up the post, thickest at its neck, its head a gold round
+    # with two little horns)
+    pts = [Vector((math.cos(q * TAU * 1.5) * 0.042, math.sin(q * TAU * 1.5) * 0.042, 0.04 + 0.22 * q)) for q in [i / 13 for i in range(14)]]
+    stalk(sh, pts, [0.006 + 0.008 * (i / 13) for i in range(14)], 6, DRAGON, lambda s: 0.7 + 0.3 * s)
+    head = pts[-1] + Vector((pts[-1].x, pts[-1].y, 0)).normalized() * 0.035 + UP * 0.02
+    stalk(sh, [pts[-1], head], [0.014, 0.016], 6, DRAGON, lambda s: 0.7 + 0.3 * s)
+    ball(sh, DRAGON, head, 0.032, sides=8, rows=4, squash=0.9, shade=lambda s: 0.75 + 0.25 * s)
+    for sx in (-1, 1):
+        side = Vector((-pts[-1].y, pts[-1].x, 0)).normalized() * sx
+        stalk(sh, [head + side * 0.012 + UP * 0.012, head + side * 0.02 + UP * 0.035], [0.005, 0.002], 4, POST, lambda s: 0.8)
+    finish("crop_dragon_fruit", sh, mat, budget=2000)
+
+
+def moon_cake_blossom():
+    k.empty_scene()
+    rng = random.Random(7401)
+    img = np.zeros((512, 512, 4), np.float32)
+    paint_leaf(img, 0, 0, 256, 512, rgb("#2A6A2E"), rgb("#5A9E44"), rgb("#A6D480"), rgb("#346E34"), 7402,
+               veins=4, vein_slope=0.8, rib=0.05, rim_w=0.05, vein_w=0.01, mottle=0.05, frill=1)
+    paint_dots(img, 256, 256, 256, 256, rgb("#C8862A"), rgb("#F0C86A"), rgb("#9A5E1C"), 7403, per=6, rows=6, size=0.32)
+    paint_band(img, 256, 0, 256, 256, rgb("#4A3426"), rgb("#6E5240"), 7404, mottle=0.1, streaks=0.3)
+    mat = shaded_material("moon_cake_blossom_own", make_image("moon_cake_blossom_pic", img), clip=True)
+    LEAF, BLOOM, BARK = (0.0, 0.0, 0.5, 1.0), (0.5, 0.5, 1.0, 1.0), (0.5, 0.0, 1.0, 0.5)
+    sh = Sheet("crop_moon_cake_blossom")
+    c = Vector((0, 0, 0.37))
+    tree(sh, rng, BARK, Vector((0, 0, -0.02)), c, [0.017, 0.014, 0.011])
+    R = 0.15
+    for i in range(88):
+        z = 1 - 2 * (i + 0.5) / 88
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        L = rng.uniform(0.07, 0.085)
+        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.04), 2, 2, LEAF,
+             shade_leaf(0.5), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * rng.uniform(0.3, 0.7)))
+    # (the blooms: flat round discs like moon cakes, facing out and up all over the crown)
+    for i in range(11):
+        z = 0.75 - 1.2 * (i + 0.5) / 11
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.39996 + 0.7
+        D = Vector((r * math.cos(a), r * math.sin(a), z))
+        ball(sh, BLOOM, c + D * (R * 1.05), 0.036, sides=8, rows=3, squash=0.45, shade=lambda s: 0.7 + 0.3 * s)
+    finish("crop_moon_cake_blossom", sh, mat, budget=2000)
+
+
 mandarins()
 plum_blossom()
+dragon_fruit()
+moon_cake_blossom()

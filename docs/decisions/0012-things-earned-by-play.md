@@ -23,7 +23,8 @@ coins. The only lock today is a coin price.
   souvenir decoration your pet brings home from a trip, once that place's postcards are all found. Stage 7a, update 73:
   and `farm_achievement`: a trophy for the stars claimed from the farm's achievements (10, 30 and 48). Stage 7c1, update
   76: and `farm_event`: a thing from an event's stall, bought with red lanterns (which come only from harvesting its
-  crops: never from gems), the red lantern post first.)
+  crops: never from gems), the red lantern post first. Amended by decision 0013 (stage 7c2a, update 78): and
+  `farm_event_premium`: an event's premium side, paid with earned gems only (the lion dance lion first).)
 
 ## Consequences
 - Any later reward that's a thing (events, trips, achievements: the Farm's R31, R32) uses the same path: a registry mark,
