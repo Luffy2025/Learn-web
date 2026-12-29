@@ -60,7 +60,8 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 7a Achievements and trophies (update 73) | T7a.1 ☑ · T7a.2 ☑ · T7a.3 ☑ · T7a.4 ☑ · T7a.5 ☑ · T7a.6 ☑ · T7a.7 ☑ | ☑ (28 Dec 2026: update 73) |
 | 7b1 Decorating your field: four spots, their first styles (update 74) | T7b1.1 ☑ · T7b1.2 ☑ · T7b1.3 ☑ · T7b1.4 ☑ · T7b1.5 ☑ · T7b1.6 ☑ · T7b1.7 ☑ · T7b1.8 ☑ | ☑ (29 Dec 2026: update 74) |
 | 7b2 The field's other eight decorations (update 75) | the models, the pieces, the glow, update 75, the tests (as 7b1's tasks, rows added) | ☑ (29 Dec 2026: update 75) |
-| 7c | (written when the one before is done) | ☐ |
+| 7c1 Events: the calendar, Lunar New Year, the free side (update 76) | T7c1.1 ☐ · T7c1.2 ☐ · T7c1.3 ☐ · T7c1.4 ☐ · T7c1.5 ☐ · T7c1.6 ☐ · T7c1.7 ☐ · T7c1.8 ☐ | ☐ (the plan: the product owner's go) |
+| 7c2 | (the premium side: written when the one before is done) | ☐ |
 
 ## Stage 2a: the farm in 2D
 
@@ -4982,6 +4983,71 @@ for the models' looks (checked by me, close up).
   test both ways; PROJECT.md, SETUP-ONLINE.md (74 after 73), TESTING.md, UI.md, BLENDER.md, SIZES.md, R34's row; `?v=`;
   the PRD's Result; the board; a stage review; pushed to main; 74 checked live.
 - **Done when**: all pass; on main; 74 live.
+- **Size**: M
+
+## Stage 7c1: events: the calendar, Lunar New Year, the free side (the PRD's "The contract: stage 7c")
+
+After 7b2. The product owner (29 December 2026): "plan events next"; a fixed calendar; Lunar New Year first; the free
+side first. Update 76. Tests: only the pages each change touches, World pages one at a time, once at the end. No stop for
+the models' looks (checked by me, close up).
+
+### T7c1.1 The numbers model
+- **Change**: `tools/farm-economy.mjs`: `EVENTS` (Lunar New Year: 2027-02-06 to 2027-02-20, its token, crops, steps,
+  wares, the end's rate), the two event crops' rows (`special: 'event'`, priced by your grade), `play` under `opts.event`
+  (each way of playing through the event, on a small farm and a big one: red lanterns earned, steps reached, the stall);
+  checks (level 5's 8 plots, once a day on half the days, reach the last step; every hour at most 2.5 × once a day's red
+  lanterns on the same farm; the crops' sale at least 0.9 × the best same-rhythm crop from 5 to 60; gems and beans in the
+  year's totals; held gold); the weekends-only and trick-playing players printed; `rowsSql76`, `--sql76`; `--json`.
+- **Done when**: `--check` passes; older printers unchanged; the numbers printed.
+- **Size**: M
+
+### T7c1.2 The models and pictures (**risky**: the look)
+- **Change**: mandarins and plum blossom (`tools/blender/models/farm_crops_event.py`, as grade 5's: one material, the
+  shared mound, references first), their pictures on the second sprite sheet; the red lantern border (`farm_field_decos.py`,
+  the Border spot's own style, its pieces); the red lantern post for Build (`farm_things.py`'s way, collision built in);
+  the event's banner (a picture made in Blender); registry, `collide.json`, BLENDER.md, SIZES.md.
+- **Done when**: the Node checks (triangles, materials, vertices where nobody walks, the sheets); looked at close up.
+- **Size**: M (the making not counted)
+
+### T7c1.3 Update 76
+- **Change**: `supabase/updates/update-76-farm-events.sql` (stops without 75; safe twice): the rows; `farm_events`,
+  `farm_event_steps`, `farm_event_wares`; the crops (`special = 'event'`, `event`); `farm_event_on`; the totals', wallet's
+  and ledger's checks; copies of the latest `farm_act` (planting while on, fast fertiliser refused, red lanterns in `done`)
+  and `farm_buy` (seeds while on, by grade); the claim, the buy, the end's change (red lanterns, seeds, late harvests);
+  `farm_event_json` in a copy of 74's `farm_json`; the decorations' fourth style and `event` (never sold); the testers'
+  start, end and reset; `earned`'s `farm_event`; setup.sql; the migration.
+- **Done when**: the SQL test both ways (T7c1.6).
+- **Size**: L
+
+### T7c1.4 The calls and the pretend server
+- **Change**: `server.js`, `context.js`, `fake.js` (`FB.farmEventOff`, implied by `farmFieldDeco2Off`; the event's days
+  by `FB.farmShift`); `tester-window.js` (Start it now, End it now, Reset).
+- **Done when**: `tsc`; `node --check`.
+- **Size**: S
+
+### T7c1.5 The Event place
+- **Change**: `farm.js` (the place while it's on, coming or waiting), `panels.js` (the event's page: dates, crops,
+  lanterns, the ten steps, Claim, the stall), the end's words, `css/farm.css`, UI.md.
+- **Done when**: `tsc`; looked at in the window.
+- **Size**: M
+
+### T7c1.6 The tests
+- **Change**: Node (rows the model's; the models; the sheets); the SQL test (`ran76`: seeds only while it's on; a
+  harvest's lanterns; a step claimed once, after the end too; the stall; the end's change once; the tester's start; 76's
+  guard; safe twice); a new page test (steps114: before 76 nothing; coming; on: crops, lanterns, a step, the stall; ended:
+  the change said, a step still to claim; the phone); the pages the Shop's seeds touch.
+- **Done when**: written; run with the rest in T7c1.8.
+- **Size**: M
+
+### T7c1.7 The look in the game
+- **Change**: the two crops on the field beside the others, the border on the field, the post in Build, close up.
+- **Done when**: looked at.
+- **Size**: S
+
+### T7c1.8 The test run, the docs, the stage review, main
+- **Change**: the pages touched, one at a time; `npm run check`; the SQL test both ways; the docs; `?v=`; the Result;
+  the board; a stage review; main; 76 checked live.
+- **Done when**: all pass; on main; 76 live.
 - **Size**: M
 
 ### Stage 6c's task review (26 December 2026)

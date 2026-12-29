@@ -3518,6 +3518,90 @@ vertex (M4); the buyer after the tiers, the tiers' days and the gold held checke
 task (m2); radio buttons (m3); Try it (m4); "Field", the paddock's in Merchant (m5); nothing Build has (m6); the arch 2.4
 m (m7); `on delete cascade` and its test (m8); jumpable beds, 60's `farm_visit_json`, R5's words, other visitors (nits).
 
+### The contract: stage 7c (events: R31; written 29 December 2026, its review taken in)
+
+**The product owner's answers** (29 December 2026): after decorating, "plan events next"; events on **a fixed calendar**
+(written in advance, the same for everyone, shown ahead; the Admin panel can start one early for testing); the first
+**Lunar New Year**; **the free side first** (the premium side, 300 gems, nothing by chance, in a later part).
+
+**The calendar** (rows, the numbers model's): an event has a name, its farm days (Sydney's), its two crops, its token
+and its stall. The first: **Lunar New Year, 6 to 20 February 2027** (New Year's day to the Lantern Festival: 15 days).
+**It comes back every year** (its dates written for each year), and the screen says so: nothing it gives is gone for good.
+Shown from 14 days before ("Lunar New Year: 6 to 20 February"), never a countdown, never a notice outside the farm (R31,
+section 7's row 5). From level 5 (below it: "Lunar New Year: from level 5"). The name always "Lunar New Year" (it's kept
+by many peoples: never "Chinese New Year"), no imitation lettering; its banner a goat for 2027 with red lanterns and plum
+blossom.
+
+**Its crops**: **mandarins** (a little tree, "once a day") and **plum blossom** ("back in a couple of hours"), each its
+own model and picture (the second sprite sheet), rows of their own: `special = 'event'`, `for_sale = false` and an
+`event` (so no list of crops on sale ever shows them: the day's gift, the plant of the day, rare seeds, the newest day
+crop); **planted only while their event is on** (a copy of the latest `farm_act`), their seeds bought only then (a copy of
+`farm_buy`), **priced by your grade** (as the travel crops: their sale at least 0.9 × your best crop of the same rhythm,
+from level 5 to 60: a check), so taking part never costs a player gold. **Each harvest of an event crop gives red
+lanterns** (the token, always "red lanterns": the farm has a lantern tree and lantern decorations already): the numbers
+model sets how many a crop so that the **every-hour player earns at most 2.5 × once a day's red lanterns on the same
+farm**, and **the smallest farm that can join (level 5: 8 plots), once a day on half the days, reaches the last step**
+(the check, on a small and a big farm; the trick-playing and weekends-only players' steps printed: the weekends-only
+player has 5 of the 15 days). Picks take a plant's share as ever; the red lanterns are fixed for each harvest, never by
+luck. **Nothing bought with gems gives, grows or speeds red lanterns** (fast fertiliser refuses event crops; the premium
+side, when it comes, never gives red lanterns or event seeds), as R5's rule for acorns: they buy acorns, a rare seed and
+an earned thing.
+
+**The pass, free side** (R31): 10 steps by **red lanterns earned in all**, each a fixed reward (nothing by chance): seeds
+of your newest once-a-day crop, bags of fertiliser, farm gold, 10 gems twice, acorns (R7: an event's free side), 30 gems,
+and at the last step **a field decoration from Lunar New Year**: a border of red paper lanterns (the field's Border spot,
+its fourth style: never sold for farm gold, shown in the Field tab once you have it). Claimed one by one or all at once;
+**a step reached stays yours to claim after the event ends**.
+
+**The stall** (while the event's on): red lanterns for fertiliser, mandarin seeds, acorns, a rare seed, and a red lantern
+post for Build (an earned thing: decision 0012's sixth source, `farm_event`; bought once, then "Yours"); the rest as often
+as you like (limits by amount: what you have).
+
+**When it ends**: your red lanterns left turn into farm gold (each a mandarin's sale at your level); its seeds still in
+your bag turn into farm gold at their price (never taken away for nothing); crops still growing stay, their harvests
+paying farm gold for their red lanterns (never counted toward steps); all said once when you next open the farm, each
+its ledger line. The stall and the seeds go till next year.
+
+**The screen**: an **Event** place in the farm window while an event's on or coming (and after, while a step waits): its
+name, dates and "Back every year", its crops, your red lanterns (earned in all, held), the ten steps (reached, claimed,
+the next one's red lanterns), Claim, the stall (Buy, asked first), the end's words.
+
+**The server** (update 76): `farm_events` (id, name, first day, last day, year, token, sort), `farm_event_steps`,
+`farm_event_wares` (the model's rows, read by signed-in players); the two crops' rows (`special = 'event'`, `event`);
+`farm_event_on(me, event)` (the calendar, or a tester's own override: one helper used by every step below);
+`farm_totals`' check widened for `event:<id>` (earned), the wallet's and ledger's money checks for `red_lanterns` (held,
+spent, as acorns are); copies of the latest `farm_act` (planting while it's on; fast fertiliser refused; a harvest's red
+lanterns in its `done`, one ledger line a call) and `farm_buy` (its seeds while it's on, priced by your grade);
+`farm_event_claim(event, step, req)`, `farm_event_buy(event, ware, req)`; the end's change at the first read after it
+(`farm_get`, once); `farm_event_json(me)` in a copy of 74's `farm_json`; `farm_field_deco_kinds` widened (a fourth style,
+an `event` column; `farm_field_deco_buy` refuses event styles); the testers' override ("Start it now", "End it now",
+"Reset": their own farm only, so their early run never spoils the real one); `earned`'s sixth source.
+
+**R5, R6, R7 and R34**: R5's rule written for events (nothing bought with gems gives, grows or speeds red lanterns); no
+golden bean in the pass (R6: fixed beans from level 40 only); R7's acorns from an event's free side and stall; section 7's
+row 5: the free side by half the days on the smallest farm; nothing lost (steps stay to claim, red lanterns and seeds
+become farm gold, the event back every year); no countdown, no notice outside the farm; nothing by chance; nothing
+bought with gems touches red lanterns.
+
+**Tests**: the model's checks (above; gems and beans in the year's totals); Node (rows the model's; the models; the
+sheets: the second's cell count, its size; the banner within its budget); the SQL test both ways (seeds and planting only
+while it's on; never in the gift's, the plant of the day's or rare seeds' lists; fast fertiliser refused; a harvest's red
+lanterns; a step claimed once, after the end too; the stall, the post once; the end's change once; the border never for
+sale; the tester's start, end and reset; 76's guard; safe twice); a new page test (steps114: before 76 nothing; coming;
+on: crops, red lanterns, a step, the stall; ended: the change said, a step still to claim; under level 5; the phone); the
+pages the Shop's seeds and the field's decorations touch.
+
+**Defaults for the product owner** (said with the plan): the dates (6 to 20 February, back every year), the two crops,
+the red lanterns a crop (the model's), the ten steps and their rewards, the stall and its prices, the change at the end,
+the event's own border and post.
+
+**The plan's review** (29 December 2026: one reviewer): 2 Blockers, 5 Major, 6 Minor, 3 Nits, all taken in: nothing
+bought with gems touches red lanterns (B1); event crops their own rows, planted and bought only while it's on, `farm_act`
+and `farm_buy` copied (no trigger) (B2); the numbers on the smallest farm, every hour at most 2.5 × (M1); priced by your
+grade (M2); the border a fourth style, never sold (M3); the testers' start, end and reset (M4); back every year, the
+weekends-only player printed, from level 5 (M5); the checks and sources named, the end's rules, the post once, no bean,
+section 7's row, the tests (minors); "red lanterns", a json helper, "Lunar New Year" and a goat (nits).
+
 ### The design
 
 - **The server decides everything**, by the server's clock, worked out when someone looks or acts (no ticking):
