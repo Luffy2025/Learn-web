@@ -4800,7 +4800,7 @@
    "placeholder": false,
    "w": 0.72,
    "earned": "garden",
-   "from": "Mid-Autumn in a amber year on your farm"
+   "from": "Mid-Autumn in an amber year on your farm"
   },
   {
    "id": "garden.event_rabbit_indigo",
@@ -4815,7 +4815,7 @@
    "placeholder": false,
    "w": 0.72,
    "earned": "garden",
-   "from": "Mid-Autumn in a indigo year on your farm"
+   "from": "Mid-Autumn in an indigo year on your farm"
   },
   {
    "id": "garden.event_rabbit_ruby",

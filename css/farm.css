@@ -2020,7 +2020,8 @@ html.calmMotion #worldFarm * {
 #worldFarm .farmEventCrop button,
 #worldFarm .farmEventStep button,
 #worldFarm .farmEventWare button,
-#worldFarm .farmEventClaimAll {
+#worldFarm .farmEventClaimAll,
+#worldFarm .farmEventOtherClaim {
   min-height: 44px;
 }
 #worldFarm .farmEventStep.farmEventStepReady {

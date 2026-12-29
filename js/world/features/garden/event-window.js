@@ -57,14 +57,14 @@ export function eventPanel(box, ctx, kit) {
   box.append(el("h4", "farmEventName", ev.name + ": " + G.eventDates(ev.first_day, ev.last_day)));
   const when = ev.state === "on" ? "On now, till " + MONTH(ev.last_day) + "." : ev.state === "coming" ? "Coming soon." : "Over for this year: the steps you reached are still yours to claim.";
   box.append(el("p", "farmEventWhen", when + " Back every year."));
-  const yl = G.yearLine(ev);
+  const yl = G.yearLine(ev, rows);
   if (yl) box.append(el("p", "farmEventYear", yl)); // (stage 7f: "2028 is the year of the monkey.")
   // (stage 7g1: another kind's event with a step still to claim: its line, claimed from here)
   if (ev.waiting_other) {
     const o = ev.waiting_other;
     const other = el("p", "farmAbout farmEventOther");
     other.dataset.item = "other:" + o.id;
-    other.append(document.createTextNode(o.name + " " + o.year + ": a step still to claim. "));
+    other.append(document.createTextNode(o.name + " " + o.year + ": " + (Number(o.waiting) > 1 ? o.waiting + " steps" : "a step") + " still to claim. "));
     const ob = button("Claim", () => run(() => ctx.eventClaim(o.id, null), (a) => claimWords(a, G, lv, rows)), "primary farmEventOtherClaim");
     ob.setAttribute("aria-label", "Claim " + o.name + " " + o.year + "'s steps");
     other.append(ob);

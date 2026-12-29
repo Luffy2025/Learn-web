@@ -4,7 +4,7 @@ This file records the plan for the app. The product owner makes the design
 decisions. Anything marked **TO DECIDE** is waiting for the product owner's
 answer..
 
-_Last updated: 22 December 2026_
+_Last updated: 29 December 2026_
 
 ## Where we are now
 
@@ -12,7 +12,8 @@ _Last updated: 22 December 2026_
   59 on, `supabase/migrations/`) when `main` gets it: nobody copies SQL into the dashboard any more. Older lines below
   that say "then run update NN" were written before it ([SETUP-ONLINE.md](SETUP-ONLINE.md), "Updates by themselves").
 
-- **Newest (29 December 2026): Mid-Autumn's premium side (stage 7g3, update 87).** For 300 earned gems once an event, as Lunar New Year's: the Moonlit pomelo tree (glowing pale-blue pomelos like little moons, a jade rabbit at its foot) and the Moon palace osmanthus (gold on a silver tree under a floating moon palace), jade rabbit caps for the field's posts, a jade rabbit with its mortar for Build, a moonlight coat for an alpaca and paper moons for the paddock.
+- **Newest (29 December 2026): the full review of stages 7f and 7g (update 88).** Five fresh reviewers, no blocker; fixed: seeds bought at an event's stall come back at their tokens' worth (they gave more gold than the tokens kept), an earlier year's lantern still yours free never sold, the other event's Claim 44 px, a real Mid-Autumn harvest tested on the server, "an amber year", a tester's festival day, fuller pomelo crowns and a clearer moon palace. Left for the product owner: timing the Build tray on a phone (ready-made tray pictures for the event things would fix it). See GARDEN_FARM_PRD.md, "Final review: stages 7f and 7g".
+- **Before that (29 December 2026): Mid-Autumn's premium side (stage 7g3, update 87).** For 300 earned gems once an event, as Lunar New Year's: the Moonlit pomelo tree (glowing pale-blue pomelos like little moons, a jade rabbit at its foot) and the Moon palace osmanthus (gold on a silver tree under a floating moon palace), jade rabbit caps for the field's posts, a jade rabbit with its mortar for Build, a moonlight coat for an alpaca and paper moons for the paddock.
 - **Before that (29 December 2026): Mid-Autumn, the second event (stage 7g2, update 86).** Each September or October, 15 days round the festival's full moon, from level 5: pomelos and osmanthus give moon lanterns; ten steps (step 10 an osmanthus border for the field and the year's rabbit lantern for Build, a new colour each year: 2027 jade); a stall with a moon lantern post and earlier years' rabbit lanterns; a dusk banner with a big full moon. Its premium side comes next (7g3).
 - **Before that (29 December 2026): the year's animal (stage 7f, update 83).** Each Lunar New Year has its own animal (2027 the goat, 2028 the monkey: the twelve come round every 12 years): its own banner with that animal's festival lantern, a line saying the year, and the lantern for Build on step 10. A missed year's lantern is sold at the stall in later years (150 red lanterns, once each). Testers can try any year from the Admin panel.
 - **Before that (29 December 2026): Start over in the Admin panel (update 82).** The farm's testers can start their own farm over: asked first, then a new farm at level 1 with only a new farm's gold and seeds (everything else on it goes, and the things it earned for Build). Another player's farm is never touched. With it, from stage 7's full review: Lunar New Year is on the calendar every year to 2036; the uncapped money is the admin's only (other testers 1,000,000 a gift); a locked Lunar New Year thing in Build opens the Event place, not the merchant; a model that fails to load is tried again; the farm's muted words read better in the dark theme.

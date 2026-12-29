@@ -1182,9 +1182,14 @@ const FAST_WHY = {
   "one at a time": "one of each special plant at a time: this one's growing already", // (stage S2)
   grass: "fast fertiliser isn't for grass (the ranch's grass grows at its own pace)", // (stage 5b1)
   guard: "fast fertiliser isn't for guard berries: they grow at their own pace", // (stage P: gems never buy protection)
-  event: "fast fertiliser isn't for an event's crops: their tokens come at their own pace", // (stage 7c1: nothing bought with gems speeds them; 7g1: any kind's)
   "the event is over": "its event is over: its seeds come back with it next year", // (stage 7c1)
 };
+// (stage 7c1: nothing bought with gems speeds an event's crops; its token in words by the plot's crop's kind ("their
+// moon lanterns come at their own pace"))
+function eventFastWhy(n) {
+  const row = ((seeing ? seeing.data : ctx.state().data).plots || []).find((p) => p.plot === n);
+  return "fast fertiliser isn't for an event's crops: their " + ctx.G.kindTokens(ctx.state().rows, row ? cropOf(row.crop).event : null).token_many + " come at their own pace";
+}
 // (what happened, in words: said in the live region)
 function report(p, a) {
   const G = ctx.G;
@@ -1252,8 +1257,14 @@ function report(p, a) {
     // (stage 7g1: each crop's kind's token: "+4 red lanterns", "+4 moon lanterns")
     const tok = (x) => G.kindTokens(ctx.state().rows, cropOf(x.crop).event);
     if (lanterns) {
-      const first = done.find((y) => Number(y.lanterns) > 0);
-      said.push("+" + G.tokenWord(lanterns, tok(first)) + ".");
+      // (each kind's tokens their own sum: a tester's two events at once)
+      const sums = new Map();
+      for (const x of done.filter((y) => Number(y.lanterns) > 0)) {
+        const t = tok(x);
+        const was = sums.get(t.token_many) || { t, n: 0 };
+        sums.set(t.token_many, { t, n: was.n + Number(x.lanterns) });
+      }
+      said.push([...sums.values()].map((v) => "+" + G.tokenWord(v.n, v.t)).join(", ") + ".");
       for (const x of done.filter((y) => Number(y.lanterns) > 0)) rise(x.plot, null, "sparkles", "+" + G.tokenWord(x.lanterns, tok(x)), 1);
     } else if (done.some((x) => cropOf(x.crop).special === "event")) said.push("Its event is over: its " + tok(done.find((x) => cropOf(x.crop).special === "event")).token_many + " came as farm gold.");
     // (stage 5a1: grass cut, with a paddock: Put it in the trough, in a small card)
@@ -1298,7 +1309,7 @@ function report(p, a) {
   if (pulled && (pulled.xp || pulled.gold)) said.push("Pulling a friend's weed or bug: " + ctx.G.trickPulledWords(pulled.xp, pulled.gold) + ".");
   if (p.what === "dig" && done.length) said.push(done.every((x) => x.seed) ? "Dug up: the seed's back in your bag." : "Dug up.");
   if (p.what === "feed" && done.length) said.push("Fertilised: " + done.map((x) => G.readyIn(x.skip * 1000).replace("in ", "")).join(", ") + " sooner.");
-  for (const x of (a && a.skipped) || []) said.push(G.plotName(x.plot, true) + ": " + (FAST_WHY[x.why] || x.why) + ".");
+  for (const x of (a && a.skipped) || []) said.push(G.plotName(x.plot, true) + ": " + (x.why === "event" ? eventFastWhy(x.plot) : FAST_WHY[x.why] || x.why) + ".");
   for (const l of (a && a.levels) || []) said.push("Level " + l.level + "! +" + G.full(l.gold) + " farm gold, +" + l.gems + " gems.");
   if (said.length) sayInFarm(said.join(" "));
   if (a && a.levels && a.levels.length) levelUp(a.levels);

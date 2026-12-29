@@ -485,6 +485,14 @@ const FAKE_FARM = {
   eventKindOf: (kind) => (FAKE_FARM.rows.eventKinds || []).find((k) => k.kind === kind) || { kind: "lunar", money: "red_lanterns", token_one: "red lantern", token_many: "red lanterns", gold_crop: "fruit.mandarin", premium_rows: 6, premium_gems: 300 },
   moneyOf: (kind) => FAKE_FARM.eventKindOf(kind).money,
   tokenTitle: (kind) => { const t = FAKE_FARM.eventKindOf(kind).token_many; return t.charAt(0).toUpperCase() + t.slice(1); },
+  // (update 88: a year's thing still yours free: its last step reached, not claimed (never sold at the stall))
+  thingWaiting(f, y) {
+    if (FAKE_FARM.stall88Off() || !y.thing) return false;
+    const ks = (FAKE_FARM.rows.eventSteps || []).filter((s) => s.kind === y.kind);
+    const last = ks.find((s) => s.step === Math.max(...ks.map((x) => x.step)));
+    return Boolean(last) && last.lanterns <= (f.totals["event:" + y.id] || 0) && !f.claims.has("event:" + y.id + ":" + last.step);
+  },
+  stall88Off: () => Boolean(FB.farmStall88Off), // (a server before update 88)
   eventSeeds: (f, kind) => Object.keys(f.items).filter((k) => f.items[k] > 0 && k.startsWith("seed.") && (FAKE_FARM.crop(k.slice(5)) || {}).event === kind).sort(),
   // (farm_event_json: the event on, else coming (14 days ahead), else the newest with a step reached and unclaimed)
   eventJson(f) {
@@ -494,7 +502,8 @@ const FAKE_FARM = {
     const steps = (k) => (FAKE_FARM.rows.eventSteps || []).filter((s) => s.kind === k);
     let state = "on";
     let e = FAKE_FARM.eventNow(f, null);
-    const waiting = (x) => steps(x.kind).some((s) => s.lanterns <= (f.totals["event:" + x.id] || 0) && (!f.claims.has("event:" + x.id + ":" + s.step) || (f.claims.has("event_premium:" + x.id) && FAKE_FARM.premiumRows(x.kind).some((p) => p.step === s.step) && !f.claims.has("event:" + x.id + ":" + s.step + ":p") && !FAKE_FARM.premiumBlocked(f, x.kind, s.step))));
+    const waitingStep = (x) => (s) => s.lanterns <= (f.totals["event:" + x.id] || 0) && (!f.claims.has("event:" + x.id + ":" + s.step) || (f.claims.has("event_premium:" + x.id) && FAKE_FARM.premiumRows(x.kind).some((p) => p.step === s.step) && !f.claims.has("event:" + x.id + ":" + s.step + ":p") && !FAKE_FARM.premiumBlocked(f, x.kind, s.step)));
+    const waiting = (x) => steps(x.kind).some(waitingStep(x));
     // (update 85: another kind coming comes first; one of the same kind waits behind the step still to claim, as before)
     const comeOne = all.filter((x) => x.first_day > d && x.first_day <= FAKE_FARM.G.addDays(d, 14) && !(f.eventDays && f.eventDays.event === x.id)).sort((a, b) => (a.first_day < b.first_day ? -1 : 1))[0] || null;
     const waits = all.filter((x) => FAKE_FARM.eventLast(f, x) < d && waiting(x)).sort((a, b) => (a.first_day < b.first_day ? 1 : -1));
@@ -508,11 +517,11 @@ const FAKE_FARM = {
       // (update 85: its kind's token words and premium price; another kind's ended one with a step to claim)
       const k = FAKE_FARM.eventKindOf(e.kind);
       const other = all.filter((x) => x.kind !== e.kind && FAKE_FARM.eventLast(f, x) < d && waiting(x)).sort((a, b) => (a.first_day < b.first_day ? 1 : -1))[0] || null;
-      Object.assign(out, { token_one: k.token_one, token_many: k.token_many, premium_gems: k.premium_gems, waiting_other: other ? { id: other.id, name: other.name, year: other.year } : null });
+      Object.assign(out, { token_one: k.token_one, token_many: k.token_many, premium_gems: k.premium_gems, waiting_other: other ? Object.assign({ id: other.id, name: other.name, year: other.year }, FAKE_FARM.stall88Off() ? {} : { waiting: steps(other.kind).filter(waitingStep(other)).length }) : null }); // (update 88: its steps waiting, counted)
     }
     if (FAKE_FARM.yearOff()) return out;
     // (update 83: the year's animal and lantern (had or not); the earlier years' lanterns you haven't, the newest first)
-    return Object.assign(out, { animal: e.animal, colour: e.colour || null, thing: e.thing, thing_had: Boolean(e.thing && FAKE_FARM.hasThing(e.thing)), lanterns_left: all.filter((y) => y.kind === e.kind && y.year < e.year && y.thing && y.thing !== e.thing && !FAKE_FARM.hasThing(y.thing)).sort((a, b) => b.year - a.year).map((y) => ({ id: y.id, year: y.year, animal: y.animal, colour: y.colour || null, thing: y.thing })) });
+    return Object.assign(out, { animal: e.animal, colour: e.colour || null, thing: e.thing, thing_had: Boolean(e.thing && FAKE_FARM.hasThing(e.thing)), lanterns_left: all.filter((y) => y.kind === e.kind && y.year < e.year && y.thing && y.thing !== e.thing && !FAKE_FARM.hasThing(y.thing) && !FAKE_FARM.thingWaiting(f, y)).sort((a, b) => b.year - a.year).map((y) => ({ id: y.id, year: y.year, animal: y.animal, colour: y.colour || null, thing: y.thing })) });
   },
   premiumJson(f, e) {
     const rows = FAKE_FARM.premiumRows(e.kind);
@@ -2682,6 +2691,7 @@ Object.assign(Server, {
       const y = FAKE_FARM.eventRows().find((x) => x.id === ware.slice(7) && x.kind === e.kind && x.year < e.year && x.thing && x.thing !== e.thing);
       if (!zw || !y) throw new Error("The stall hasn't got that.");
       if (FAKE_FARM.hasThing(y.thing)) throw new Error("You have it already.");
+      if (FAKE_FARM.thingWaiting(f, y)) throw new Error("It's yours free: claim the last step of " + y.name + " " + y.year + ", after this event.");
       const lname = (y.animal || y.colour + " rabbit") + " lantern"; // (update 86: Mid-Autumn's rabbit lanterns)
       FAKE_FARM.pay(f, FAKE_FARM.moneyOf(e.kind), -zw.lanterns, e.name + ": the " + lname);
       (FB.earned = FB.earned || []).push({ user: FB.me.id, item: y.thing, source: "farm_event" });
@@ -2697,7 +2707,16 @@ Object.assign(Server, {
     else if (w.what === "acorns") FAKE_FARM.pay(f, "acorns", w.n, e.name + ": " + w.name);
     else if (w.what === "rare") (crop = (FAKE_FARM.G.rareCropOf(FAKE_FARM.G.dayNumber(FAKE_FARM.day()), f.level, FAKE_FARM.liveCrops()) || {}).id), FAKE_FARM.give(f, "seed." + crop + "~rare", 1);
     else if (w.what === "thing") FB.earned.push({ user: FB.me.id, item: w.item, source: "farm_event" });
-    else if (w.what === "seeds") FAKE_FARM.give(f, "seed." + w.item, w.n);
+    else if (w.what === "seeds") {
+      const had = f.items["seed." + w.item] > 0;
+      FAKE_FARM.give(f, "seed." + w.item, w.n);
+      if (!FAKE_FARM.stall88Off()) {
+        // (update 88: their tokens' worth in gold: the end gives back no more)
+        const sw = Math.floor((w.lanterns * FAKE_FARM.lanternGold(f.level, e.kind)) / Math.max(w.n, 1));
+        f.paid = f.paid || {};
+        f.paid["seed." + w.item] = !had || f.paid["seed." + w.item] === undefined ? sw : Math.min(f.paid["seed." + w.item], sw);
+      }
+    }
     return FAKE_FARM.answer(f, req, Object.assign(FAKE_FARM.json(f), { bought: { ware: w.ware, name: w.name, crop } }));
   },
   // (update 78: the premium side: 300 gems, once an event, while it's on, from its level, not with all its things; for

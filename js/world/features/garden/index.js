@@ -311,7 +311,8 @@ async function eventWhere(id) {
   // (stage 7f: a year's lantern: its step 10, or the stall for a year gone by; the next year it comes round)
   const now = new Date();
   const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-  if (G.lanternOf(id)) return sayInFarm(on ? G.lanternWhere(id, rows, d.event.year) : G.lanternWhere(id, rows, now.getFullYear(), today));
+  // (an ended event of its kind shown: its year's over by today too, so the stall or the next year (the full review))
+  if (G.lanternOf(id)) return sayInFarm(G.lanternWhere(id, rows, on ? d.event.year : now.getFullYear(), today));
   const where = ware ? ware.name + ": at the event's stall for " + G.tokenWord(ware.lanterns, G.kindTokens(rows, kind)) + "." : prem ? "From step " + prem.step + " of the event's premium side." : "From a farm event.";
   const ev = (rows.events || []).find((e) => e.kind === (ware || prem || {}).kind);
   sayInFarm(where + (on || !ev ? "" : " " + ev.name + " comes back every year."));

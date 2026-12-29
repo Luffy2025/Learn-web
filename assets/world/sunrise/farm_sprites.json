@@ -1292,10 +1292,10 @@
    "flower.plum_blossom": 0.795,
    "fruit.dragon_fruit": 0.9058,
    "flower.moon_cake_blossom": 0.7912,
-   "fruit.pomelo": 0.797,
+   "fruit.pomelo": 0.7834,
    "flower.osmanthus": 0.6596,
-   "fruit.moonlit_pomelo": 0.8017,
-   "flower.moon_palace_osmanthus": 0.8465,
+   "fruit.moonlit_pomelo": 0.8097,
+   "flower.moon_palace_osmanthus": 0.8682,
    "fruit.coconut": 1.026,
    "flower.peony": 0.6122,
    "fruit.papaya": 0.9771,
@@ -1419,20 +1419,20 @@
     0.7945
    ],
    "fruit.pomelo": [
-    0.4998,
-    0.7745
+    0.5082,
+    0.7753
    ],
    "flower.osmanthus": [
     0.4936,
     0.7635
    ],
    "fruit.moonlit_pomelo": [
-    0.5014,
-    0.7673
+    0.5017,
+    0.7729
    ],
    "flower.moon_palace_osmanthus": [
-    0.4917,
-    0.8226
+    0.4919,
+    0.8265
    ],
    "fruit.coconut": [
     0.4529,
@@ -1667,10 +1667,10 @@
     0.9427
    ],
    "fruit.pomelo": [
-    0.2396,
-    0.0938,
-    0.7552,
-    0.9219
+    0.2552,
+    0.1042,
+    0.75,
+    0.9271
    ],
    "flower.osmanthus": [
     0.2344,
@@ -1679,14 +1679,14 @@
     0.9427
    ],
    "fruit.moonlit_pomelo": [
-    0.1719,
-    0.0885,
-    0.7448,
-    0.9115
+    0.1771,
+    0.1146,
+    0.7552,
+    0.9167
    ],
    "flower.moon_palace_osmanthus": [
-    0.3021,
-    0.1146,
+    0.3073,
+    0.1354,
     0.6667,
     0.9635
    ],

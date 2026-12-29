@@ -348,14 +348,15 @@ def pomelos():
     c = Vector((0, 0, 0.45))
     tree(sh, rng, BARK, Vector((0, 0, -0.02)), c, [0.02, 0.017, 0.014])
     R = 0.17
-    for i in range(60):
-        z = 1 - 2 * (i + 0.5) / 60
+    # (a full crown: leaves from its middle to its edge, so it never reads as a see-through ring (the full review))
+    for i in range(100):
+        z = 1 - 2 * (i + 0.5) / 100
         r = math.sqrt(max(0.0, 1 - z * z))
         a = i * 2.39996
         D = Vector((r * math.cos(a), r * math.sin(a), z))
         L = rng.uniform(0.085, 0.1)
-        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.045), 2, 2, LEAF,
-             shade_leaf(0.5), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * 0.7))
+        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.05), 2, 2, LEAF,
+             shade_leaf(0.5), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * rng.uniform(0.35, 0.75)))
     # (the pomelos: few and big, hanging round the crown's lower front and sides, pear-round)
     for i in range(6):
         a = -math.pi / 2 + (i - 2.5) * 0.75 + rng.uniform(-0.1, 0.1)
@@ -416,7 +417,7 @@ def moonlit_pomelo():
     paint_leaf(img, 0, 0, 256, 512, rgb("#6A7EB8"), rgb("#A8C0F0"), rgb("#E8F0FF"), rgb("#7C90C8"), 7703,
                veins=5, vein_slope=0.8, rib=0.05, rim_w=0.05, vein_w=0.01, mottle=0.05, frill=1)
     stars(img, 0, 0, 256, 512, 40, 7706, colour="#FFFFFF")
-    paint_spots(img, 256, 256, 256, 256, rgb("#BFE0FF"), rgb("#F4FAFF"), rgb("#9CC4EE"), 7704, per=5, rows=5, size=0.12)
+    paint_spots(img, 256, 256, 256, 256, rgb("#6FB0F0"), rgb("#BFE4FF"), rgb("#4E8ED8"), 7704, per=5, rows=5, size=0.12)  # (a clear moon-blue, never white)
     paint_band(img, 256, 0, 256, 128, rgb("#A8AEC4"), rgb("#E8EAF4"), 7705, mottle=0.08, streaks=0.35)
     paint_shine(img, 256, 128, 256, 128, rgb("#2E9A6A"), rgb("#7AE0B0"), rgb("#E0FFF0"), 7707, at=(0.4, 0.5), size=0.3)
     mat = shaded_material("moonlit_pomelo_own", make_image("moonlit_pomelo_pic", img), clip=True)
@@ -425,21 +426,22 @@ def moonlit_pomelo():
     c = Vector((0, 0, 0.45))
     stalk(sh, [Vector((0, 0, -0.02)), Vector((0.025, 0.0, 0.15)), Vector((-0.02, 0.01, 0.3)), c], [0.022, 0.019, 0.016, 0.013], 6, BARK, lambda s: 0.75 + 0.25 * s)
     R = 0.17
-    for i in range(60):
-        z = 1 - 2 * (i + 0.5) / 60
+    # (a full crown: leaves from its middle to its edge, so it never reads as a see-through ring (the full review))
+    for i in range(100):
+        z = 1 - 2 * (i + 0.5) / 100
         r = math.sqrt(max(0.0, 1 - z * z))
         a = i * 2.39996
         D = Vector((r * math.cos(a), r * math.sin(a), z))
         L = rng.uniform(0.085, 0.1)
-        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.045), 2, 2, LEAF,
-             shade_leaf(0.7), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * 0.7))
+        leaf(sh, math.atan2(D.y, D.x), [(0.0, 0.0), (L * 0.5, L * (0.1 + 0.35 * z)), (L, L * (0.05 + 0.45 * z))], oval(0.05), 2, 2, LEAF,
+             shade_leaf(0.7), cup=0.25, flare=0.1, round_tip=0.6, twist=rng.uniform(-0.4, 0.4), phase=i, base=tuple(c + D * R * rng.uniform(0.35, 0.75)))
     # (the moons: glowing pale-blue pomelos hanging round its lower front)
     for i in range(6):
         a = -math.pi / 2 + (i - 2.5) * 0.75 + rng.uniform(-0.1, 0.1)
         D = Vector((math.cos(a), math.sin(a), 0))
         at = c + D * (R * 0.95) - UP * rng.uniform(0.05, 0.12)
         stalk(sh, [at + UP * 0.07, at + UP * 0.045], [0.004, 0.004], 4, BARK, lambda s: 0.85)
-        ball(sh, MOON, at, 0.05, sides=10, rows=6, shade=lambda s: 0.9 + 0.1 * s)
+        ball(sh, MOON, at, 0.054, sides=10, rows=6, shade=lambda s: 0.8 + 0.2 * s)
     # (a small jade rabbit sitting at its foot, facing you)
     fx, fy = -0.14, -0.16
     ball(sh, JADE, Vector((fx, fy, 0.05)), 0.052, sides=8, rows=5, squash=1.05, shade=lambda s: 0.75 + 0.25 * s)
@@ -489,9 +491,14 @@ def moon_palace_osmanthus():
     stalk(sh, [c + UP * 0.12, p0 - UP * 0.03], [0.004, 0.003], 4, BARK, lambda s: 0.9)
     ball(sh, BARK, p0, 0.05, sides=8, rows=4, squash=0.35, shade=lambda s: 0.85 + 0.15 * s)
     ball(sh, MOON, p0 + Vector((0, 0.06, 0.09)), 0.07, sides=12, rows=6, shade=lambda s: 0.92 + 0.08 * s)
-    ball(sh, BARK, p0 + Vector((0, -0.03, 0.04)), 0.04, sides=4, rows=2, squash=0.8, shade=lambda s: 0.95)  # (the hall, in front of the moon)
-    ball(sh, RED, p0 + Vector((0, -0.03, 0.08)), 0.058, sides=4, rows=2, squash=0.42, shade=lambda s: 0.9)  # (its red roof, wide)
-    ball(sh, GOLD, p0 + Vector((0, -0.03, 0.105)), 0.014, sides=4, rows=2, shade=lambda s: 0.95)  # (a gold top)
+    # (the hall, bigger to read at plot size (the full review): white walls, two tiers of wide red roof, gold ridges, a gold top)
+    hall = p0 + Vector((0, -0.04, 0.0))
+    ball(sh, BARK, hall + UP * 0.045, 0.05, sides=4, rows=2, squash=0.8, shade=lambda s: 0.95)
+    ball(sh, RED, hall + UP * 0.088, 0.078, sides=4, rows=2, squash=0.32, shade=lambda s: 0.9)
+    ball(sh, GOLD, hall + UP * 0.1, 0.06, sides=4, rows=2, squash=0.12, shade=lambda s: 0.95)
+    ball(sh, BARK, hall + UP * 0.118, 0.03, sides=4, rows=2, squash=0.8, shade=lambda s: 0.95)
+    ball(sh, RED, hall + UP * 0.142, 0.052, sides=4, rows=2, squash=0.34, shade=lambda s: 0.9)
+    ball(sh, GOLD, hall + UP * 0.172, 0.016, sides=4, rows=2, shade=lambda s: 0.95)
     finish("crop_moon_palace_osmanthus", sh, mat, budget=2000)
 
 

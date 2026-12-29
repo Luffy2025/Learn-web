@@ -1317,10 +1317,12 @@ export function keepsakeOf(item) {
 export const lanternOf = (item) => (keepsakeOf(item) || {}).word || null;
 // (the line under the event's name: "2028 is the year of the monkey."; coming: "The year of the monkey starts on 26
 // January."; none before update 83)
-export function yearLine(ev) {
+// (`rows`: the calendar's own row gives the festival's day, as a tester's own dates start on the day they pick)
+export function yearLine(ev, rows) {
   // (stage 7g2: Mid-Autumn's: its day (the middle of its 15) and the year's rabbit lantern)
   if (ev && ev.colour) {
-    const mid = new Date(Date.parse(ev.first_day + "T00:00:00Z") + 7 * 86400000);
+    const cal = ((rows && rows.events) || []).find((e) => e.id === ev.id);
+    const mid = new Date(Date.parse(((cal && cal.first_day) || ev.first_day) + "T00:00:00Z") + 7 * 86400000);
     return "Mid-Autumn " + (ev.state === "ended" ? "was" : "is") + " on " + mid.getUTCDate() + " " + MONTHS[mid.getUTCMonth()] + ". This year's rabbit lantern is " + ev.colour + ".";
   }
   if (!ev || !ev.animal) return "";
@@ -1346,7 +1348,7 @@ export function lanternWhere(item, rows, year, today) {
   const ware = ((rows && rows.eventWares) || []).find((w) => w.what === "zodiac" && (w.kind || "lunar") === k.kind);
   const past = events.some((e) => e.thing === item && (Number(e.year) < Number(year) || (Number(e.year) === Number(year) && over(Number(year)))));
   const tokens = kindTokens(rows, k.kind).token_many;
-  const when = k.kind === "midautumn" ? "in a " + k.key + " year" : "in the year of the " + k.key;
+  const when = k.kind === "midautumn" ? "in " + anAnimal(k.key) + " year" : "in the year of the " + k.key; // ("in an amber year")
   if (past && ware) return "The " + name + ": at " + k.event + "'s stall for " + full(Number(ware.lanterns)) + " " + tokens + ", or from step 10 " + when + " (next in " + next + ").";
   return "The " + name + ": from step 10 of " + k.event + " " + when + " (next in " + next + ").";
 }

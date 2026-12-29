@@ -130,7 +130,9 @@ const at = (iso) => Date.parse(iso) - Date.now(); // (the pretend clock at a mom
     const lg = rows.eventPrices.find((r) => r.crop === "fruit.mandarin" && r.level === 30);
     const endWords = farmWin().querySelector(".farmEventEnd").textContent;
     const lan = Math.round(lg.sell / 4); // (a red lantern: a quarter of a mandarin's sale)
-    check(endWords.includes("Lunar New Year is over for this year: 10 red lanterns turned into " + (10 * lan).toLocaleString("en-AU") + " farm gold; 3 mandarin seeds into " + (3 * lg.seed).toLocaleString("en-AU") + " farm gold. It's back next year.") && me.wallet.gold === goldBefore + 10 * lan + 3 * lg.seed && !me.wallet.red_lanterns && !me.items["seed.fruit.mandarin"], "its words: red lanterns and seeds into farm gold at your level's prices (" + endWords + ")");
+    // (update 88: the stall's seeds bought earlier paid at their tokens' gold: the end gives back no more than that)
+    const sp = Math.min(me.paid && me.paid["seed.fruit.mandarin"] !== undefined ? me.paid["seed.fruit.mandarin"] : lg.seed, lg.seed);
+    check(endWords.includes("Lunar New Year is over for this year: 10 red lanterns turned into " + (10 * lan).toLocaleString("en-AU") + " farm gold; 3 mandarin seeds into " + (3 * sp).toLocaleString("en-AU") + " farm gold. It's back next year.") && sp < lg.seed && me.wallet.gold === goldBefore + 10 * lan + 3 * sp && !me.wallet.red_lanterns && !me.items["seed.fruit.mandarin"], "its words: red lanterns into farm gold at your level's price, the stall's seeds back at what their red lanterns were worth (" + endWords + ")");
     farmWin().querySelector(".farmEventEnd .farmGiftClose").click();
     check(await open() && !(await until(() => farmWin().querySelector(".farmEventEnd"), 1500)), "said once: not again when opened again");
     check(await eventPlace() && /^Over for this year: the steps you reached are still yours to claim\. Back every year\.$/.test(panel().querySelector(".farmEventWhen").textContent) && !panel().querySelector(".farmEventCrop") && !panel().querySelector(".farmEventStall"), "ended, steps waiting: the place stays, its crops and stall gone");

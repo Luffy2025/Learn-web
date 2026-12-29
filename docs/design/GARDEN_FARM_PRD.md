@@ -3859,7 +3859,7 @@ source: "a thing from an event's stall or its steps". A page before 83: the old 
 Testers who claimed 2027's step 10 before 83 get the goat after a Reset.
 
 **Tests:** the model (12 animals, every row's animal by its year, the things); Node (the words both ways, the registry's
-12 things and their "from" words, collision entries, 12 model files at most 50 KB, 12 WebP banners at most 40 KB); SQL
+12 things and their "from" words, collision entries, 12 model files at most 50 KB (100 KB as built: the 7f Result), 12 WebP banners at most 40 KB); SQL
 (83 runs twice; the columns, the check refusing a wrong animal; step 10 gives the lantern once, the border the first
 time only, then the lantern alone in a later year, "had" listed; 2027's step 10 claimed in 2028 gives the goat; a
 tester's chosen year; Reset keeps the lantern; Start over takes it; achievements and the merchant's count unchanged;
@@ -3901,12 +3901,12 @@ three-years-ahead check covers both kinds). Mid-Autumn's full moon days: 2027-09
   - the model (each kind's steps, stall, premium side, token gold; its checks per kind; two premium sides a year, 600
     gems, in the gem check; no two events' windows, with their notice, ever overlap) and the pretend server;
   - the `lanterns` columns keep their name, meaning "the event's token"; decisions 0012 and 0013 say "the event's
-    token"; the stall's earlier-keepsake row becomes `what = 'yearly'` (any kind's).
+    token"; the stall's earlier-keepsake row becomes `what = 'yearly'` (any kind's) (as built: `zodiac` kept, for any kind; the 7g1 Result).
   - **Two kinds in one Event place** (the review): an event of another kind that's on or coming comes first; an ended
-    one with a step to claim shows as a line under it ("Lunar New Year: a step still to claim", Open); its dot too.
+    one with a step to claim shows as a line under it ("Lunar New Year: a step still to claim", Open); its dot too (as built: Claim, not Open; the 7g1 Result).
   - **Two endings at once** (a player away from February to October): each kind's change said on its own.
   - **Build's locked things** say their own kind's stall and token, never the event that's on.
-  - **A tester starting another kind** ends and settles the one on first, so nothing leaks into the real dates; Reset
+  - **A tester starting another kind** ends and settles the one on first (as built: resets it; the 7g1 Result), so nothing leaks into the real dates; Reset
     picks the kind on.
   - Tests: every existing test unchanged, and a pretend second kind (its money, settle, words, priority).
 - **7g2: Mid-Autumn's free side** (update after 7g1's): the calendar's ten rows; the two crops (**pomelos**, once a
@@ -6282,6 +6282,82 @@ performance and UI (6, 7), readiness (8). No Blocker. What they found and what w
   functions answered); 82 is checked the same way after its push.
 
 **Signed off by the product owner, 29 December 2026** (stage 7 finished; next: a second farm event).
+
+## Final review: stages 7f and 7g (updates 83 to 88)
+
+Five fresh reviewers, 29 December 2026 (docs/REVIEWS.md, every lens): code and architecture (1, 2), tests (3), data and
+security (4, 5), performance and UI (6, 7), readiness (8). No Blocker; three Majors (one left for the product owner).
+
+**Fixed (update 88, `update-88-event-stall-fixes.sql`, and the page):**
+- **Stall seeds paid back at the Shop's price** (since update 76, copied to Mid-Autumn): 25 tokens kept were worth 5,000
+  farm gold at the end, spent on 5 stall seeds and kept, 8,000. The stall's seeds now cost their tokens' worth in farm
+  gold (`farm_items.paid`), so the end gives back no more. A SQL check works the price out itself (a quarter of a
+  pomelo's sale), not with the server's own function.
+- **An earlier year's lantern sold while still yours free** (its last step reached, not claimed, hidden while next
+  year's event is on): never offered or sold now ("It's yours free: claim the last step of Mid-Autumn 2027, after this
+  event.").
+- **Another kind's Claim button** under 44 px: now 44 px (a page check); its line counts the steps waiting ("2 steps
+  still to claim").
+- **No real harvest of a second kind's crop on the server** (Major, tests): a pomelo harvest in SQL (4 moon lanterns
+  each in their own money, its total, its ledger line, fast fertiliser refused), a late one and the end's change in
+  farm gold at a pomelo's quarter, a tester's Mid-Autumn reset clearing its moon lanterns.
+- **Words:** "in an amber year" / "in an indigo year" (were "a amber", in the page and the registry); a tester's
+  Mid-Autumn said the festival's day was their start day + 7 ("on 5 January"): the calendar's own day now; a locked
+  lantern tapped in Build while an ended event of its kind shows said "next in 2028" for a year already over: the stall
+  or the next year now; fast fertiliser on an event crop says its own token ("their moon lanterns come at their own
+  pace", never "tokens"); a tester's two kinds harvested together, each token's sum.
+- **The pictures:** the pomelos' and the Moonlit pomelo's crowns read as see-through rings: full crowns now; the Moonlit
+  pomelos clear moon-blue (they read as white balls); the moon palace's hall bigger, two red-and-gold roofs (it read as
+  a red box). Second sheet 289 KB of 300.
+- **Data:** an event kind's money can never be gold, gems or acorns (a check: its end turns it all into gold).
+- **Tests added:** Node: the cycles by value (2033 coral, 2037 ruby, 2039 jade again, every year its own colour), the
+  amber words, the tester's festival day, the ended-event lantern, the mortar rabbit's registry, collision and size;
+  SQL: the above, 2037's ruby filled in by the database, update 88's guard and privileges; steps101's locked count (45:
+  7g's 14 were never added to it), steps114's seeds back at their tokens' worth, steps119's count and 44 px.
+- **Docs:** SETUP-ONLINE (update 88, "59 to 88"), TESTING (the farm's row to steps121, "38 to 88"), UI.md (the count),
+  PROJECT.md's date; the 7f and 7g contracts point to what was built where it changed (100 KB models, `zodiac` kept,
+  Claim not Open, a tester's switch resets).
+
+**Left for the product owner (Major):**
+- **The Build tray, timed on a phone** (7f's and 7g's contracts): not done. The tray draws every Outdoors thing's
+  picture one after another, loading its whole model; the event things are last, 28 of them (about 2.1 MB: 12 animal
+  lanterns, 12 rabbit lanterns, the post, the mortar rabbit; about 1 MB more each event). The test browser draws with a
+  software graphics card (about 5 s a picture: 18 of 74 in 95 s), so it can't stand in for a phone. The way to fix it:
+  ready-made tray pictures for the event things (the tray already shows a thing's `picture` when it has one), so
+  opening the tray loads 28 small pictures instead of 28 models.
+
+**Left, written down (what each means for players):**
+- **Ruby (2037) and lilac (2038) rabbit lanterns, the snake (2037) and horse (2038)** sit locked in Build ("next in
+  2037") until those years' calendar rows are added (the model's check fails from 2034 as the reminder).
+- **A third event** means changing these by hand: the trigger filling each year's keepsake (only two kinds), the page's
+  `keepsakeOf`, `lanternWhere`'s fallback days, `yearLine`, `RABBIT_COLOURS` in three places, the field's styles 1 to 5,
+  `farm_event_prices` read in one go (800 of 1,000 rows), and the "three years ahead" check, which looks at the latest
+  year of any kind (a third kind with later rows would hide Lunar New Year running out).
+- **Seeds given free by a step** come back at the Shop's price at the end (as since update 76): a few a year, kept as is.
+- **The lanterns' 4 flat-colour materials** (4 draw calls each; ASSET_GUIDELINES' palette texture): a placed lantern
+  costs 4 draws of the phone's 150. Worth one palette texture each later.
+- **Picture memory:** the field pieces' sheet decodes to about 15 MB, the farm window about 45 MB of pictures on a
+  phone; sheet 2 has 11 KB left (the next event's crops need a third sheet); the coat alone in a new row (about 0.9 MB).
+- **Tester only:** a mixed harvest's sentence; Reset gives back the premium gems and keeps the things.
+- **Dead code:** `farm_act` still adds up `lan_all` and `late_gold` (nothing reads them); `farm_event_lantern_gold`
+  has no callers. Harmless; left until `farm_act` next changes.
+- **Out of order by hand:** running update 83 after 86 empties Mid-Autumn's `thing` until 86 runs again (SETUP-ONLINE
+  says to run every later update after an older one).
+- **Small:** the server's wrong-animal message says "a alpaca" (only a hand-made call); "Not enough moon_lanterns."
+  only in a race (the page greys Buy out); Build lists the zodiac "Rabbit lantern" beside Mid-Autumn's "Jade rabbit
+  lantern"; old sheet files (`farm_sprites_2_44/46.png`, `farm_field_decos_59.png`) still served.
+
+**Undoing it:** the page is a `git revert` of its commits; the server's changes stay (`farm_event_kinds`, the moon
+lanterns money, the `animal`/`colour`/`thing` columns and their trigger, the field's five styles, the rows, update 88's
+helpers and check, and everything players earned), undone only by a new forward update, never by deleting a migration.
+A plain revert would also delete the Mid-Autumn banners and the lantern models while the server still gives
+`garden.event_rabbit_*`: revert the page code only, keeping the assets.
+
+**Live:** updates 83 to 87's "Supabase Preview" checks passed after each push (and the live models answered); 88 is
+checked the same way after its push.
+
+**Tests:** SQL 1,210 in order and 1,173 with every update first; the model 4,721; Node 372; pages steps101, steps114 to
+121; `npm run check` 14 of 14.
 
 ## Where it comes from
 
