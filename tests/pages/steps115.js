@@ -49,6 +49,7 @@ const at = (iso) => Date.parse(iso) - Date.now();
     check(await open() && await eventPlace() && !line() && !panel().querySelector(".farmEventPremium"), "before update 78: no premium side in the Event place");
     // ----- update 78, before every row's there (update 79): it comes before the event -----
     FB.farmPremiumOff = false;
+    FB.farmPremium2Off = true; // (update 78 alone: update 79's lanterns are steps116's)
     check(await open() && await eventPlace() && /The premium side isn't ready yet: it comes before the event\./.test(line().textContent) && !getIt(), "before every row's there: \"The premium side isn't ready yet\"");
     check(/Premium: the dragon fruit tree/.test(step(2).textContent) && /Premium: a lion dance lion for Build and the New Year coat for a sheep/.test(step(10).textContent) && !step(1).querySelector(".farmEventPremium"), "each step's premium reward in words (step 10: two); none on step 1");
     // ----- ready: short of gems, then bought (the free side claimed first) -----

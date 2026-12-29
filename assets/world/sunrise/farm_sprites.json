@@ -1122,6 +1122,7 @@
   "decos": {
    "scarecrow": "farm_paddock_deco_scarecrow.webp",
    "weathervane": "farm_paddock_deco_weathervane.webp",
+   "lanterns_red": "farm_paddock_deco_lanterns_red.webp",
    "water_tub": "farm_paddock_deco_water_tub.webp",
    "bench": "farm_paddock_deco_bench.webp",
    "bunting": "farm_paddock_deco_bunting.webp",
@@ -1130,6 +1131,7 @@
   "deco_order": [
    "scarecrow",
    "weathervane",
+   "lanterns_red",
    "water_tub",
    "bench",
    "bunting",
@@ -1147,6 +1149,12 @@
     253,
     728,
     294
+   ],
+   "lanterns_red": [
+    638,
+    318,
+    684,
+    357
    ],
    "water_tub": [
     598,

@@ -492,8 +492,24 @@ def deco_weathervane(sh, R):
     slab(sh, YELLOW, (x0, y0, z0 + 0.39), (0.035, 0.035, 0.035), rz=0.785, rx=0.6, shade_top=1.0)
 
 
+def deco_lanterns(sh, R):
+    """Stage 7c2b, an event's premium side's step 8: three little red paper lanterns with gold caps hanging under the
+    shelter's front gable (the middle one under its peak, one under each roof edge), a cream cord between, all above the
+    tallest animal (the alpaca, 0.82 m): never sold by the merchant."""
+    WOOD, DARK, ROOF, HAY, CREAM, LEAF, PINK, YELLOW, BLUE, METAL, EARTH = R
+    x0, y0 = W / 2 - 0.75, D / 2 - 0.62 - 0.56  # (the shelter's middle (farm_ranch.py), its front edge a little out)
+    for dx, top in ((-0.2, 0.99), (0.0, 1.06), (0.2, 0.99)):
+        x = x0 + dx
+        slab(sh, CREAM, (x, y0, top - 0.015), (0.008, 0.008, 0.03))
+        slab(sh, YELLOW, (x, y0, top - 0.035), (0.05, 0.05, 0.012), shade_top=1.0)
+        slab(sh, ROOF, (x, y0, top - 0.075), (0.08, 0.08, 0.07), rz=0.785, shade_top=1.0, shade_side=0.95)
+        slab(sh, YELLOW, (x, y0, top - 0.115), (0.05, 0.05, 0.012))  # (its bottom 0.87 m up or more: over every animal)
+    for (xa, za), (xb, zb) in (((x0 - 0.2, 0.99), (x0, 1.06)), ((x0, 1.06), (x0 + 0.2, 0.99))):
+        slab(sh, CREAM, ((xa + xb) / 2, y0, (za + zb) / 2), (math.hypot(xb - xa, zb - za), 0.008, 0.008), ry=-math.atan2(zb - za, xb - xa), shade_side=0.9)
+
+
 DECOS = [("flower_box", deco_flower_box), ("water_tub", deco_water_tub), ("bench", deco_bench), ("bunting", deco_bunting),
-         ("scarecrow", deco_scarecrow), ("weathervane", deco_weathervane)]
+         ("scarecrow", deco_scarecrow), ("weathervane", deco_weathervane), ("lanterns_red", deco_lanterns)]
 
 
 def decoration(key, make):

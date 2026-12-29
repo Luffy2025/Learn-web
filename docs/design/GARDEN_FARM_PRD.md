@@ -5764,6 +5764,23 @@ from 1 up to a thousand million million (what the farm's numbers hold safely); t
   sheep; nothing to wait for); a page from before 78 lists the premium plants with a Buy the server refuses (until it
   reloads).
 
+## Result: stage 7c2b
+
+**Built (29 December 2026)** (on main once tested: Supabase's GitHub link runs update 79).
+
+- **What it does**: the premium side's last row: step 8's red paper lanterns for the paddock (three little lanterns on a
+  cord under the shelter's front gable, over every animal), a paddock decoration of the event's own: never the
+  merchant's, never "Merchant's friend"; waiting without the paddock ("Ready once you have the paddock": no Claim, no
+  dot), claimed once you have it. With it every premium row's there: players can buy the premium side (6 things).
+- **Changed while building**: the lanterns made more compact and a little higher (the paddock check: their bottoms over
+  the alpaca's head); the main sheet's run keeps the field decorations' part of the map (it kept only the second
+  sheet's: a run of it had dropped them till their own run).
+- **Tests**: the model, Node, `npm run check`, the SQL test both ways (1,134; 1,097); steps116 (new), steps115, steps114,
+  steps102 (the paddock's 3D), steps101, steps99 (the merchant). All pass.
+- **The stage review** (0 Blockers, 1 Major, 1 Minor), taken in: the merchant's "decorations left" never counts the
+  event's lanterns (`farm_merchant_json_at` copied into 79: "You have every decoration for your paddock" stays true,
+  each turn's visits right), a SQL check for it. Kept: a tester or the admin may give the lanterns as any decoration.
+
 ## Where it comes from
 
 - The product owner's two guides to QQ Classic Farm (the 2026 mini-game: systems, numbers, monetisation), 21 December

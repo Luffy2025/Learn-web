@@ -824,7 +824,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const pad = C["garden.farm_paddock"].box;
   const frame = { k: 4.8 / (pad[3] - pad[0]), cx: (pad[0] + pad[3]) / 2, cz: (pad[2] + pad[5]) / 2 };
   const ids = Object.keys(P.DECO_MODEL);
-  check(ids.length === all.length && all.every((d) => P.DECO_MODEL[d.id] && C[P.DECO_MODEL[d.id]]), "every decoration has its model and built box (collide.json)");
+  check(ids.length === all.length + M.EVENT_PADDOCK_DECOS.length && all.concat(M.EVENT_PADDOCK_DECOS).every((d) => P.DECO_MODEL[d.id] && C[P.DECO_MODEL[d.id]]), "every decoration (7c2b: and the event's) has its model and built box (collide.json)");
   const box = (id) => P.inPaddock(C[P.DECO_MODEL[id]].box, frame);
   const inside = P.inPaddock(pad, frame);
   const hx = (inside.u1 - inside.u0) / 2;
@@ -1276,6 +1276,8 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   const coll = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8"));
   check(lion && lion.earned === "garden" && lion.from === "Lunar New Year's premium side on your farm" && lion.tray !== false && JSON.stringify(coll).includes("garden.event_lion"), "the lion dance lion: earned on the farm, in Build's tray, its collision");
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
+  const u79 = fs.readFileSync(new URL("../../supabase/updates/update-79-farm-event-premium-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
+  check(u79.includes(M.rowsSql79()) && setupNow.includes(u79.slice(u79.indexOf("-- ----- ")).trimEnd()) && M.EVENT_PREMIUM_STEPS.length === M.EVENT_PREMIUM.rows && sheet.paddock.decos.lanterns_red && reg.some((i) => i.id === "garden.farm_paddock_deco_lanterns_red" && i.tray === false), "update 79's rows the model's (every premium row: 6), setup.sql holds it; the paddock's lanterns: their picture and registry entry");
   check(Number.isInteger(sheet.cells["animal.sheep~new_year_coat"]) && Number.isInteger(sheet.cells["animal.sheep~black_sheep"]) && fs.statSync(new URL("../../assets/world/sunrise/farm_sprites.png", import.meta.url)).size <= 400 * 1024, "the first sheet: the New Year coat's cell beside the black sheep's, within 400 KB");
 }
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");

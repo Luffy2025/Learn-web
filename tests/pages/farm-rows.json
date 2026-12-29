@@ -10357,6 +10357,13 @@
    "what": "coat",
    "item": "new_year_coat",
    "sort": 5
+  },
+  {
+   "kind": "lunar",
+   "step": 8,
+   "what": "deco",
+   "item": "lanterns_red",
+   "sort": 6
   }
  ],
  "coats": [
@@ -10365,6 +10372,19 @@
    "animal": "sheep",
    "name": "New Year coat",
    "words": "red wool with gold dots and gold hooves"
+  }
+ ],
+ "eventPaddockDecos": [
+  {
+   "id": "lanterns_red",
+   "name": "Red paper lanterns",
+   "one": "red paper lanterns",
+   "level": 5,
+   "acorns": 0,
+   "good": "goods.egg",
+   "goods": 1,
+   "sort": 7,
+   "event": "lunar"
   }
  ]
 }

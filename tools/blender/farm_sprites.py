@@ -504,7 +504,7 @@ PAD_HALF = (2.45, 2.0)  # (the paddock model's half sizes: grow.js RANCH.paddock
 
 
 # (stage 5b2: the paddock's decorations, back to front from the window's camera (laid over in this order))
-DECO_ORDER = ["scarecrow", "weathervane", "water_tub", "bench", "bunting", "flower_box"]
+DECO_ORDER = ["scarecrow", "weathervane", "lanterns_red", "water_tub", "bench", "bunting", "flower_box"]  # (stage 7c2b: the lanterns on the shelter, after its weathervane)
 
 
 def render_paddock(tmp):
@@ -840,13 +840,16 @@ def main():
     bubbles = {"file": "farm_bubbles.webp", "px": save_webp("farm_bubbles.webp", bub), "slot": BUBBLE_PX, "slots": {g: i for i, g in enumerate(BUBBLES)}}
     # (stage 6b2: the second sheet kept as it is (its own run: `-- sheet2`), so a run of this one never drops it)
     old_js = os.path.join(SUNRISE, "farm_sprites.json")
-    keep2 = None
+    keep2 = keepd = None
     if os.path.exists(old_js):
         with open(old_js, encoding="utf-8") as f:
-            keep2 = json.load(f).get("sheet2")
+            old_map = json.load(f)
+        keep2, keepd = old_map.get("sheet2"), old_map.get("field_decos")  # (stage 7c2b: the field decorations' pieces too: their own run)
     out = {"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock, "bubbles": bubbles}
     if keep2:
         out["sheet2"] = keep2
+    if keepd:
+        out["field_decos"] = keepd
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, indent=1)
         f.write("\n")

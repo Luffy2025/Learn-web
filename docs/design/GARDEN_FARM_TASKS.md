@@ -63,7 +63,7 @@ failing twice for the same reason (not a known flaky one). World browser tests o
 | 7c1 Events: the calendar, Lunar New Year, the free side (update 76) | T7c1.1 ☑ · T7c1.2 ☑ · T7c1.3 ☑ · T7c1.4 ☑ · T7c1.5 ☑ · T7c1.6 ☑ · T7c1.7 ☑ · T7c1.8 ☑ | ☑ (29 Dec 2026: update 76) |
 | A2 The Admin panel's money as much as you like (update 77: the product owner's ask, 29 December 2026) | as asked | ☑ (29 Dec 2026: update 77) |
 | 7c2a The premium side: the third look, the buy, the plants, the gate, the lion, the coat (update 78) | T7c2a.1 ☑ · T7c2a.2 ☑ · T7c2a.3 ☑ · T7c2a.4 ☑ · T7c2a.5 ☑ · T7c2a.6 ☑ · T7c2a.7 ☑ · T7c2a.8 ☑ | ☑ (29 Dec 2026: update 78) |
-| 7c2b The premium side: the paddock's lanterns (update 79) | T7c2b.1 ☐ · T7c2b.2 ☐ | ☐ |
+| 7c2b The premium side: the paddock's lanterns (update 79) | T7c2b.1 ☑ · T7c2b.2 ☑ | ☑ (29 Dec 2026: update 79) |
 
 ## Stage 2a: the farm in 2D
 

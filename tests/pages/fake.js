@@ -145,9 +145,9 @@ const FAKE_FARM = {
   // (update 52 (stage 5b2): FB.farmDecosOff: before it, no decorations (also with every older switch); f.decos: the ids
   // had; f.merchant's deco and decoNext: each visit's, fixed when it starts)
   decosOff: () => Boolean(FB.farmDecosOff || FAKE_FARM.acornsOff()),
-  decoRows: () => (FAKE_FARM.decosOff() ? [] : FAKE_FARM.rows.ranch.decorations),
+  decoRows: () => (FAKE_FARM.decosOff() ? [] : FAKE_FARM.rows.ranch.decorations.concat(FAKE_FARM.premium2Off() ? [] : FAKE_FARM.rows.eventPaddockDecos || [])), // (update 79: and an event's)
   decoAfter(f, after, other) {
-    const all = FAKE_FARM.decoRows();
+    const all = FAKE_FARM.decoRows().filter((d) => !d.event); // (update 79: an event's never the merchant's)
     return FAKE_FARM.G.decoTurn(all.filter((d) => d.level <= f.level), f.decos || [], after, other, all);
   },
   decoCard(f, id) {
@@ -385,7 +385,7 @@ const FAKE_FARM = {
         decoNext = nextOk ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
       }
       const card = (x) => (x ? [{ thing: "rare:" + x, crop: x, acorns: G.MERCHANT.rareAcorns }] : []);
-      const out = { day: c.here ? 2 : 3, visit: c.clock, here: c.here, until: c.here ? new Date(c.until).toISOString() : null, stock: card(crop), next: card(next), deco: FAKE_FARM.decoCard(f, deco), deco_next: FAKE_FARM.decoCard(f, decoNext), decos_left: FAKE_FARM.decoRows().filter((d) => !had.includes(d.id)).length };
+      const out = { day: c.here ? 2 : 3, visit: c.clock, here: c.here, until: c.here ? new Date(c.until).toISOString() : null, stock: card(crop), next: card(next), deco: FAKE_FARM.decoCard(f, deco), deco_next: FAKE_FARM.decoCard(f, decoNext), decos_left: FAKE_FARM.decoRows().filter((d) => !d.event && !had.includes(d.id)).length };
       if (FAKE_FARM.waresOff()) return out;
       // (update 55: the ware, this visit's and the next's (the one asked for first), in fields of their own)
       const asked = m.wareAsked && !FAKE_FARM.wareHad(m.wareAsked) ? m.wareAsked : null;
@@ -412,7 +412,7 @@ const FAKE_FARM = {
     const had = f.decos || [];
     const deco = m.visit === at.visit ? m.deco : m.visit === at.visit - 1 && m.decoNext && !had.includes(m.decoNext) ? m.decoNext : FAKE_FARM.decoAfter(f, m.deco || null, null);
     const decoNext = m.visit === at.visit ? m.decoNext : deco ? FAKE_FARM.decoAfter(f, deco, deco) : null;
-    return { day: p, visit: at.visit, here: at.here, stock: card(crop), next: card(next), deco: FAKE_FARM.decoCard(f, deco), deco_next: FAKE_FARM.decoCard(f, decoNext), decos_left: FAKE_FARM.decoRows().filter((d) => !had.includes(d.id)).length };
+    return { day: p, visit: at.visit, here: at.here, stock: card(crop), next: card(next), deco: FAKE_FARM.decoCard(f, deco), deco_next: FAKE_FARM.decoCard(f, decoNext), decos_left: FAKE_FARM.decoRows().filter((d) => !d.event && !had.includes(d.id)).length };
   },
   kindsNow: () => (FAKE_FARM.ranchOff() ? [] : (FAKE_FARM.ranch2Off() ? FAKE_FARM.rows.ranch.kinds.slice(0, 2) : FAKE_FARM.rows.ranch.kinds).map((k) => Object.fromEntries(Object.entries(k).filter(([key]) => !(key === "acorns" && FAKE_FARM.acornsOff()) && !(key === "xp" && FAKE_FARM.mosquitoOff()))))), // (update 61: each kind's xp)
   // (update 61 (stage 5c3): FB.farmMosquitoOff before it (implied by the older switches): mosquitoes on friends' animals,
@@ -438,7 +438,10 @@ const FAKE_FARM = {
   // coats; f.unlocks (items, for good); f.claims "event_premium:<id>", "event:<id>:<step>:p"; FB.farmPremiumReady: as if
   // update 79's last row were there (players may buy it))
   premiumOff: () => Boolean(FB.farmPremiumOff || FAKE_FARM.eventOff()),
-  premiumRows: (kind) => (FAKE_FARM.premiumOff() ? [] : (FAKE_FARM.rows.eventPremiumSteps || []).filter((p) => !kind || p.kind === kind)),
+  premiumRows: (kind) => (FAKE_FARM.premiumOff() ? [] : (FAKE_FARM.rows.eventPremiumSteps || []).filter((p) => (!kind || p.kind === kind) && !(p.what === "deco" && FAKE_FARM.premium2Off()))),
+  // (update 79 (stage 7c2b): FB.farmPremium2Off before it (implied by farmPremiumOff): no paddock lanterns, the premium
+  // side's step 8 row missing (players can't buy it))
+  premium2Off: () => Boolean(FB.farmPremium2Off || FAKE_FARM.premiumOff()),
   premiumHad(f, p) {
     if (p.what === "crop" || p.what === "coat") return (f.unlocks || []).includes(p.item);
     if (p.what === "field") return (f.fieldDecos || []).includes(p.item);
@@ -538,7 +541,7 @@ const FAKE_FARM = {
       collect: tot.collect || 0,
       grass: (tot["kind:veg.grass"] || 0) + (tot["kind:veg.long_grass"] || 0),
       goods: Object.entries(tot).filter(([k, n]) => k.startsWith("kind:goods.") && n > 0).length,
-      merchant: (f.decos || []).length + (FB.earned || []).filter((e) => e.user === id && things.includes(e.item)).length,
+      merchant: (f.decos || []).filter((id) => !(FAKE_FARM.rows.eventPaddockDecos || []).some((d) => d.id === id)).length + (FB.earned || []).filter((e) => e.user === id && things.includes(e.item)).length,
       trip_hours: tot.trip_hours || 0,
       postcards: Object.keys(f.postcards || {}).length,
       souvenirs: Object.keys(f.souvenirs || {}).length,
