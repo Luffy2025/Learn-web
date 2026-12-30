@@ -368,6 +368,7 @@ const TEXTURE_SIZE = 0.5; // (metres a texture spans: a 0.5 m cube's face shows 
 export function geometryOfMesh(mesh, angle) {
   const pos = [];
   const uv = [];
+  const faceTris = []; // (each face's drawn triangles: corners less two, or fewer where corners lie in a straight line)
   if (mesh)
     for (const f of mesh.faces) {
       const pts = f.map((i) => mesh.points[i]);
@@ -388,11 +389,19 @@ export function geometryOfMesh(mesh, angle) {
         const flat = pts.map((p) => new THREE.Vector2(p[ua], p[va]));
         if (THREE.ShapeUtils.isClockWise(flat)) flat.reverse();
         const found = THREE.ShapeUtils.triangulateShape(flat, []);
-        if (found.length === pts.length - 2) {
+        // (stage 3: its triangles whenever they cover the whole face: corners in a straight line (loop cut and subdivide
+        // give the faces beside them some) are left out by it, and the fan it fell back to was wrong on a face with a
+        // dent; a twisted face it only half covers keeps the fan, never drawn with a hole)
+        const area2 = (a, b, c) => Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
+        let whole2 = 0;
+        for (let i = 0; i < flat.length; i++) whole2 += flat[i].x * flat[(i + 1) % flat.length].y - flat[(i + 1) % flat.length].x * flat[i].y;
+        const got2 = found.reduce((t, tr) => t + area2(flat[tr[0]], flat[tr[1]], flat[tr[2]]), 0);
+        if (found.length > 0 && Math.abs(got2 - Math.abs(whole2)) <= 0.001 * Math.abs(whole2)) {
           const flipped = THREE.ShapeUtils.isClockWise(pts.map((p) => new THREE.Vector2(p[ua], p[va])));
           tris = found.map((t) => (flipped ? t.map((i) => pts.length - 1 - i) : t));
         } else tris = pts.slice(2).map((_, i) => [0, i + 1, i + 2]); // (a fan from the first corner)
       }
+      faceTris.push(tris.length);
       for (const t of tris) {
         // (each triangle the same way round as its face)
         const [a, b, c] = t.map((i) => pts[i]);
@@ -407,7 +416,9 @@ export function geometryOfMesh(mesh, angle) {
   let g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  return toCreasedNormals(g, ((Number.isFinite(angle) ? angle : 30) * Math.PI) / 180 + 1e-4);
+  const out = toCreasedNormals(g, ((Number.isFinite(angle) ? angle : 30) * Math.PI) / 180 + 1e-4);
+  out.userData.faceTris = faceTris;
+  return out;
 }
 function meshGeometry(q) {
   const key = q.mv + "|" + q.mf + "|" + q.ma;
@@ -860,9 +871,10 @@ export function openModelMaker(host, options) {
   scene.add(gizmoHelper);
   let tool = "move";
   let snap = true;
+  let editing = null; // (Edit Mode while it's open: its handle)
   let wire = false;
   const applySnap = function () {
-    gizmo.setTranslationSnap(snap ? 0.05 : null);
+    gizmo.setTranslationSnap(snap && !editing ? 0.05 : null); // (Edit Mode steps its own moves from each drag's start)
     gizmo.setRotationSnap(snap ? THREE.MathUtils.degToRad(15) : null);
     gizmo.setScaleSnap(snap ? 0.05 : null);
   };
@@ -1419,7 +1431,7 @@ export function openModelMaker(host, options) {
   patBox.appendChild(upload);
   // Sliders: look (roughness, metal, pattern size), move, size, turn
   const sliders = [];
-  const slider = function (group, words, get, set, lo, hi, step) {
+  const slider = function (group, words, get, set, lo, hi, step, show) {
     const row = document.createElement("label");
     row.className = "mmSlider";
     const span = document.createElement("span");
@@ -1452,12 +1464,14 @@ export function openModelMaker(host, options) {
     });
     row.append(span, input, value);
     box.querySelector('[data-group="' + group + '"]').appendChild(row);
-    sliders.push({ input, get, value, step });
+    sliders.push({ input, get, value, step, row, show });
   };
   slider("look", "Roughness", (q) => (Number.isFinite(q.ro) ? q.ro : materialOf(q).roughness), (q, v) => (q.ro = v), 0, 1, 0.05);
   slider("look", "Metallic", (q) => (Number.isFinite(q.me) ? q.me : materialOf(q).metalness), (q, v) => (q.me = v), 0, 1, 0.05);
   slider("look", "Pattern scale", (q) => q.ts || 1, (q, v) => (q.ts = v), 0.25, 4, 0.05);
   slider("look", "Emission", (q) => q.em || 0, (q, v) => (q.em = v), 0, 1, 0.05);
+  // (Edit Mode stage 3: an edited part's smooth angle: edges where faces meet at more than this are sharp)
+  slider("look", "Smooth angle", (q) => (Number.isFinite(q.ma) ? q.ma : 30), (q, v) => (q.ma = v), 0, 180, 5, (q) => q.s === "mesh");
   slider("move", "Left ↔ right", (q) => q.p[0], (q, v) => (q.p[0] = v), -1.5, 1.5, 0.01);
   slider("move", "Up ↕ down", (q) => q.p[1], (q, v) => (q.p[1] = v), 0, 3, 0.01);
   slider("move", "Front ↔ back", (q) => q.p[2], (q, v) => (q.p[2] = v), -1.5, 1.5, 0.01);
@@ -1471,6 +1485,7 @@ export function openModelMaker(host, options) {
     const q = model.parts[at];
     if (!q) return;
     for (const s of sliders) {
+      if (s.show) s.row.hidden = !s.show(q);
       s.input.value = s.get(q);
       s.value.textContent = Number(s.input.value).toFixed(s.step < 1 ? 2 : 0);
     }
@@ -1802,7 +1817,7 @@ export function openModelMaker(host, options) {
   });
   // ----- Edit Mode (docs/design/CORE_MODEL_EDIT_MODE_PRD.md): the picked part's shape, edited; Done gives it back as a
   // mesh part (one step in the undo). Model Maker's panels, keys, picking and handles step aside while it's open -----
-  let editing = null;
+  // (editing: declared before applySnap, which reads it)
   function enterEdit() {
     const q = model.parts[at];
     if (editing) return;
@@ -1836,6 +1851,7 @@ export function openModelMaker(host, options) {
     const index = at;
     box.classList.add("mmEditing");
     gizmo.detach();
+    gizmo.setTranslationSnap(null); // (Edit Mode's moves step from where each drag starts, not to Model Maker's grid)
     editing = openEditMode({
       THREE, scene, camera, canvas, controls, gizmo,
       stage: $(".mmStage"),
@@ -1844,9 +1860,11 @@ export function openModelMaker(host, options) {
       material: materialOf(q, pictures),
       otherPoints: others,
       otherTriangles, // (stage 2: the tools keep within the triangles left too)
+      snap: () => snap, // (stage 3: Edit Mode steps moves itself, from the drag's start)
       geometryFor: (m) => geometryOfMesh(m, angle), // (made fresh each time: Edit Mode gives each one back)
       onDone(mesh, edited) {
         editing = null;
+        applySnap(); // (Model Maker's own snapping back)
         box.classList.remove("mmEditing");
         const part = model.parts[index];
         if (!part || (!edited && part.s === "mesh")) return update();

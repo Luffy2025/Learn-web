@@ -389,70 +389,135 @@ step of the slider; the card named for screen readers. Left: `color: white` on p
 
 **Signed off by the product owner, 30 December 2026** (stages 1 and 2).
 
-## The contract: stage 3 (written 30 December 2026)
+## The contract: stage 3 (written 30 December 2026, its review taken in)
 
 **The product owner's ask** (30 December 2026, after signing off stages 1 and 2): "keep going": stage 3, the PRD's
 last: loop cut, bevel, subdivide, grid snapping and the smooth angle per part (R5, R11). Bevel is the biggest tool
 (the tasks' T3.2, size L), so the stage is built in two parts, each tested, reviewed and pushed on its own: **3a**
 (loop cut, subdivide, snapping, the smooth angle) then **3b** (bevel). Then the PRD's full set of reviews.
 
+**For every new tool** (the review: `whole()` allows open edges, so a seam coming apart would pass it): the number of
+open edges must be the same before and after (a crack adds them), as well as whole, inside the room, no face turned
+over, and no new piece shorter than 2 mm (saving rounds points to whole millimetres).
+
 ### 3a: loop cut, subdivide, snapping, the smooth angle
 
-- **Loop cut (Ctrl+R, a button)**: with an edge picked, a ring of new edges goes round the four-sided faces that edge
-  crosses (a ring round a cylinder's side, a band round a box), as Blender's. The ring walks from face to face across
-  each four-sided face's opposite edge, both ways, until it comes round to where it started or meets a face that isn't
-  four-sided or the shape's open edge. Where it stops at a bigger face (a cylinder's cap), that face gains the new
-  points in its outline (so the shape stays whole), up to 32 corners ("That would make a face with too many corners").
-  Its card: **Cuts** (1 to 10, evenly spaced) and **Slide** (−1 to 1: the cuts moved along the faces, 0 the middle).
-  Afterwards the new ring's edges are picked. No edge picked, or the edge's faces not four-sided: "Pick an edge across
-  four-sided faces to cut round."
-- **Subdivide (a button)**: the picked faces cut into smaller ones: a four-sided face into a grid ((cuts + 1)² faces),
-  a triangle into (cuts + 1)² triangles, a bigger face into a fan round its middle. The new points on a picked face's
-  edges are added to the unpicked faces beside it (so nothing comes apart: those faces get more corners, up to 32). Its
-  card: **Cuts** (1 to 6). Afterwards the new faces are picked.
+- **Loop cut (Ctrl+R in the 3D view, a button)**: one edge picked (or the edge picked last). A ring of new edges goes
+  round the four-sided faces that edge crosses, as Blender's: from each four-sided face across to its opposite edge,
+  both ways, until it comes round to the start (a closed ring: a band round a box, a ring round a cylinder's side from
+  one of its upright edges) or meets a face that isn't four-sided or the shape's open edge. An edge with a four-sided
+  face on one side and a bigger face on the other (a cylinder's rim) cuts from the four-sided side only. Each ring edge's
+  direction comes from its face's side edges (a→b pairs with d→c), so a slide goes the same way all round. Where the
+  ring stops at a bigger face (a cylinder's cap), that face gains the new points in its outline, put in by their edge,
+  in the order that face runs along it, up to 32 corners ("That would make a face with too many corners"). A ring that
+  comes back into a face it already crossed: "That ring crosses itself." Neither face four-sided, or not one edge
+  picked: "Pick one edge across four-sided faces to cut round." Its card: **Cuts** (1 to 10, evenly spaced) and
+  **Slide** (−0.9 to 0.9: the cuts moved together along the ring's edges, 0 the middle). Afterwards the new ring's
+  edges are picked.
+- **Subdivide (a button)**: the picked faces cut smaller: a four-sided face into a grid ((cuts + 1)² faces), a
+  triangle into (cuts + 1)² triangles, a bigger face into a fan of triangles round its middle (its edges cut too). The
+  new points on an edge are shared by everything on that edge (made once per edge), and the unpicked faces beside a
+  picked one gain them in their outline (up to 32 corners). Its card: **Cuts** (1 to 6). Afterwards the new faces are
+  picked.
 - **Snapping (Model Maker's existing "Snap to steps")**: while it's on, points moved with the handles go in steps of
-  5 cm from where the drag started, turn in 15° steps and size in 5 % steps (today the handles' own snap puts the
-  picked things' middle on the grid, which jumps on the first move). Typed numbers stay exact.
+  5 cm from where the drag started (along the arrow dragged, so on a turned part too), turn in 15° steps and size in
+  5 % steps (turning and sizing already step from the start; moving put the picked things' middle on Model Maker's
+  grid, which jumped on the first move). On entering Edit Mode Model Maker turns only the handles' own move snapping
+  off and puts it back on Done. Typed numbers stay exact.
 - **The smooth angle**: a mesh part's Style panel gets **Smooth angle** (0° to 180°, in 5° steps): edges where faces
-  meet at more than this are sharp, the rest smooth (saved as the part's `ma`, already in the format). Only for mesh
-  parts.
+  meet at more than this are sharp, the rest smooth (saved as the part's `ma`, already in the format; its drawn shape
+  made again, the angle being in its cache's key). Only for mesh parts (hidden for others). Set outside Edit Mode (Edit
+  Mode keeps the angle it opened with).
+- **Drawing faces with corners in a straight line** (loop cut and subdivide give the faces beside them such corners):
+  the drawing splitter drops them and the code then fell back to a fan, wrong on a face with a dent: its triangles used
+  whenever it finds any, the corners in a line kept.
 
 ### 3b: bevel
 
-- **Bevel edges (Ctrl+B, a button)**: each picked edge (between two faces) becomes a strip of **Steps** faces (1 to 6;
-  more steps round it), **Width** across (its card; it starts at a tenth of the picked edges' shortest face edge). At
-  each end point: where one bevelled edge ends, the faces round it slide back along their own edges and the face at
-  the end (a box's side) gains the strip's end points; where two meet (a chain of edges round a box's top), the strips
-  join; where three or more meet (a box's corner), the corner is closed by one face round the strips' ends (with
-  more steps, one curved face; Blender makes a patch of small faces: a later improvement). Too wide (past the middle
-  of a face beside it): "Too wide for these edges" (the card stays at the last width that worked).
-- **Bevel points (Shift+Ctrl+B, a button)**: each picked point's corner cut off: a new face where it was, its edges'
-  new ends at **Width** along each one (1 step).
-- Refused: an open edge (a face on one side only), a point on the shape's open edge, picked edges sharing a face from
-  both sides in a way that would overlap: "These edges can't be bevelled here."
+- **One Bevel button** (Ctrl+B for edges, Shift+Ctrl+B for points, in the 3D view): it follows the pick's mode
+  (points mode bevels points; edges mode edges; faces mode the picked faces' edges).
+- **Bevel edges**: each picked edge (between two faces) becomes a strip of **Steps** faces (1 to 6), **Width** measured
+  along the side edges (each end slid that far along the edges beside the bevelled one), the steps on a quarter circle
+  between the strip's two sides (more steps, rounder). Built for points where three edges meet (a box's corners, most
+  of Model Maker's shapes), with one, two or three bevelled edges there:
+  - **one**: the two faces beside the bevelled edge slide back along their other edges; the third face (the end)
+    gains the strip's end points;
+  - **two**: the strips join round the corner;
+  - **three**: the corner closed by one face round the three strips' ends (with more steps, one curved face; Blender
+    makes a patch of small faces: a later improvement);
+  - and two bevelled edges passing straight through a point where four edges meet (a band round a box). Anything else
+    (more edges at a point, an open edge, a point on the shape's open edge): "These edges can't be bevelled here."
+  - **Too wide**: a slid end may travel at most half its side edge when both ends of that edge move, else the edge's
+    length less 2 mm; past that, or a face turning over: "Too wide for these edges" (the card stays at the last width
+    that worked). Its card: **Width** and **Steps**; it starts at a tenth of the shortest side edge.
+- **Bevel points**: each picked point's corner cut off: a new face where it was, its edges' new ends at **Width** along
+  each (1 step; at most half of each edge).
 
 ### Both parts
 
+**Keys:** while Edit Mode is open, Ctrl/Cmd+R, Ctrl+B and Shift+Ctrl+B never reach the browser (Ctrl+R would reload
+the page and lose unsaved work), wherever the focus is; the tool runs only from the 3D view. **Buttons:** the bottom
+row gains Loop cut, Subdivide and Bevel (eight tools, scrolling sideways on a phone; on a screen under 500 px high in
+the top row). **The card** holds a list of numbers (cuts and slide; width and steps; a whole-number box with
+`inputmode="numeric"` for cuts and steps); on a screen under 500 px high its numbers sit in one row (so a phone on its
+side keeps a third of the view).
+
 **The design:** `mesh.js` (plain data, Node-tested): `loopCut(mesh, sel, { cuts, slide, room })`,
-`subdivide(mesh, sel, { cuts, room })`, `bevel(mesh, sel, { width, steps, room })` (edges or points by the pick's mode),
-each `{ mesh, sel }` or `{ why }`, every result whole, inside the room and never turned over (a face's direction
-compared with the face it came from). `edit-mode.js`: the buttons (in the bottom row with the others, the row scrolling
-sideways on a phone) and keys; the adjust card's numbers per tool (a whole-number field for cuts and steps); the
-relative snapping (Model Maker tells Edit Mode whether snapping is on). `modelmaker.js`: the Smooth angle slider for
-mesh parts, and snapping passed to Edit Mode.
+`subdivide(mesh, sel, { cuts, room })`, `bevel(mesh, sel, { width, steps, room })`, each `{ mesh, sel }` or `{ why }`,
+checked as above. `edit-mode.js`: the buttons and keys; the card's list of numbers; the relative move snapping (along
+the dragged arrow, from the drag's start). `modelmaker.js`: the Smooth angle slider (a row shown only for mesh parts),
+snapping passed to Edit Mode and the handles' move snap put back on Done; the drawing splitter's fallback.
 
 **Tests:**
-- `model-mesh.mjs`: loop cut round a cube (12 points, 10 faces), round a cylinder's side (its caps gaining the new
-  points), 3 cuts, a slide, stopping at a triangle, refused on a cap edge and past the limits; subdivide a cube's top
-  (its four neighbours gaining points), a triangle, a cylinder's cap, cuts 2; bevel one cube edge with 1 and 3 steps
-  (the counts, the end faces gaining the strip's points), a chain of four edges round the top, a corner where three
-  meet, too wide refused, an open edge refused; bevel a cube's corner point (7 faces); every result whole and none
-  turned over; adjusting equals doing.
-- `steps81`: each new tool by its key and its card; snapping: a drag of 7 cm moves the points 5 cm, with snapping off
-  7 cm; the smooth angle slider changes which edges are sharp (the drawn normals) and is saved. `steps82` and
-  `steps122`: the new buttons reachable on a phone upright and on its side, the view still uncovered.
+- `model-mesh.mjs` (every result: whole, the open edges unchanged, none turned over): loop cut round a cube from any
+  edge (12 points, 10 faces), round a cylinder's side from an upright edge (a closed ring of new points, the caps
+  untouched), from a rim edge (the cap gaining the new points), 3 cuts, a slide, stopping at a triangle, a rim edge
+  with 5 cuts on a 28-sided cylinder refused (a 33-cornered cap), past the limits refused; subdivide a cube's top (its
+  four neighbours gaining points), a triangle, a cylinder's cap, cuts 2; bevel one cube edge with 1 and 3 steps (the
+  counts, the end faces gaining the strip's points), a chain of four edges round the top, a corner where three meet, a
+  band through four-edged points, too wide refused, an open edge refused, a five-edged point refused; bevel a cube's
+  corner point (7 faces); adjusting equals doing; Node times on the biggest mesh.
+- `steps81`: each new tool by its key and its card; snapping (the handle moved 7 cm in code: the points 5 cm; off: 7
+  cm; on a turned part along its arrow); Model Maker's own snapping back after Done; the smooth angle slider changes
+  which edges are sharp (the drawn normals), saved, and hidden for a part that isn't a mesh; Ctrl+R in the card's box
+  doesn't reload. `steps82` and `steps122`: the new buttons reachable, upright and on its side, with the loop cut card
+  open, the view still uncovered (a third).
 - `npm run check`; steps64 and steps73 unchanged; TESTING.md's rows; each part's Result here.
 
 **Done when:** 3a: loop cut, subdivide, snapping and the smooth angle work on a phone and a computer, pushed; 3b: bevel
-on edges and points, pushed; nothing can make a broken or inside-out shape; every test passes. No database update.
-Then the PRD's full set of reviews (docs/REVIEWS.md).
+on edges and points, pushed; nothing can make a broken, cracked or inside-out shape; every test passes. No database
+update. Then the PRD's full set of reviews (docs/REVIEWS.md).
+
+## Result: stage 3a (30 December 2026)
+
+Built as its contract says (the product owner's "yes build it"):
+- **`mesh.js`**: `loopCut` (the ring walked both ways from the picked edge, each cut edge kept on one side so a slide
+  goes the same way all round; closed rings; stopping at a bigger face or a triangle, which gains the new points, or at
+  the open edge; "That ring crosses itself"; a cap past 32 corners refused) and `subdivide` (grids, triangle grids, a
+  fan round a bigger face's middle; points on an edge made once and shared; the faces beside gaining them). Every result
+  checked: whole, its open edges exactly as long as before (no crack), no face turned over, no new edge under 2 mm,
+  inside the room. The open length and short edges of the shape before a tool are worked out once, so the card's redo
+  is quicker (a loop cut on a 1,681-point grid: about 60 ms the first time, 24 ms each redo, in Node on this computer).
+- **`edit-mode.js`**: Loop cut (Ctrl+R in the view; the one picked edge, or in edges mode the edge picked last) and
+  Subdivide buttons; the card holds a list of numbers (Cuts and Slide; Cuts); Ctrl/Cmd+R and Ctrl+B never reach the
+  browser while Edit Mode is open, wherever the focus is (Ctrl+R would reload and lose work); with snapping on, moves go
+  in 5 cm steps from each drag's start (the world's directions or the part's own).
+- **`modelmaker.js`**: the Smooth angle slider for mesh parts (hidden for others); the handles' grid snap off while
+  editing, back on Done (and never put back on by the snap button while editing); faces with corners in a straight line
+  drawn with the splitter's own triangles when they cover the whole face (a twisted face it only half covers keeps the
+  fan: never drawn with a hole), each face's drawn triangles recorded for Edit Mode's picking.
+
+**Stage review** (one fresh reviewer: no Blocker, 1 Major): fixed: partial triangulations of twisted faces accepted
+(drawn and saved with a hole): now only when the triangles cover the face; the loop cut using an old edge from another
+mode; the card's redo working out the shape before again each frame; subdivide on an L-shaped face refused as "too
+small" when the real reason was a turned face (the turned check first); the duplicated point placing; a keydown with no
+key; the snap button putting the grid snap back inside Edit Mode; the card's name. Found by the new test of snapping in
+the part's own directions: those moves didn't move at all (the position set back before the move was measured): fixed.
+Found while fixing: the snap
+function read `editing` before it was declared (it would have stopped Model Maker opening): declared first.
+
+**Tests:** `model-mesh.mjs` 197 (22 new: loop cut and subdivide on cubes, cylinders, a triangle, stopping, refusals,
+the limits; the smooth angle's shading; a face with a corner in a line drawn whole; a twisted face drawn as a fan; times);
+`steps81` 71 (Ctrl+R and its card, Ctrl+R in the card's box never reloading, subdivide, snapping on, off and in the part's
+own directions, the Smooth angle slider saved and hidden for other parts); `steps82` (the seven tools reachable);
+`steps122` (the loop cut card on a phone on its side, a third of the view left); steps64 and steps73; `npm run check`.

@@ -3,12 +3,13 @@
 // grow, shrink, invert); move, turn and size what's picked with Model Maker's handles or typed numbers; its own undo
 // and redo; a button with words for every tool (phones and tablets), Blender's keys on a computer. Stage 2: extrude,
 // inset, delete, merge and fill along the bottom, and after extrude or inset a card to adjust it (Blender's "adjust
-// last operation"). The mesh itself is mesh.js's (plain data); this file only shows it and turns taps and keys into its
-// tools.
+// last operation"). Stage 3a: loop cut (Ctrl+R) and subdivide, the card holding several numbers; moves stepping 5 cm
+// with Model Maker's snapping on. The mesh itself is mesh.js's (plain data); this file only shows it and turns taps
+// and keys into its tools.
 //   openEditMode(ctx) → { close() }
 //   ctx: { THREE, scene, camera, canvas, controls, gizmo, stage (the view's box), part (the clean part: its place and
 //     turn), mesh (to start from), geometryFor(mesh) → a BufferGeometry (modelmaker.js's), material, otherPoints (the
-//     model's other edited parts' points), otherTriangles (theirs), onDone(mesh, changed) }
+//     model's other edited parts' points), otherTriangles (theirs), snap() (Model Maker's snapping on), onDone(mesh, changed) }
 import * as M from "./mesh.js";
 
 const PICK_PX = 24; // (a point or an edge this near the finger or the pointer is picked)
@@ -53,8 +54,10 @@ export function openEditMode(ctx) {
     faces.geometry = ctx.geometryFor(mesh);
     if (old !== faces.geometry && !old.userData.shared) old.dispose(); // (modelmaker.js keeps the drawn ones: never given back here)
     triFace = [];
+    const perFace = faces.geometry.userData.faceTris; // (stage 3: as drawn: fewer where corners lie in a line)
     mesh.faces.forEach((f, i) => {
-      for (let t = 0; t < f.length - 2; t++) triFace.push(i);
+      const n = perFace ? perFace[i] : f.length - 2;
+      for (let t = 0; t < n; t++) triFace.push(i);
     });
     // (the edges, darker; the picked ones orange)
     edgeList = M.edgesOf(mesh);
@@ -209,6 +212,8 @@ export function openEditMode(ctx) {
     button("delete", "trash-2", "Delete (X)", () => runTool("remove")),
     button("merge", "minimize-2", "Merge (M)", () => runTool("merge")),
     button("fill", "paint-bucket", "Fill (F)", () => runTool("fill")),
+    button("loopcut", "ruler", "Loop cut (Ctrl+R)", () => runTool("loopCut")),
+    button("subdivide", "grid-3x3", "Subdivide", () => runTool("subdivide")),
   );
   // (typed numbers: the picked things' middle, where to move it; how much to turn it; how much bigger)
   numbers.innerHTML =
@@ -394,7 +399,7 @@ export function openEditMode(ctx) {
       if (!pts.size) return;
       remember();
       pivot.updateMatrix();
-      drag = { from: mesh, pts, inverse: pivot.matrix.clone().invert() };
+      drag = { from: mesh, pts, inverse: pivot.matrix.clone().invert(), start: pivot.position.clone() };
     } else if (drag) {
       drag = null;
       draw();
@@ -404,6 +409,22 @@ export function openEditMode(ctx) {
   let waiting = false;
   const onChange = function () {
     if (!drag) return;
+    // (stage 3: snapping on, a move goes in 5 cm steps from where the drag started, along the arrows (the world's, or the
+    // part's own when the handles are set to it); turning and sizing already step from the start)
+    if (ctx.snap && ctx.snap() && gizmo.mode === "translate") {
+      const step = 0.05;
+      const snapTo = (d) => d.set(Math.round(d.x / step) * step, Math.round(d.y / step) * step, Math.round(d.z / step) * step);
+      if (gizmo.space === "local") {
+        const d = snapTo(pivot.position.clone().sub(drag.start)); // (measured before the position is set back)
+        pivot.position.copy(drag.start).add(d);
+      }
+      else {
+        holder.updateMatrixWorld(true);
+        const w0 = holder.localToWorld(drag.start.clone());
+        const d = snapTo(holder.localToWorld(pivot.position.clone()).sub(w0));
+        pivot.position.copy(holder.worldToLocal(w0.add(d)));
+      }
+    }
     pivot.updateMatrix();
     const m = pivot.matrix.clone().multiply(drag.inverse);
     const v = new THREE.Vector3();
@@ -451,20 +472,34 @@ export function openEditMode(ctx) {
     panel();
   }
 
-  // ----- Stage 2: the shaping tools; after extrude or inset, the adjust card (redoing the tool from the shape before it)
+  // ----- Stages 2 and 3: the shaping tools; after extrude, inset, loop cut or subdivide, the adjust card (redoing the
+  // tool from the shape before it). Each tool's numbers: [key, words, low, high, step, whole number] -----
   const room = () => ({ points: M.MOST_POINTS - (ctx.otherPoints || 0), triangles: M.MOST_TRIANGLES - (ctx.otherTriangles || 0) });
-  const WHAT = { extrude: "Pulled out", inset: "Inset", remove: "Deleted", merge: "Merged", fill: "Filled" };
+  const WHAT = { extrude: "Pulled out", inset: "Inset", remove: "Deleted", merge: "Merged", fill: "Filled", loopCut: "Cut round", subdivide: "Cut smaller" };
+  const NUMBERS = {
+    extrude: (v) => [["distance", "Distance (m)", -Math.max(0.05, v.distance * 10), Math.max(0.05, v.distance * 10), 0.001, false]],
+    inset: (v) => [["thickness", "Thickness (m)", 0, Math.max(0.05, v.thickness * 10), 0.001, false]],
+    loopCut: () => [["cuts", "Cuts", 1, 10, 1, true], ["slide", "Slide", -0.9, 0.9, 0.05, false]],
+    subdivide: () => [["cuts", "Cuts", 1, 6, 1, true]],
+  };
+  const NEXT = { extrude: " · change the distance, or drag the arrows (that ends this card)", inset: " · change the thickness", loopCut: " · change the cuts or slide them", subdivide: " · change the cuts" };
   const metres = (x) => Math.round(x * 1000) / 1000 + " m";
-  function apply(tool, from, amount, each) {
-    const opts = { room: room(), each };
-    if (tool === "extrude") opts.distance = amount;
-    if (tool === "inset") opts.thickness = amount;
-    return M[tool](from.mesh, from.sel, opts);
+  const told = (tool, v) => WHAT[tool] + (tool === "extrude" ? " " + metres(v.distance) : tool === "inset" ? " " + metres(v.thickness) : v.cuts ? " (" + v.cuts + (v.cuts === 1 ? " cut)" : " cuts)") : "") + (NEXT[tool] || "");
+  function apply(tool, from, values, each) {
+    return M[tool](from.mesh, from.sel, Object.assign({ room: room(), each }, values));
+  }
+  function startValues(tool) {
+    if (tool === "extrude") return { distance: M.startAmount(mesh, sel, "extrude") };
+    if (tool === "inset") return { thickness: M.startAmount(mesh, sel, "inset") };
+    // (loop cut: the one picked edge, or in edges mode the edge picked last (never an old one from another mode))
+    if (tool === "loopCut") return { cuts: 1, slide: 0, edge: sel.mode === "edge" && sel.items.size !== 1 && lastEdge && (!sel.items.size || sel.items.has(M.edgeKey(lastEdge[0], lastEdge[1]))) ? lastEdge : undefined };
+    if (tool === "subdivide") return { cuts: 1 };
+    return {};
   }
   function runTool(tool) {
     const before = snapshot();
-    const amount = tool === "extrude" || tool === "inset" ? M.startAmount(mesh, sel, tool) : 0;
-    const got = apply(tool, before, amount, false);
+    const values = startValues(tool);
+    const got = apply(tool, before, values, false);
     if (got.why) {
       closeCard();
       note = got.why;
@@ -474,72 +509,77 @@ export function openEditMode(ctx) {
     lastEdge = null; // (tools renumber the points)
     mesh = got.mesh;
     sel = got.sel;
-    note = WHAT[tool] + (amount ? " " + metres(amount) : "") + (tool === "extrude" ? " · change the distance, or drag the arrows (that ends this card)" : tool === "inset" ? " · change the thickness" : "");
-    if (tool === "extrude" || tool === "inset") openCard(tool, before, amount, before.sel.mode === "face" || M.convert(before.mesh, before.sel, "face").items.size > 0);
+    note = told(tool, values);
+    if (NUMBERS[tool]) openCard(tool, before, values, (tool === "extrude" || tool === "inset") && (before.sel.mode === "face" || M.convert(before.mesh, before.sel, "face").items.size > 0));
     draw();
     panel();
   }
-  function openCard(tool, before, amount, faces) {
-    card = { tool, before, amount, each: false, faces };
-    const thick = tool === "inset";
+  function openCard(tool, before, values, faces) {
+    card = { tool, before, values: Object.assign({}, values), each: false, faces };
     cardBox.setAttribute("role", "group");
-    cardBox.setAttribute("aria-label", thick ? "Adjust inset" : "Adjust extrude");
-    const span = Math.max(0.05, amount * 10);
+    cardBox.setAttribute("aria-label", "Adjust " + { extrude: "extrude", inset: "inset", loopCut: "loop cut", subdivide: "subdivide" }[tool]);
     cardBox.textContent = "";
-    const label = document.createElement("label");
-    const name = document.createElement("span");
-    name.textContent = thick ? "Thickness (m)" : "Distance (m)";
-    const slider = document.createElement("input");
-    Object.assign(slider, { type: "range", min: String(thick ? 0 : -span), max: String(span), step: "0.001", value: String(amount) });
-    slider.dataset.card = "slider";
-    slider.setAttribute("aria-label", thick ? "Inset thickness (metres)" : "Extrude distance (metres)");
-    const number = document.createElement("input");
-    Object.assign(number, { inputMode: "decimal", value: String(amount) });
-    number.dataset.card = "number";
-    number.setAttribute("aria-label", thick ? "Inset thickness, typed (metres)" : "Extrude distance, typed (metres)");
-    label.append(name, slider, number);
-    cardBox.append(label);
-    if (faces) {
-      const each = button("each", "ungroup", "Each on its own", () => adjust(card.amount, !card.each), true);
-      cardBox.append(each);
-    }
-    let pending = null;
     const mine = card;
-    slider.addEventListener("input", () => {
-      // (one redo a frame while the slider moves; the words not read out at every step, only when it's let go)
-      say.setAttribute("aria-live", "off");
-      if (pending === null) requestAnimationFrame(() => { const v = pending; pending = null; if (card === mine) adjust(v, card.each); });
-      pending = Number(slider.value);
+    NUMBERS[tool](values).forEach(([key, words, lo, hi, step, whole], i) => {
+      const label = document.createElement("label");
+      const name = document.createElement("span");
+      name.textContent = words;
+      const slider = document.createElement("input");
+      Object.assign(slider, { type: "range", min: String(lo), max: String(hi), step: String(step), value: String(values[key]) });
+      slider.dataset.card = i ? "slider-" + key : "slider";
+      slider.dataset.key = key;
+      slider.setAttribute("aria-label", words + " (slider)");
+      const number = document.createElement("input");
+      Object.assign(number, { inputMode: whole ? "numeric" : "decimal", value: String(values[key]) });
+      number.dataset.card = i ? "number-" + key : "number";
+      number.dataset.key = key;
+      number.setAttribute("aria-label", words + ", typed");
+      label.append(name, slider, number);
+      cardBox.append(label);
+      let pending = null;
+      slider.addEventListener("input", () => {
+        // (one redo a frame while the slider moves; the words not read out at every step, only when it's let go)
+        say.setAttribute("aria-live", "off");
+        if (pending === null) requestAnimationFrame(() => { const v = pending; pending = null; if (card === mine) adjust(key, v, card.each); });
+        pending = Number(slider.value);
+      });
+      slider.addEventListener("change", () => say.setAttribute("aria-live", "polite"));
+      number.addEventListener("change", () => card === mine && adjust(key, Number(number.value), card.each));
     });
-    slider.addEventListener("change", () => say.setAttribute("aria-live", "polite"));
-    number.addEventListener("change", () => adjust(Number(number.value), card ? card.each : false));
+    if (faces) cardBox.append(button("each", "ungroup", "Each on its own", () => adjust(null, 0, !card.each), true));
     cardBox.hidden = false;
     syncCard();
   }
   function syncCard(force) {
     if (!card) return;
-    const slider = /** @type {HTMLInputElement} */ (cardBox.querySelector('[data-card="slider"]'));
-    const number = /** @type {HTMLInputElement} */ (cardBox.querySelector('[data-card="number"]'));
-    if (force || document.activeElement !== slider) slider.value = String(card.amount);
-    if (force || document.activeElement !== number) number.value = String(card.amount);
+    cardBox.querySelectorAll("input[data-key]").forEach((input) => {
+      if (force || document.activeElement !== input) /** @type {HTMLInputElement} */ (input).value = String(card.values[/** @type {HTMLInputElement} */ (input).dataset.key]);
+    });
     const each = cardBox.querySelector('[data-edit="each"]');
     if (each) each.setAttribute("aria-pressed", String(card.each));
   }
-  function adjust(amount, each) {
-    if (!card || !Number.isFinite(amount)) return syncCard();
-    const amt = card.tool === "inset" ? Math.max(0, amount) : Math.max(-16, Math.min(16, amount));
-    const got = apply(card.tool, card.before, amt, each);
+  function adjust(key, value, each) {
+    if (!card || (key && !Number.isFinite(value))) return syncCard(true);
+    const values = Object.assign({}, card.values);
+    if (key) {
+      const spec = NUMBERS[card.tool](card.values).find((x) => x[0] === key);
+      values[key] = spec[5] ? Math.round(value) : value;
+      if (card.tool === "inset") values.thickness = Math.max(0, values.thickness);
+      if (card.tool === "extrude") values.distance = Math.max(-16, Math.min(16, values.distance));
+      if (spec[5] || key === "slide") values[key] = Math.max(spec[2], Math.min(spec[3], values[key]));
+    }
+    const got = apply(card.tool, card.before, values, each);
     if (got.why) {
-      // (too thick, or too far: the card stays at the last amount that worked, the slider and number put back there)
+      // (too thick, too far, too many corners: the card stays at the numbers that last worked, put back there)
       note = got.why;
       syncCard(true);
       return words();
     }
     mesh = got.mesh; // (the last undo step is still the shape before the tool: no new step)
     sel = got.sel;
-    card.amount = amt;
+    card.values = values;
     card.each = each;
-    note = WHAT[card.tool] + " " + metres(amt) + (card.tool === "extrude" ? " · change the distance, or drag the arrows (that ends this card)" : " · change the thickness");
+    note = told(card.tool, values);
     syncCard();
     draw();
     panel();
@@ -550,6 +590,13 @@ export function openEditMode(ctx) {
     cardBox.hidden = true;
     cardBox.textContent = "";
   }
+  // (stage 3: while Edit Mode is open, Ctrl+R (reload: unsaved work lost), Ctrl+B and Shift+Ctrl+B never reach the
+  // browser, wherever the focus is; the tools themselves run only from the view)
+  const guard = function (e) {
+    const k = (e.key || "").toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (k === "r" || k === "b")) e.preventDefault();
+  };
+  document.addEventListener("keydown", guard, true);
 
   // ----- Keys (only while the view has them: not while typing) -----
   const keys = function (e) {
@@ -565,6 +612,7 @@ export function openEditMode(ctx) {
     if (ctrl && k === "i") return hit(() => setSel(M.invert(mesh, sel)));
     if (ctrl && (k === "+" || k === "=")) return hit(() => setSel(M.grow(mesh, sel)));
     if (ctrl && k === "-") return hit(() => setSel(M.shrink(mesh, sel)));
+    if (ctrl && k === "r" && !e.shiftKey) return hit(() => (e.repeat ? null : runTool("loopCut")));
     if (ctrl) return;
     if (e.key === "Tab") {
       // (the adjust card open: Tab goes into it (its number), never Done)
@@ -594,6 +642,7 @@ export function openEditMode(ctx) {
     if (!open) return;
     open = false;
     document.removeEventListener("keydown", keys, true);
+    document.removeEventListener("keydown", guard, true);
     canvas.removeEventListener("pointerdown", onDown);
     canvas.removeEventListener("pointermove", onMove);
     canvas.removeEventListener("pointerup", onUp);
@@ -617,5 +666,5 @@ export function openEditMode(ctx) {
 
   setMode("face");
   panel();
-  return { close, get mesh() { return mesh; }, get selection() { return sel; }, tap, boxPick, runTool, adjust, get card() { return card && { tool: card.tool, amount: card.amount, each: card.each }; } };
+  return { close, get mesh() { return mesh; }, get selection() { return sel; }, tap, boxPick, runTool, adjust, get card() { return card && { tool: card.tool, amount: Object.values(card.values).find((x) => typeof x === "number"), values: Object.assign({}, card.values), each: card.each }; } };
 }

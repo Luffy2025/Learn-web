@@ -168,6 +168,50 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
       key("x");
       check(JSON.stringify(ed.mesh) === refused && /whole shape/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent), "X on every point: refused (\"the whole shape\"), nothing changed");
       for (const id of ["extrude", "inset", "delete", "merge", "fill"]) check(editButton(id), "a " + id + " button");
+      // (stage 3a: loop cut by Ctrl+R and its card; Ctrl+R in the card's box never reloads; subdivide; the moves' 5 cm steps)
+      for (let k = 0; k < 40 && JSON.stringify(ed.mesh) !== start2 && !editButton("undo").disabled; k++) editButton("undo").click();
+      editButton("edge").click();
+      const e01 = ed.mesh.faces[top].slice(0, 2);
+      const mid01 = [0, 1, 2].map((k) => (ed.mesh.points[e01[0]][k] + ed.mesh.points[e01[1]][k]) / 2);
+      ed.tap(...onScreen(mid01, cubePart), false, false);
+      check(ed.selection.items.size === 1, "an edge of the top picked");
+      const ctrlR = new KeyboardEvent("keydown", { key: "r", ctrlKey: true, bubbles: true, cancelable: true });
+      document.body.dispatchEvent(ctrlR);
+      check(ctrlR.defaultPrevented && ed.mesh.faces.length === 10 && ed.card && ed.card.tool === "loopCut" && ed.selection.items.size === 4, "Ctrl+R: a loop cut round the cube (10 faces), its card, the new ring picked");
+      const cutsBox = card().querySelector('[data-card="number"]');
+      cutsBox.value = "3";
+      cutsBox.dispatchEvent(new Event("change"));
+      check(ed.mesh.faces.length === 18 && ed.card.values.cuts === 3 && card().querySelector('[data-card="slider-slide"]'), "the card's cuts to 3: 18 faces; its slide there too");
+      const inBox = new KeyboardEvent("keydown", { key: "r", ctrlKey: true, bubbles: true, cancelable: true });
+      cutsBox.focus();
+      cutsBox.dispatchEvent(inBox);
+      check(inBox.defaultPrevented && ed.mesh.faces.length === 18, "Ctrl+R typed in the card's box: never reaches the browser (no reload), nothing else done");
+      editButton("undo").click();
+      check(JSON.stringify(ed.mesh) === start2, "one Undo: the cube before the loop cut");
+      editButton("face").click();
+      ed.tap(...onScreen(middleOf(ed.mesh, ed.mesh.faces[top]), cubePart), false, false);
+      editButton("subdivide").click();
+      check(ed.mesh.faces.length === 9 && ed.card && ed.card.tool === "subdivide" && ed.selection.items.size === 4, "Subdivide the top: 4 faces (9 in all), its card");
+      editButton("undo").click();
+      ed.tap(...onScreen(middleOf(ed.mesh, ed.mesh.faces[top]), cubePart), false, false);
+      const g = mm().gizmo();
+      const yTop = () => ed.mesh.faces[top].map((v) => ed.mesh.points[v][1]);
+      const nudge = () => { g.dispatchEvent({ type: "dragging-changed", value: true }); g.object.position.y += 0.07; g.dispatchEvent({ type: "objectChange" }); g.dispatchEvent({ type: "dragging-changed", value: false }); };
+      const y1 = yTop();
+      nudge();
+      const stepOn = yTop().map((v, i) => v - y1[i]);
+      mmButton('[data-tool="snap"]').click();
+      const y2 = yTop();
+      nudge();
+      const stepOff = yTop().map((v, i) => v - y2[i]);
+      mmButton('[data-tool="snap"]').click();
+      g.setSpace("local");
+      const y3 = yTop();
+      nudge();
+      const stepLocal = yTop().map((v, i) => v - y3[i]);
+      g.setSpace("world");
+      check(stepLocal.every((d) => Math.abs(d - 0.05) < 1e-6), "…with the handles set to the part's own directions too (" + stepLocal[0].toFixed(3) + ")");
+      check(stepOn.every((d) => Math.abs(d - 0.05) < 1e-6) && stepOff.every((d) => Math.abs(d - 0.07) < 1e-6), "snapping on: a 7 cm drag moves the points 5 cm (" + stepOn[0].toFixed(3) + "); off: 7 cm (" + stepOff[0].toFixed(3) + ")");
       for (let k = 0; k < 40 && JSON.stringify(ed.mesh) !== start2 && !editButton("undo").disabled; k++) editButton("undo").click();
       check(JSON.stringify(ed.mesh) === start2, "undo all the way: the cube as it was before the tools");
       editButton("face").click();
@@ -177,6 +221,20 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
     editButton("done").click();
     check(await until(() => !mm().editing() && !document.querySelector("#worldModelMaker.mmEditing") && mm().model().parts[0].s === "mesh"), "Done: the cube's a mesh part, the panels back");
     check(mm().model().parts[0].k.join() === "1,1,1", "…its size folded into its points");
+    // (stage 3a: the smooth angle: an edited part's own slider, saved; hidden for a part that isn't a mesh; Model Maker's
+    // own move snapping back after Done)
+    const smooth = mmButton('[data-slider="look-Smooth angle"]');
+    check(smooth && !smooth.closest(".mmSlider").hidden && mm().gizmo().translationSnap === 0.05, "a mesh part has a Smooth angle slider; Model Maker's move snapping back on after Done");
+    smooth.value = "0";
+    smooth.dispatchEvent(new Event("input"));
+    smooth.dispatchEvent(new Event("change"));
+    check(mm().model().parts[0].ma === 0, "Smooth angle 0: saved on the part (every edge sharp)");
+    mmButton('[data-shape]').click();
+    await until(() => mm().model().parts.length === 2);
+    check(smooth.closest(".mmSlider").hidden, "…hidden for a part that isn't a mesh");
+    mmButton('[data-act="remove"]').click();
+    await until(() => mm().model().parts.length === 1);
+    mm().pick(0);
     // (the review's fixes: a mesh part sized after editing keeps its size when edited again; the panels that could change
     // the model are out of the way; Close counts what you did in Edit Mode)
     mm().pick(0);

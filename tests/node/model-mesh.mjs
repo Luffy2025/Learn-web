@@ -261,5 +261,68 @@ check(M.middle(c, M.pointsOf(c, { mode: "face", items: new Set([1]) })).every((v
   check(M.startAmount(cube(), F([top]), "extrude") === 0.1 && M.startAmount(cube(), F([top]), "inset") === 0.25, "extrude starts at a tenth of the picked faces' size, inset at a quarter of their shortest edge");
 }
 
+// ----- Stage 3a: loop cut and subdivide (every result whole, its open edges as long as before, nothing turned over) -----
+{
+  const F = (items) => ({ mode: "face", items: new Set(items) });
+  const E = (keys) => ({ mode: "edge", items: new Set(keys) });
+  const n = (r) => (r.mesh ? [M.count(r.mesh).points, M.count(r.mesh).faces].join("/") : r.why);
+  const open = (m) => M.halfEdges(m).list.filter((h) => h.twin < 0).reduce((t, h) => t + Math.hypot(...[0, 1, 2].map((k) => m.points[h.to][k] - m.points[h.from][k])), 0);
+  const sound = (before, r) => r && r.mesh && M.whole(r.mesh).ok && Math.abs(open(r.mesh) - open(before)) < 1e-9;
+  const c = cube();
+  const lc = M.loopCut(c, E(["0,1"]), {});
+  check(sound(c, lc) && n(lc) === "12/10" && lc.sel.mode === "edge" && lc.sel.items.size === 4, "loop cut round a cube: 12 points, 10 faces, the new ring's 4 edges picked (" + n(lc) + ")");
+  const lc3 = M.loopCut(c, E(["0,1"]), { cuts: 3 });
+  check(sound(c, lc3) && n(lc3) === "20/18", "3 cuts: 20 points, 18 faces");
+  const sl = M.loopCut(c, E(["0,1"]), { slide: 0.5 });
+  check(sound(c, sl) && sl.mesh.points.slice(8).every((p) => Math.abs(p[0] - 0.25) < 1e-9), "a slide of 0.5 moves the whole ring the same way (every new point at x 0.25)");
+  const cy = cylinder(8);
+  const up = M.loopCut(cy, E(["0,1"]), {});
+  check(sound(cy, up) && n(up) === "24/18" && up.mesh.faces[8].length === 8 && up.mesh.faces[9].length === 8 && up.sel.items.size === 8, "round a cylinder's side from an upright edge: a closed ring of 8 new points, the caps untouched");
+  const rim = M.loopCut(cy, E(["0,2"]), {});
+  check(sound(cy, rim) && rim.mesh.faces[8].length === 9 && rim.mesh.faces[9].length === 9, "from a rim edge: cut from the side face only, both caps gaining its new points (9 corners)");
+  check(/too many corners/.test(M.loopCut(cylinder(28), E(["0,2"]), { cuts: 5 }).why || ""), "a rim edge with 5 cuts on a 28-sided cylinder refused (a 33-cornered cap)");
+  const g = grid(3, 1, false);
+  const tg = M.fromFaces(g.points.concat([[2, 0, 0]]), g.faces.concat([[3, 7, 8]]));
+  const stop = M.loopCut(tg, E(["0,4"]), {});
+  check(sound(tg, stop) && stop.mesh.faces[3].length === 4, "a ring stopping at a triangle: the triangle gains the new point (4 corners), open edges as long");
+  check(/Pick one edge/.test(M.loopCut(cy, E(["0,2", "2,4"]), {}).why || "") && /Pick one edge/.test(M.loopCut(M.fromFaces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]]), E(["0,1"]), {}).why || ""), "two edges, or no four-sided face, refused");
+  check(/points this model/.test(M.loopCut(c, E(["0,1"]), { room: { points: 11, triangles: 999 } }).why || ""), "loop cut past the limits refused");
+  check(JSON.stringify(M.loopCut(c, E(["0,1"]), { cuts: 2, slide: 0.3 }).mesh) === JSON.stringify(M.loopCut(c, E(["0,1"]), { cuts: 2, slide: 0.3 }).mesh), "redoing with the same numbers gives the same shape");
+  // (subdivide)
+  const sd = M.subdivide(c, F([3]), {});
+  check(sound(c, sd) && n(sd) === "13/9" && sd.mesh.faces.filter((f) => f.length === 5).length === 4 && sd.sel.items.size === 4, "subdivide a cube's top: 4 faces, its 4 neighbours gaining a point each (" + n(sd) + ")");
+  check(sound(c, M.subdivide(c, F([3]), { cuts: 2 })) && n(M.subdivide(c, F([3]), { cuts: 2 })) === "20/14", "cuts 2: a 3 × 3 grid");
+  const tri = M.fromFaces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]]);
+  check(sound(tri, M.subdivide(tri, F([0]), {})) && n(M.subdivide(tri, F([0]), {})) === "6/4" && n(M.subdivide(tri, F([0]), { cuts: 2 })) === "10/9", "a triangle: 4, then 9 triangles");
+  const cap = M.subdivide(cy, F([8]), {});
+  check(sound(cy, cap) && n(cap) === "25/25", "a cylinder's cap: its edges cut, a fan of 16 triangles round its middle, the sides gaining points");
+  const all = M.subdivide(c, F([0, 1, 2, 3, 4, 5]), {});
+  check(sound(c, all) && n(all) === "26/24", "a whole cube subdivided: 26 points, 24 faces, nothing coming apart");
+  check(/Pick faces/.test(M.subdivide(c, F([]), {}).why || ""), "nothing picked: refused");
+  const big = cylinder(30);
+  check(/too many corners/.test(M.subdivide(big, F([0]), { cuts: 2 }).why || "") === false, "subdividing a side face beside a 30-cornered cap: the cap gains 2 points (32 corners), fine");
+  check(/too many corners/.test(M.subdivide(big, F([0, 1]), { cuts: 2 }).why || ""), "…two side faces: the cap would have 34 corners: refused");
+  // (the drawing: the smooth angle decides the shading; a face with corners in a line drawn whole; a twisted face never
+  // drawn with a hole)
+  const normals = (g) => new Set([...Array(g.attributes.normal.count).keys()].map((i) => [0, 1, 2].map((k) => g.attributes.normal.array[i * 3 + k].toFixed(3)).join(","))).size;
+  check(normals(MM.geometryOfMesh(c, 0)) === 6 && normals(MM.geometryOfMesh(c, 180)) === 8, "a cube drawn with smooth angle 0: 6 flat sides; with 180: smooth at its 8 corners");
+  const lined = sd.mesh.faces.findIndex((f) => f.length === 5);
+  const gl = MM.geometryOfMesh(M.fromFaces(sd.mesh.points, [sd.mesh.faces[lined]]), 30);
+  check(gl.userData.faceTris[0] >= 2 && gl.attributes.position.count === gl.userData.faceTris[0] * 3, "a face with a corner in a straight line drawn whole, its triangles counted as drawn (" + gl.userData.faceTris[0] + ")");
+  const bow = MM.geometryOfMesh(M.fromFaces([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]], [[0, 1, 2, 3]]), 30);
+  check(bow.userData.faceTris[0] === 2, "a twisted (bow-tie) face: drawn as a whole fan (2 triangles), never with a hole");
+  // (times on a big mesh: a 40 × 40 grid, 1,681 points)
+  const g40 = grid(40, 40, false);
+  const t0 = Date.now();
+  const lcBig = M.loopCut(g40, E(["0,1"]), { cuts: 2 });
+  const t1 = Date.now();
+  M.loopCut(g40, E(["0,1"]), { cuts: 3 }); // (a second time from the same shape: the card's redo)
+  const t2 = Date.now();
+  const sdBig = M.subdivide(g40, F([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), { cuts: 2 });
+  const t3 = Date.now();
+  check(lcBig.mesh && sdBig.mesh, "loop cut and subdivide on a 1,681-point grid");
+  console.log("on a 1,681-point grid: loop cut " + (t1 - t0) + " ms, again from the same shape " + (t2 - t1) + " ms, subdivide 10 faces " + (t3 - t2) + " ms");
+}
+
 console.log((failed ? "Model mesh: " + failed + " failed, " : "Model mesh: ") + passed + " checks passed");
 if (failed) process.exit(1);

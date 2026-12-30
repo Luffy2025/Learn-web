@@ -2076,6 +2076,9 @@ html[data-theme="dark"] .worldLink {
   color: var(--sr-plum);
   font-size: 13px;
 }
+.mmSlider[hidden] {
+  display: none;
+}
 .mmEditCard label {
   display: flex;
   align-items: center;
@@ -2129,6 +2132,12 @@ html[data-theme="dark"] .worldLink {
   }
   .worldModelMaker.mmEditing .mmTop {
     display: none;
+  }
+  .mmEditCard {
+    flex-wrap: nowrap; /* (its numbers in one row: a phone on its side keeps a third of the view) */
+  }
+  .mmEditCard input[type="range"] {
+    width: 110px;
   }
   .worldModelMaker.mmEditing .mmStage {
     height: calc(100dvh - 16px - var(--safe-top, 0px) - var(--safe-bottom, 0px));

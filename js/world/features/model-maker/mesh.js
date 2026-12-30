@@ -555,3 +555,214 @@ export function startAmount(mesh, sel, tool) {
   for (const v of pts) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], mesh.points[v][k])), (hi[k] = Math.max(hi[k], mesh.points[v][k]));
   return round(Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 10);
 }
+
+// ----- Stage 3a's tools (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, "The contract: stage 3"): loop cut and subdivide.
+// Checked more than stage 2's: the shape's open edges as long as before (a seam coming apart adds to them, and whole()
+// allows open edges), and no new edge under 2 mm (saving rounds points to whole millimetres).
+//   loopCut(mesh, sel, { edge: [a, b], cuts, slide, room })   subdivide(mesh, sel, { cuts, room })
+const kept = new WeakMap(); // (a mesh's open length and short edges, worked out once: the card redoes from the same one)
+function remembered(mesh, key, fn) {
+  if (!kept.has(mesh)) kept.set(mesh, {});
+  const m = kept.get(mesh);
+  if (!(key in m)) m[key] = fn(mesh);
+  return m[key];
+}
+function openLength(mesh) {
+  let n = 0;
+  for (const h of halfEdges(mesh).list) if (h.twin === -1) n += length(sub(mesh.points[h.to], mesh.points[h.from]));
+  return n;
+}
+function shortEdges(mesh) {
+  let n = 0;
+  for (const [a, b] of edgesOf(mesh)) if (length(sub(mesh.points[a], mesh.points[b])) < 0.002) n++;
+  return n;
+}
+function sound(before, next, sel, room, why, turned) {
+  const over = fits(next, room);
+  if (over) return { why: over };
+  if (!whole(next).ok || Math.abs(openLength(next) - remembered(before, "open", openLength)) > 1e-6) return { why };
+  for (const [newFace, oldFace] of turned) if (dot(faceArea(next, next.faces[newFace]), faceArea(before, before.faces[oldFace])) <= 0) return { why };
+  if (shortEdges(next) > remembered(before, "short", shortEdges)) return { why: "That would make pieces too small to keep (under 2 mm)." };
+  return { mesh: next, sel };
+}
+// (points along an edge from u to v, made once per edge and shared by everything on it)
+function edgePoints(mesh, points, made, u, v, ts) {
+  const k = edgeKey(u, v);
+  if (!made.has(k)) {
+    const [a, b] = u < v ? [u, v] : [v, u];
+    made.set(k, ts.map((t) => (points.push(add3(mesh.points[a], times(sub(mesh.points[b], mesh.points[a]), t))), points.length - 1)));
+  }
+  const list = made.get(k);
+  return u < v ? list : list.slice().reverse();
+}
+// (faces that weren't cut gain the new points on their edges, in the order they run along each)
+function gainPoints(faces, made, skip) {
+  faces.forEach((f, i) => {
+    if (skip.has(i)) return;
+    const out = [];
+    let grew = false;
+    for (let c = 0; c < f.length; c++) {
+      const u = f[c];
+      const v = f[(c + 1) % f.length];
+      out.push(u);
+      const k = edgeKey(u, v);
+      if (made.has(k)) {
+        const list = made.get(k);
+        out.push(...(u < v ? list : list.slice().reverse()));
+        grew = true;
+      }
+    }
+    if (grew) faces[i] = out;
+  });
+}
+export function loopCut(mesh, sel, opts = {}) {
+  const why = "Pick one edge across four-sided faces to cut round.";
+  const cuts = Math.max(1, Math.min(10, Math.round(Number(opts.cuts) || 1)));
+  const slide = Math.max(-0.9, Math.min(0.9, Number(opts.slide) || 0));
+  const edge = opts.edge || (sel.mode === "edge" && sel.items.size === 1 ? [...sel.items][0].split(",").map(Number) : null);
+  if (!edge) return { why };
+  const he = halfEdges(mesh);
+  const [a, b] = edge;
+  const quad = (h) => h !== undefined && h !== -1 && mesh.faces[he.list[h].face].length === 4;
+  const h1 = he.at(a, b);
+  const h2 = he.at(b, a);
+  if (!quad(h1) && !quad(h2)) return { why };
+  // (the ring: each crossed face, and each cut edge as (start, end) on one side of the ring all round)
+  const crossed = new Map(); // (face → [its half-edge in, its half-edge out])
+  const rails = [[a, b]];
+  const railOf = new Map([[edgeKey(a, b), [a, b]]]);
+  let closed = false;
+  const walk = (h, flip) => {
+    while (quad(h)) {
+      const x = he.list[h];
+      if (crossed.has(x.face)) return x.face;
+      const f = mesh.faces[x.face];
+      const o = { from: f[(x.corner + 2) % 4], to: f[(x.corner + 3) % 4] };
+      crossed.set(x.face, [h, he.at(o.from, o.to)]);
+      const rail = flip ? [o.from, o.to] : [o.to, o.from];
+      const k = edgeKey(o.from, o.to);
+      if (railOf.has(k)) return "closed";
+      railOf.set(k, rail);
+      rails.push(rail);
+      const t = he.list[he.at(o.from, o.to)].twin;
+      if (t === -1) return null;
+      h = t;
+    }
+    return null;
+  };
+  const first = quad(h1) ? walk(h1, false) : null;
+  if (typeof first === "number") return { why: "That ring crosses itself." };
+  if (first === "closed") closed = true;
+  if (!closed && quad(h2)) {
+    const second = walk(h2, true);
+    if (second !== null) return { why: second === "closed" ? why : "That ring crosses itself." };
+  }
+  // (the new points on each cut edge, from its start to its end)
+  const ts = [];
+  for (let k = 1; k <= cuts; k++) ts.push((k + slide) / (cuts + 1));
+  const points = mesh.points.map((p) => p.slice());
+  const made = new Map();
+  // (edgePoints keeps each edge's points from its lower-numbered end: a rail starting at its higher end gets 1 − t)
+  for (const [s, e] of rails) edgePoints(mesh, points, made, s, e, s < e ? ts : ts.map((t) => 1 - t).reverse());
+  const faces = mesh.faces.map((f) => f.slice());
+  const items = new Set();
+  const turned = [];
+  for (const [face, [hin]] of crossed) {
+    const f = mesh.faces[face];
+    const c = he.list[hin].corner;
+    const p = [0, 1, 2, 3].map((k) => f[(c + k) % 4]);
+    const A = [p[0], ...edgePoints(mesh, points, made, p[0], p[1], ts), p[1]];
+    const B = [p[3], ...edgePoints(mesh, points, made, p[3], p[2], ts), p[2]];
+    for (let j = 0; j <= cuts; j++) {
+      const q = [A[j], A[j + 1], B[j + 1], B[j]];
+      if (j === 0) faces[face] = q;
+      else faces.push(q);
+      turned.push([j === 0 ? face : faces.length - 1, face]);
+      if (j > 0) items.add(edgeKey(A[j], B[j]));
+    }
+  }
+  gainPoints(faces, made, new Set(crossed.keys()));
+  if (faces.some((f) => f.length > MOST_CORNERS)) return { why: "That would make a face with too many corners (up to " + MOST_CORNERS + ")." };
+  return sound(mesh, { points, faces }, { mode: "edge", items }, opts.room, why, turned);
+}
+export function subdivide(mesh, sel, opts = {}) {
+  const why = "These faces can't be cut smaller here.";
+  const cuts = Math.max(1, Math.min(6, Math.round(Number(opts.cuts) || 1)));
+  const picked = [...facesOf(mesh, sel)];
+  if (!picked.length) return { why: "Pick faces to subdivide." };
+  const m = cuts + 1;
+  const ts = [];
+  for (let k = 1; k <= cuts; k++) ts.push(k / m);
+  const points = mesh.points.map((p) => p.slice());
+  const made = new Map();
+  const faces = mesh.faces.map((f) => f.slice());
+  const items = new Set();
+  const turned = [];
+  const lerp = (p, q, t) => add3(p, times(sub(q, p), t));
+  for (const face of picked) {
+    const f = mesh.faces[face];
+    const out = [];
+    const P = (i) => mesh.points[f[i]];
+    if (f.length === 4) {
+      const grid = [];
+      for (let j = 0; j <= m; j++) {
+        grid.push([]);
+        for (let i = 0; i <= m; i++) {
+          let v;
+          if (j === 0) v = [f[0], ...edgePoints(mesh, points, made, f[0], f[1], ts), f[1]][i];
+          else if (j === m) v = [f[3], ...edgePoints(mesh, points, made, f[3], f[2], ts), f[2]][i];
+          else if (i === 0) v = [f[0], ...edgePoints(mesh, points, made, f[0], f[3], ts), f[3]][j];
+          else if (i === m) v = [f[1], ...edgePoints(mesh, points, made, f[1], f[2], ts), f[2]][j];
+          else {
+            points.push(lerp(lerp(P(0), P(1), i / m), lerp(P(3), P(2), i / m), j / m));
+            v = points.length - 1;
+          }
+          grid[j].push(v);
+        }
+      }
+      for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) out.push([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]);
+    } else if (f.length === 3) {
+      const e01 = [f[0], ...edgePoints(mesh, points, made, f[0], f[1], ts), f[1]];
+      const e02 = [f[0], ...edgePoints(mesh, points, made, f[0], f[2], ts), f[2]];
+      const e12 = [f[1], ...edgePoints(mesh, points, made, f[1], f[2], ts), f[2]];
+      const Q = new Map();
+      const q = (i, j) => {
+        const k = i + "," + j;
+        if (!Q.has(k)) {
+          let v;
+          if (j === 0) v = e01[i];
+          else if (i === 0) v = e02[j];
+          else if (i + j === m) v = e12[j];
+          else {
+            points.push(add3(P(0), add3(times(sub(P(1), P(0)), i / m), times(sub(P(2), P(0)), j / m))));
+            v = points.length - 1;
+          }
+          Q.set(k, v);
+        }
+        return Q.get(k);
+      };
+      for (let j = 0; j < m; j++)
+        for (let i = 0; i + j < m; i++) {
+          out.push([q(i, j), q(i + 1, j), q(i, j + 1)]);
+          if (i + j < m - 1) out.push([q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)]);
+        }
+    } else {
+      // (a bigger face: its edges cut, then a fan of triangles round its middle)
+      const ring = [];
+      for (let c = 0; c < f.length; c++) ring.push(f[c], ...edgePoints(mesh, points, made, f[c], f[(c + 1) % f.length], ts));
+      points.push(middle(mesh, new Set(f)));
+      const mid = points.length - 1;
+      for (let c = 0; c < ring.length; c++) out.push([mid, ring[c], ring[(c + 1) % ring.length]]);
+    }
+    out.forEach((g, i) => {
+      const at = i === 0 ? face : faces.length;
+      if (i === 0) faces[face] = g;
+      else faces.push(g);
+      items.add(at);
+      turned.push([at, face]);
+    });
+  }
+  gainPoints(faces, made, new Set([...items]));
+  if (faces.some((f) => f.length > MOST_CORNERS)) return { why: "That would make a face with too many corners (up to " + MOST_CORNERS + ")." };
+  return sound(mesh, { points, faces }, { mode: "face", items }, opts.room, why, turned);
+}

@@ -43,8 +43,17 @@ const mm = () => window.worldModelMakerOpen;
     document.querySelector('#worldModelMaker [data-edit="extrude"]').click();
     const card = document.querySelector("#worldModelMaker .mmEditCard");
     check(ed.mesh.faces.length === 10 && !card.hidden && onScreen(card) && uncovered() >= innerHeight / 3, "Extrude: its card on the screen, " + uncovered() + " px uncovered");
+    // (stage 3a: the loop cut card, with its two numbers in one row, still leaving a third of the view)
+    document.querySelector('#worldModelMaker [data-edit="undo"]').click();
+    document.querySelector('#worldModelMaker [data-edit="edge"]').click();
+    const e = ed.mesh.faces[top].slice(0, 2);
+    const em = [0, 1, 2].map((k) => (ed.mesh.points[e[0]][k] + ed.mesh.points[e[1]][k]) / 2);
+    const ep = new V(em[0] + part.p[0], em[1] + part.p[1], em[2] + part.p[2]).project(mm().camera);
+    ed.tap(r.left + ((ep.x + 1) / 2) * r.width, r.top + ((1 - ep.y) / 2) * r.height, false, false);
+    document.querySelector('#worldModelMaker [data-edit="loopcut"]').click();
+    check(ed.card && ed.card.tool === "loopCut" && !card.hidden && onScreen(card) && uncovered() >= innerHeight / 3, "Loop cut: its card (cuts and slide) on the screen, " + uncovered() + " px uncovered");
     document.querySelector('#worldModelMaker [data-edit="done"]').click();
-    check(await until(() => !mm().editing() && mm().model().parts[0].s === "mesh"), "Done: the pulled-out cube kept");
+    check(await until(() => !mm().editing() && mm().model().parts[0].s === "mesh"), "Done: the cut cube kept");
     log("DONE");
   } catch (e) {
     log("ERROR", e && e.stack ? e.stack.split(String.fromCharCode(10)).join(" | ") : e);
