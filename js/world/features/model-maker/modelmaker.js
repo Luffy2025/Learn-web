@@ -30,7 +30,7 @@ import { TransformControls } from "../../../vendor/three/TransformControls.js";
 import { RoundedBoxGeometry } from "../../../vendor/three/RoundedBoxGeometry.js";
 import { mergeGeometries, toCreasedNormals } from "../../../vendor/three/BufferGeometryUtils.js";
 import { cottageTextures } from "../../render/cottage.js";
-import { decode as decodeMesh, encode as encodeMesh, count as countMesh, MOST_POINTS, MOST_TRIANGLES } from "./mesh.js";
+import { decode as decodeMesh, encode as encodeMesh, count as countMesh, whole as wholeMesh, MOST_POINTS, MOST_TRIANGLES } from "./mesh.js";
 import { meshOfTriangles } from "./shapes-to-mesh.js";
 import { openEditMode } from "./edit-mode.js";
 
@@ -369,6 +369,7 @@ export function geometryOfMesh(mesh, angle) {
   const pos = [];
   const uv = [];
   const faceTris = []; // (each face's drawn triangles: corners less two, or fewer where corners lie in a straight line)
+  const src = []; // (each drawn corner's point: Edit Mode moves the drawn shape in place while a drag or a slider runs)
   if (mesh)
     for (const f of mesh.faces) {
       const pts = f.map((i) => mesh.points[i]);
@@ -385,6 +386,7 @@ export function geometryOfMesh(mesh, angle) {
       const [ua, va] = big === 0 ? [2, 1] : big === 1 ? [0, 2] : [0, 1]; // (the face laid on the plane it most faces)
       let tris = null;
       if (pts.length === 3) tris = [[0, 1, 2]];
+      else if (pts.length === 4 && convexQuad(pts, ua, va)) tris = [[0, 1, 2], [0, 2, 3]]; // (the common case, quickly)
       else {
         const flat = pts.map((p) => new THREE.Vector2(p[ua], p[va]));
         if (THREE.ShapeUtils.isClockWise(flat)) flat.reverse();
@@ -408,6 +410,7 @@ export function geometryOfMesh(mesh, angle) {
         const cr = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
         const order = cr[0] * nrm[0] + cr[1] * nrm[1] + cr[2] * nrm[2] < 0 ? [t[0], t[2], t[1]] : t;
         for (const i of order) {
+          src.push(f[i]);
           pos.push(...pts[i]);
           uv.push(pts[i][ua] / TEXTURE_SIZE, pts[i][va] / TEXTURE_SIZE);
         }
@@ -418,7 +421,22 @@ export function geometryOfMesh(mesh, angle) {
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   const out = toCreasedNormals(g, ((Number.isFinite(angle) ? angle : 30) * Math.PI) / 180 + 1e-4);
   out.userData.faceTris = faceTris;
+  out.userData.src = src;
   return out;
+}
+// (a four-sided face that's convex laid flat: every turn the same way round)
+function convexQuad(pts, ua, va) {
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % 4];
+    const c = pts[(i + 2) % 4];
+    const z = (b[ua] - a[ua]) * (c[va] - b[va]) - (b[va] - a[va]) * (c[ua] - b[ua]);
+    if (Math.abs(z) < 1e-12) return false;
+    if (sign && Math.sign(z) !== sign) return false;
+    sign = Math.sign(z);
+  }
+  return true;
 }
 function meshGeometry(q) {
   const key = q.mv + "|" + q.mf + "|" + q.ma;
@@ -1431,6 +1449,7 @@ export function openModelMaker(host, options) {
   patBox.appendChild(upload);
   // Sliders: look (roughness, metal, pattern size), move, size, turn
   const sliders = [];
+  let redrawSoon = false;
   const slider = function (group, words, get, set, lo, hi, step, show) {
     const row = document.createElement("label");
     row.className = "mmSlider";
@@ -1455,7 +1474,11 @@ export function openModelMaker(host, options) {
       }
       set(q, Number(input.value));
       value.textContent = Number(input.value).toFixed(step < 1 ? 2 : 0);
-      redraw();
+      // (one redraw a frame: the Smooth angle remakes a whole edited part's shading)
+      if (!redrawSoon) {
+        redrawSoon = true;
+        requestAnimationFrame(() => ((redrawSoon = false), redraw()));
+      }
     });
     input.addEventListener("change", function () {
       started = false;
@@ -1836,6 +1859,8 @@ export function openModelMaker(host, options) {
       angle = got.angle;
     }
     if (!start) return;
+    // (the final review: a few shapes at odd sizes don't join into a whole mesh: said plainly, never "too many points")
+    if (!wholeMesh(start).ok) return window.tellUser("This shape can't be edited at this size", { words: "Change its size a little, then try Edit shape again." });
     let otherTriangles = 0;
     const others = model.parts.reduce(function (n, x, i) {
       if (i === at || x.s !== "mesh") return n;
@@ -1867,10 +1892,12 @@ export function openModelMaker(host, options) {
         applySnap(); // (Model Maker's own snapping back)
         box.classList.remove("mmEditing");
         const part = model.parts[index];
-        if (!part || (!edited && part.s === "mesh")) return update();
+        const back = box.querySelector('[data-tool="editshape"]');
+        if (back) back.focus({ preventScroll: true }); // (the keyboard back where it was)
+        if (!part || !edited) return update(); // (R1: a shape only looked at in Edit Mode stays the shape it was)
         // (a shape you went into becomes a mesh part from then on: the same look, its size folded into its points)
         change(function () {
-          for (const k of ["e"]) delete part[k];
+          delete part.e;
           Object.assign(part, { s: "mesh", ma: angle, k: [1, 1, 1] }, encodeMesh(mesh));
         });
       },

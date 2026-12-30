@@ -1,4 +1,4 @@
-// Sunrise World: Model Maker's Edit Mode (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, stages 1 and 2): one part's shape edited
+// Sunrise World: Model Maker's Edit Mode (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, stages 1 to 3): one part's shape edited
 // the way Blender's Edit Mode does it: its points, edges and faces drawn on top; pick them (tap, add, box, a loop, all,
 // grow, shrink, invert); move, turn and size what's picked with Model Maker's handles or typed numbers; its own undo
 // and redo; a button with words for every tool (phones and tablets), Blender's keys on a computer. Stage 2: extrude,
@@ -85,7 +85,7 @@ export function openEditMode(ctx) {
     // (the picked faces, a see-through orange over them)
     // (from the drawn triangles themselves: a many-cornered face with a dent is covered exactly, never spilled over)
     const fp = [];
-    const pickedSet = M.convert(mesh, sel, "face").items;
+    const pickedSet = (pickedNow = M.convert(mesh, sel, "face").items);
     const drawn = faces.geometry.attributes.position.array;
     triFace.forEach((f, t) => {
       if (pickedSet.has(f)) for (let k = 0; k < 9; k++) fp.push(drawn[t * 9 + k]);
@@ -101,6 +101,37 @@ export function openEditMode(ctx) {
     } else gizmo.detach();
     words();
   }
+  // (the final review: while a drag or the card's slider moves points but keeps every face, the drawn shape, its edges,
+  // points and the picked faces are moved in place (no new geometry each frame); draw() makes them whole again after)
+  let pickedNow = new Set();
+  function moveOnly() {
+    const src = faces.geometry.userData.src;
+    const fa = faces.geometry.attributes.position;
+    if (!src || !fa || fa.count !== src.length) return draw();
+    const put = (attr, i, p) => attr.setXYZ(i, p[0], p[1], p[2]);
+    for (let i = 0; i < src.length; i++) put(fa, i, mesh.points[src[i]]);
+    fa.needsUpdate = true;
+    const ea = edges.geometry.attributes.position;
+    if (ea && ea.count === edgeList.length * 2) {
+      edgeList.forEach(([a, b], k) => (put(ea, 2 * k, mesh.points[a]), put(ea, 2 * k + 1, mesh.points[b])));
+      ea.needsUpdate = true;
+    }
+    const pa = points.geometry.attributes.position;
+    if (pa && pa.count === mesh.points.length) {
+      mesh.points.forEach((p, i) => put(pa, i, p));
+      pa.needsUpdate = true;
+    }
+    const pf = pickedFaces.geometry.attributes.position;
+    if (pf) {
+      let k = 0;
+      triFace.forEach((f, t) => {
+        if (pickedNow.has(f)) for (let c = 0; c < 3 && k < pf.count; c++) put(pf, k++, mesh.points[src[t * 3 + c]]);
+      });
+      pf.needsUpdate = true;
+    }
+    for (const o of [faces, edges, points, pickedFaces]) o.geometry.computeBoundingSphere();
+  }
+  const sameFaces = (a, b) => a.length === b.length && a.every((f, i) => f.length === b[i].length && f.every((v, c) => v === b[i][c]));
   function setGeometry(object, positions, colours) {
     object.geometry.dispose();
     const g = new THREE.BufferGeometry();
@@ -110,7 +141,7 @@ export function openEditMode(ctx) {
   }
 
   // ----- Undo: copies of the mesh and what was picked, within UNDO_BYTES -----
-  const bytes = (m) => m.points.length * 48 + m.faces.reduce((n, f) => n + 16 + f.length * 8, 0);
+  const bytes = (m) => m.points.length * 90 + m.faces.reduce((n, f) => n + 48 + f.length * 8, 0); // (what a browser really keeps for each)
   const snapshot = () => ({ mesh, sel: { mode: sel.mode, items: new Set(sel.items) } });
   function remember() {
     closeCard();
@@ -247,7 +278,8 @@ export function openEditMode(ctx) {
     const kind = { point: ["point", "points"], edge: ["edge", "edges"], face: ["face", "faces"] }[sel.mode];
     const used = ctx.otherPoints + mesh.points.length;
     const next = boxOn ? "Drag a box over what to pick" : n ? (tool === "move" ? "Drag the arrows to move them" : tool === "turn" ? "Drag the rings to turn them" : "Drag the handles to size them") + " · or type numbers" : "Tap " + (sel.mode === "point" ? "a point" : sel.mode === "edge" ? "an edge" : "a face") + " to pick it" + (add ? " (adding)" : "");
-    say.textContent = (note || (n ? n + " " + kind[n === 1 ? 0 : 1] + " picked" : "Nothing picked") + " · " + next) + " · " + used.toLocaleString() + " of " + M.MOST_POINTS.toLocaleString() + " points";
+    const text = (note || (n ? n + " " + kind[n === 1 ? 0 : 1] + " picked" : "Nothing picked") + " · " + next) + " · " + used.toLocaleString() + " of " + M.MOST_POINTS.toLocaleString() + " points · " + ((ctx.otherTriangles || 0) + M.count(mesh).triangles).toLocaleString() + " of " + M.MOST_TRIANGLES.toLocaleString() + " triangles";
+    if (say.textContent !== text) say.textContent = text; // (a screen reader hears it once, not every frame)
   }
 
   // ----- Picking -----
@@ -402,7 +434,16 @@ export function openEditMode(ctx) {
       pivot.updateMatrix();
       drag = { from: mesh, pts, inverse: pivot.matrix.clone().invert(), start: pivot.position.clone() };
     } else if (drag) {
+      // (the final review: a move past 16 m from the part's middle, or to no number at all, is undone in words (saving
+      // would squash it); a drag that moved nothing leaves no undo step)
+      const from = drag.from;
       drag = null;
+      const bad = mesh.points.some((p) => p.some((x) => !Number.isFinite(x) || Math.abs(x) > 16));
+      if (bad) {
+        mesh = from;
+        undo.pop();
+        note = "That goes too far from the part's middle.";
+      } else if (mesh === from || mesh.points.every((p, i) => p === from.points[i] || (p[0] === from.points[i][0] && p[1] === from.points[i][1] && p[2] === from.points[i][2]))) undo.pop();
       draw();
       panel();
     }
@@ -410,6 +451,8 @@ export function openEditMode(ctx) {
   let waiting = false;
   const onChange = function () {
     if (!drag) return;
+    // (sizing never goes through nothing to minus: that would turn the picked faces inside out)
+    if (gizmo.mode === "scale") pivot.scale.set(Math.max(0.01, pivot.scale.x), Math.max(0.01, pivot.scale.y), Math.max(0.01, pivot.scale.z));
     // (stage 3: snapping on, a move goes in 5 cm steps from where the drag started, along the arrows (the world's, or the
     // part's own when the handles are set to it); turning and sizing already step from the start)
     if (ctx.snap && ctx.snap() && gizmo.mode === "translate") {
@@ -434,12 +477,7 @@ export function openEditMode(ctx) {
       waiting = true;
       requestAnimationFrame(function () {
         waiting = false;
-        if (!drag) return;
-        const keep = [pivot.position.clone(), pivot.quaternion.clone(), pivot.scale.clone()];
-        draw();
-        pivot.position.copy(keep[0]);
-        pivot.quaternion.copy(keep[1]);
-        pivot.scale.copy(keep[2]);
+        if (drag) moveOnly(); // (the handles stay where they are; draw() at the drag's end)
       });
     }
   };
@@ -466,14 +504,19 @@ export function openEditMode(ctx) {
       m.makeTranslation(mid.x, mid.y, mid.z).multiply(new THREE.Matrix4().makeRotationAxis(axis, (value * Math.PI) / 180)).multiply(new THREE.Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z));
       input.value = "0";
     }
-    remember();
     const v = new THREE.Vector3();
-    mesh = { points: mesh.points.map((p, i) => (pts.has(i) ? v.set(p[0], p[1], p[2]).applyMatrix4(m).toArray() : p)), faces: mesh.faces };
+    const moved = { points: mesh.points.map((p, i) => (pts.has(i) ? v.set(p[0], p[1], p[2]).applyMatrix4(m).toArray() : p)), faces: mesh.faces };
+    if (moved.points.some((p) => p.some((x) => !Number.isFinite(x) || Math.abs(x) > 16))) {
+      note = "That goes too far from the part's middle.";
+      return panel();
+    }
+    remember();
+    mesh = moved;
     draw();
     panel();
   }
 
-  // ----- Stages 2 and 3: the shaping tools; after extrude, inset, loop cut or subdivide, the adjust card (redoing the
+  // ----- Stages 2 and 3: the shaping tools; after extrude, inset, loop cut, subdivide or bevel, the adjust card (redoing the
   // tool from the shape before it). Each tool's numbers: [key, words, low, high, step, whole number] -----
   const room = () => ({ points: M.MOST_POINTS - (ctx.otherPoints || 0), triangles: M.MOST_TRIANGLES - (ctx.otherTriangles || 0) });
   const WHAT = { extrude: "Pulled out", inset: "Inset", remove: "Deleted", merge: "Merged", fill: "Filled", loopCut: "Cut round", subdivide: "Cut smaller", bevel: "Bevelled" };
@@ -488,7 +531,11 @@ export function openEditMode(ctx) {
   const metres = (x) => Math.round(x * 1000) / 1000 + " m";
   const told = (tool, v) => (tool === "bevel" && v.points ? WHAT.bevel + " " + metres(v.width) + " · change the width" : "") || WHAT[tool] + (tool === "extrude" ? " " + metres(v.distance) : tool === "inset" ? " " + metres(v.thickness) : tool === "bevel" ? " " + metres(v.width) + (v.points ? "" : ", " + v.steps + (v.steps === 1 ? " step" : " steps")) : v.cuts ? " (" + v.cuts + (v.cuts === 1 ? " cut)" : " cuts)") : "") + (NEXT[tool] || "");
   function apply(tool, from, values, each) {
-    return M[tool](from.mesh, from.sel, Object.assign({ room: room(), each }, values));
+    try {
+      return M[tool](from.mesh, from.sel, Object.assign({ room: room(), each }, values));
+    } catch (e) {
+      return { why: "That can't be done here." }; // (never a broken shape, and always words)
+    }
   }
   function startValues(tool, pick) {
     const sel = pick; // (what the tool works on)
@@ -546,10 +593,15 @@ export function openEditMode(ctx) {
       slider.addEventListener("input", () => {
         // (one redo a frame while the slider moves; the words not read out at every step, only when it's let go)
         say.setAttribute("aria-live", "off");
+        sliding = true;
         if (pending === null) requestAnimationFrame(() => { const v = pending; pending = null; if (card === mine) adjust(key, v, card.each); });
         pending = Number(slider.value);
       });
-      slider.addEventListener("change", () => say.setAttribute("aria-live", "polite"));
+      slider.addEventListener("change", () => {
+        say.setAttribute("aria-live", "polite");
+        sliding = false;
+        if (card === mine) (draw(), panel()); // (let go: the shape drawn whole, its shading made again)
+      });
       number.addEventListener("change", () => card === mine && adjust(key, Number(number.value), card.each));
     });
     if (faces) cardBox.append(button("each", "ungroup", "Each on its own", () => adjust(null, 0, !card.each), true));
@@ -582,15 +634,22 @@ export function openEditMode(ctx) {
       syncCard(true);
       return words();
     }
+    const moving = sameFaces(mesh.faces, got.mesh.faces) && sel.mode === got.sel.mode;
     mesh = got.mesh; // (the last undo step is still the shape before the tool: no new step)
     sel = got.sel;
     card.values = values;
     card.each = each;
     note = told(card.tool, values);
     syncCard();
-    draw();
-    panel();
+    if (moving && sliding) {
+      moveOnly(); // (the same faces, points moved: in place while the slider runs; whole again when it's let go)
+      words();
+    } else {
+      draw();
+      panel();
+    }
   }
+  let sliding = false;
   function closeCard() {
     if (!card) return;
     card = null;
@@ -608,6 +667,7 @@ export function openEditMode(ctx) {
   // ----- Keys (only while the view has them: not while typing) -----
   const keys = function (e) {
     const t = e.target;
+    if (e.key === "Escape" && card && t && cardBox.contains(t)) return (e.preventDefault(), e.stopImmediatePropagation(), closeCard(), panel(), canvas.focus && canvas.focus()); // (Escape in the card: it closes)
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     // (only for the view: the pointer over it, or nothing else has the keys; never under an open dialog)
     if (document.querySelector("dialog[open]") || !(t === document.body || t === canvas || canvas.matches(":hover"))) return;
@@ -623,9 +683,12 @@ export function openEditMode(ctx) {
     if (ctrl && k === "b") return hit(() => (e.repeat ? null : runTool("bevel", e.shiftKey)));
     if (ctrl) return;
     if (e.key === "Tab") {
-      // (the adjust card open: Tab goes into it (its number), never Done)
+      // (Tab is Done only from the view itself (never Shift+Tab, never from a button: keyboard users move between the
+      // buttons); the adjust card open: Tab goes into it)
       const typedBox = card && /** @type {HTMLInputElement} */ (cardBox.querySelector('[data-card="number"]'));
-      return typedBox ? hit(() => typedBox.focus()) : hit(close);
+      if (typedBox) return hit(() => typedBox.focus());
+      if (e.shiftKey || !(t === canvas || (t === document.body && canvas.matches(":hover")))) return;
+      return hit(close);
     }
     if (k === "1" || k === "2" || k === "3") return hit(() => setMode(["point", "edge", "face"][Number(k) - 1]));
     if (k === "a") return hit(pickAll);
@@ -674,5 +737,6 @@ export function openEditMode(ctx) {
 
   setMode("face");
   panel();
-  return { close, get mesh() { return mesh; }, get selection() { return sel; }, tap, boxPick, runTool, adjust, get card() { return card && { tool: card.tool, amount: Object.values(card.values).find((x) => typeof x === "number"), values: Object.assign({}, card.values), each: card.each }; } };
+  btn("face").focus({ preventScroll: true }); // (the keyboard starts on the bar, not lost on the page)
+  return { close, get mesh() { return mesh; }, get selection() { return sel; }, tap, boxPick, runTool, adjust, get drawnFaces() { return faces; }, get card() { return card && { tool: card.tool, amount: Object.values(card.values).find((x) => typeof x === "number"), values: Object.assign({}, card.values), each: card.each }; } };
 }

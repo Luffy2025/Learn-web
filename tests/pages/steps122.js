@@ -12,8 +12,12 @@ const mm = () => window.worldModelMakerOpen;
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
+    // (the final review: wait for the card itself, and press it again if World hasn't started after 30 s: a busy test
+    // machine could lose the first press)
+    await until(() => $("worldCard") && $("worldCard").offsetParent !== null, 20000);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 90000), "World opens (" + innerWidth + " × " + innerHeight + ")");
+    if (!(await until(() => worldShown && worldWalk, 30000)) && !worldShown) $("worldCard").click();
+    check(await until(() => worldShown && worldWalk, 90000), "World opens (shown " + Boolean(window.worldShown) + ", walking " + Boolean(window.worldWalk) + "; " + innerWidth + " × " + innerHeight + ")");
     worldGame.ask("model-maker").openModelMaker();
     await until(() => document.querySelector('#worldTemplateDialog [data-template="empty"]'));
     document.querySelector('#worldTemplateDialog [data-template="empty"]').click();

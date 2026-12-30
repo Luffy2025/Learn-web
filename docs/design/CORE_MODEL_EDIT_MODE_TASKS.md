@@ -11,10 +11,10 @@ or the design, a test failing twice for the same reason (not a known flaky one).
 ## The board
 | Stage | Tasks | Status |
 |---|---|---|
-| 1: the format, the look, the picking | T1.1 ☑ · T1.2 ☑ · T1.3 ☑ · T1.4 ☑ · T1.5 ☑ · T1.6 ☑ · T1.7 ☑ · T1.7b ☑ · T1.8 ☑ · T1.9 ☑ · T1.10 ☑ · T1.11 ☑ · T1.12 ☑ | ☐ |
-| 2: extrude, inset, delete, merge, fill, adjust | T2.1 ☐ · T2.2 ☐ · T2.3 ☐ · T2.4 ☐ · T2.5 ☐ | ☐ |
-| 3: loop cut, bevel, subdivide, snapping | T3.1 ☐ · T3.2 ☐ · T3.3 ☐ · T3.4 ☐ · T3.5 ☐ | ☐ |
-| Final reviews | the full set (REVIEWS.md) | ☐ |
+| 1: the format, the look, the picking | T1.1 ☑ · T1.2 ☑ · T1.3 ☑ · T1.4 ☑ · T1.5 ☑ · T1.6 ☑ · T1.7 ☑ · T1.7b ☑ · T1.8 ☑ · T1.9 ☑ · T1.10 ☑ · T1.11 ☑ · T1.12 ☑ | ☑ (signed off 30 Dec) |
+| 2: extrude, inset, delete, merge, fill, adjust | T2.1 ☑ · T2.2 ☑ · T2.3 ☑ · T2.4 ☑ · T2.5 ☑ (the real-phone Stop: left to the product owner) | ☑ (signed off 30 Dec) |
+| 3: loop cut, bevel, subdivide, snapping | T3.1 ☑ · T3.2 ☑ · T3.3 ☑ · T3.4 ☑ · T3.5 ☑ (built as 3a and 3b; the real-phone Stop: left to the product owner) | ☑ |
+| Final reviews | the full set (REVIEWS.md): five fresh reviewers, 30 Dec | ☑ (fixed; the PRD's "Final review") |
 
 ## Stage 1: the format, the look, the picking (the riskiest first)
 
@@ -255,3 +255,14 @@ record and docs (new T1.12).
 - 21 Dec 2026 · T1.12 · decision record 0009; `modelmaker.js`'s header; TESTING.md (steps81, steps82, model-mesh.mjs).
 - 21 Dec 2026 · Stage 1 review · 4 Major, 6 Minor, 1 Nit: fixed or written in the PRD's Result · after: `npm run check`
   (model-mesh 149), steps81 40/40, steps82 12/12, steps64 31/31, steps73 41/41 (their template-dialog wait 8 → 20 s).
+- 30 Dec 2026 · Stage 2 (T2.1 to T2.5) · extrude, inset, delete, merge, fill and the adjust card; the phone layout (the top
+  bar one sideways row; a phone on its side) · model-mesh 175, steps81 60, steps82 22, steps122 7 (new) · stage review
+  (1 Major: Loop with an old edge) fixed · signed off.
+- 30 Dec 2026 · Stage 3a (T3.1, T3.3, T3.4) · loop cut, subdivide, snapping (5 cm steps from each drag's start), the
+  Smooth angle slider; faces with corners in a line drawn whole · model-mesh 197, steps81 71 · stage review (1 Major:
+  twisted faces drawn with a hole) fixed; the new snapping test found a real bug (moves in the part's own directions
+  didn't move): fixed.
+- 30 Dec 2026 · Stage 3b (T3.2) · bevel edges and points · model-mesh 216, steps81 75 · stage review (1 Major: a
+  cylinder's rim bevelled lopsided) fixed.
+- 30 Dec 2026 · The final review (five fresh reviewers, every lens) · 1 Blocker (a drag or slider rebuilt the whole
+  drawn shape every frame), Majors, Minors: fixed or written in the PRD's "Final review" · model-mesh 223.

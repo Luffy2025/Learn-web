@@ -24,5 +24,6 @@ saved form must stay plain, checked numbers.
 - An old page can't read mesh parts (it drops them); a page that can't read parts it opened refuses to save when a
   newer Sunrise exists ("Reload to save"). Tabs left open from before this release have no such guard: they'd drop
   mesh parts if they saved such a model (the version bump makes a reload likely first).
-- New tools (Stage 2, 3) change only `mesh.js` and `edit-mode.js`: the saved form stays.
+- New tools (Stage 2, 3) keep the saved form as it is. (As built: mostly `mesh.js` and `edit-mode.js`; stage 3 also
+  changed `modelmaker.js`: the Smooth angle slider, how faces are drawn, snapping, and the CSS for the phone layout.)
 - Placed models still have no collision (as before).

@@ -304,12 +304,6 @@ function fits(mesh, room) {
   if (mesh.points.some((p) => p.some((x) => Math.abs(x) > REACH / 1000))) return "That goes too far from the part's middle.";
   return "";
 }
-function done(mesh, sel, room, broken) {
-  const over = fits(mesh, room);
-  if (over) return { why: over };
-  if (!whole(mesh).ok) return { why: broken };
-  return { mesh, sel };
-}
 // (the picked faces in groups: faces sharing an edge are one region; `each`: every face on its own)
 function regions(mesh, faces, each) {
   const list = [...faces];
@@ -391,9 +385,8 @@ export function extrude(mesh, sel, opts = {}) {
     const way = times(unit(group.reduce((s, i) => add3(s, faceArea(mesh, mesh.faces[i])), [0, 0, 0])), distance);
     for (const [, c] of copy) out.points[c] = add3(out.points[c], way);
   }
-  const { mesh: next, map } = compact({ points: out.points, faces: out.faces });
-  void map;
-  return done(next, { mode: "face", items: new Set(faces) }, opts.room, "These faces can't be pulled out here.");
+  const { mesh: next } = compact({ points: out.points, faces: out.faces });
+  return sound(mesh, next, { mode: "face", items: new Set(faces) }, opts.room, "These faces can't be pulled out here.", [...faces].map((i) => [i, i]));
 }
 function extrudeEdges(mesh, sel, distance, room) {
   if (sel.mode === "face" || !sel.items.size) return { why: "Pick faces, or open edges, to extrude." };
@@ -426,7 +419,7 @@ function extrudeEdges(mesh, sel, distance, room) {
   const faces = mesh.faces.map((f) => f.slice());
   for (const e of open) faces.push([e.b, e.a, copy.get(e.a), copy.get(e.b)]);
   const items = new Set(open.map((e) => edgeKey(copy.get(e.a), copy.get(e.b))));
-  return done({ points, faces }, { mode: "edge", items }, room, "These edges can't be pulled out here.");
+  return sound(mesh, { points, faces }, { mode: "edge", items }, room, "These edges can't be pulled out here.", [], null, false);
 }
 export function inset(mesh, sel, opts = {}) {
   const thickness = Math.max(0, Number(opts.thickness) || 0);
@@ -462,7 +455,7 @@ export function inset(mesh, sel, opts = {}) {
     const now = faceArea(next, next.faces[i]);
     if (dot(was, now) <= 1e-9 * length(was) * length(was)) return { why: "Too thick for these faces." };
   }
-  return done(next, { mode: "face", items: new Set(faces) }, opts.room, "These faces can't be inset here.");
+  return sound(mesh, next, { mode: "face", items: new Set(faces) }, opts.room, "These faces can't be inset here.", [...faces].map((i) => [i, i]), "Too thick for these faces.");
 }
 export function remove(mesh, sel, opts = {}) {
   if (!sel.items.size) return { why: "Nothing picked to delete." };
@@ -472,7 +465,7 @@ export function remove(mesh, sel, opts = {}) {
   const faces = mesh.faces.filter((f, i) => !gone(f, i));
   if (faces.length === mesh.faces.length) return { why: "Nothing picked to delete." };
   if (!faces.length) return { why: "That's the whole shape: delete the part instead." };
-  return done(compact({ points: mesh.points, faces }).mesh, { mode: sel.mode, items: new Set() }, opts.room, "That can't be deleted here.");
+  return sound(mesh, compact({ points: mesh.points, faces }).mesh, { mode: sel.mode, items: new Set() }, opts.room, "That can't be deleted here.", [], null, false);
 }
 export function merge(mesh, sel, opts = {}) {
   const pts = pointsOf(mesh, sel);
@@ -497,11 +490,11 @@ export function merge(mesh, sel, opts = {}) {
   const drop = new Set();
   for (const list of byShape.values()) if (list.length === 2) list.forEach((i) => drop.add(i));
   else if (list.length > 2) return { why: "These can't be merged here." };
-  const kept = faces.filter((_, i) => !drop.has(i));
-  if (!kept.length) return { why: "That would merge away the whole shape." };
-  const { mesh: next, map } = compact({ points, faces: kept });
+  const survivors = faces.filter((_, i) => !drop.has(i));
+  if (!survivors.length) return { why: "That would merge away the whole shape." };
+  const { mesh: next, map } = compact({ points, faces: survivors });
   const items = new Set(map.has(m) ? [map.get(m)] : []);
-  return done(next, { mode: "point", items }, opts.room, "These can't be merged here.");
+  return sound(mesh, next, { mode: "point", items }, opts.room, "These can't be merged here.", [], null, false);
 }
 export function fill(mesh, sel, opts = {}) {
   const why = "Pick all the edges round one hole to fill it.";
@@ -538,7 +531,7 @@ export function fill(mesh, sel, opts = {}) {
     made.push(faces.length);
     faces.push(face);
   }
-  return done({ points: mesh.points, faces }, { mode: "face", items: new Set(made) }, opts.room, why);
+  return sound(mesh, { points: mesh.points, faces }, { mode: "face", items: new Set(made) }, opts.room, why, [], null, false);
 }
 export function startAmount(mesh, sel, tool) {
   const round = (x) => Math.max(0.01, Math.round(x * 1000) / 1000);
@@ -584,10 +577,22 @@ function shortEdges(mesh) {
   for (const [a, b] of edgesOf(mesh)) if (length(sub(mesh.points[a], mesh.points[b])) < 0.002) n++;
   return n;
 }
-function sound(before, next, sel, room, why, turned, turnedWhy) {
+// (every tool's result: inside the room; whole; for the tools that only cut or move (keepOpen), the open edges exactly as
+// long as before (a crack adds to them); a closed shape never turned inside out (its volume stays the same sign); no
+// face turned over against the one it came from; no new edge under 2 mm)
+function volume(mesh) {
+  let v = 0;
+  for (const f of mesh.faces) for (let i = 1; i < f.length - 1; i++) v += dot(mesh.points[f[0]], cross(mesh.points[f[i]], mesh.points[f[i + 1]]));
+  return v / 6;
+}
+function sound(before, next, sel, room, why, turned, turnedWhy, keepOpen = true) {
   const over = fits(next, room);
   if (over) return { why: over };
-  if (!whole(next).ok || Math.abs(openLength(next) - remembered(before, "open", openLength)) > 1e-6) return { why };
+  if (!whole(next).ok) return { why };
+  const openBefore = remembered(before, "open", openLength);
+  const openNow = openLength(next);
+  if (keepOpen && Math.abs(openNow - openBefore) > 1e-6) return { why };
+  if (openBefore === 0 && openNow === 0 && remembered(before, "volume", volume) * volume(next) <= 0) return { why: turnedWhy || why };
   for (const [newFace, oldFace] of turned) if (dot(faceArea(next, next.faces[newFace]), faceArea(before, before.faces[oldFace])) <= 0) return { why: turnedWhy || why };
   if (shortEdges(next) > remembered(before, "short", shortEdges)) return { why: "That would make pieces too small to keep (under 2 mm)." };
   return { mesh: next, sel };
@@ -776,8 +781,8 @@ export function subdivide(mesh, sel, opts = {}) {
 
 // ----- Stage 3b: bevel (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, "The contract: stage 3", 3b). Edges: each picked edge
 // (faces mode: the picked faces' edges) becomes a strip of `steps` faces, `width` measured along the edges beside it,
-// the steps on a curve between the strip's sides (a quadratic curve through the old corner's pull: more steps,
-// rounder). Built for points where three edges meet (one, two or three of them bevelled) and for two bevelled edges
+// the steps on a curve between the strip's sides (more steps,
+// rounder: a circular arc). Built for points where three edges meet (one, two or three of them bevelled) and for two bevelled edges
 // passing straight through a point where four meet; anything else refused. Points: each picked point's corner cut off.
 //   bevel(mesh, sel, { width, steps, room })
 export function bevel(mesh, sel, opts = {}) {
@@ -802,7 +807,7 @@ export function bevel(mesh, sel, opts = {}) {
       const t = he.list[he.list[h].prev].twin; // (the next edge round: the twin of the edge coming into v in this face)
       if (t === -1) return null;
       h = t;
-      if (h === start) return out;
+      if (h === start) return out.length === mesh.faces.filter((f) => f.includes(v)).length ? out : null; // (a pinched point: two fans of faces, refused)
     }
     return null;
   };
@@ -975,6 +980,7 @@ function bevelPoints(mesh, sel, width, room) {
       h = t;
       if (h === start) break;
     }
+    if (ring.length !== mesh.faces.filter((f) => f.includes(v)).length) return { why }; // (a pinched point: two fans of faces)
     caps.push({ v, ring });
   }
   for (const { v, ring } of caps) {
@@ -993,11 +999,10 @@ function bevelPoints(mesh, sel, width, room) {
     const x = caps.find((cap) => cap.v === v).ring.find((r) => r.face === i);
     return x.swap;
   }));
-  for (const { v, ring } of caps) {
+  for (const { ring } of caps) {
     // (the cap runs round the point's edges in turn: each face's new corner on its way out)
     items.add(replaced.length);
     replaced.push(ring.map((x) => x.swap[1]));
-    void v;
   }
   const { mesh: next } = compact({ points, faces: replaced });
   return sound(mesh, next, { mode: "face", items }, room, why, mesh.faces.map((_, i) => [i, i]), "Too wide for these points.");

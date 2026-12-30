@@ -14,6 +14,9 @@ const shot = async () => { await frames(4); const c = document.createElement("ca
 const diff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return d / (a.length / 4) / 3; };
 // (a point of the edited part on the screen: its place in the part, the part's place in the model)
 const onScreen = (p, part) => { const V = mm().camera.position.constructor; const v = new V(p[0] + part.p[0], p[1] + part.p[1], p[2] + part.p[2]).project(mm().camera); const r = mm().canvas.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; };
+// (the final review: leaving Edit Mode without a change keeps a shape the shape it was (R1): a no-change step (all
+// picked, sized 100 %) makes it a mesh part where a check needs one)
+const touch = () => { editButton("all").click(); const k = document.querySelector('#worldModelMaker [data-num="s"]'); k.value = "100"; k.dispatchEvent(new Event("change")); };
 const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.points[v][k], 0) / f.length);
 (async () => {
   try {
@@ -24,8 +27,12 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
+    // (the final review: wait for the card itself, and press it again if World hasn't started after 30 s: a busy test
+    // machine could lose the first press)
+    await until(() => $("worldCard") && $("worldCard").offsetParent !== null, 20000);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 90000), "World opens");
+    if (!(await until(() => worldShown && worldWalk, 30000)) && !worldShown) $("worldCard").click();
+    check(await until(() => worldShown && worldWalk, 90000), "World opens (shown " + Boolean(window.worldShown) + ", walking " + Boolean(window.worldWalk) + "; " + innerWidth + " × " + innerHeight + ")");
     document.getElementById("worldApp").scrollIntoView();
     $("worldBuildButton").click();
     await until(() => worldBuilder);
@@ -49,6 +56,7 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
       const before = await shot();
       const ed = mm().edit();
       if (!ed) { bad.push(s + " (no Edit Mode)"); continue; }
+      touch();
       ed.close();
       await until(() => !mm().editing());
       const part = mm().model().parts[1];
@@ -66,6 +74,10 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
     let ed = mm().edit();
     check(ed && document.querySelector("#worldModelMaker.mmEditing") && editButton("face").getAttribute("aria-pressed") === "true", "the cube in Edit Mode: faces picked by default; the other panels out of the way");
     const cubePart = mm().model().parts[0];
+    // (the final review: the keyboard starts on the bar; Tab from a button moves on, never Done; Tab from the view is Done)
+    check(document.activeElement === editButton("face"), "the keyboard starts on the Faces button");
+    editButton("face").dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    check(mm().editing() === ed, "Tab from a button doesn't close Edit Mode");
     const top = ed.mesh.faces.findIndex((f) => f.every((v) => ed.mesh.points[v][1] > 0.2));
     ed.tap(...onScreen(middleOf(ed.mesh, ed.mesh.faces[top]), cubePart), false, false);
     check(ed.selection.mode === "face" && ed.selection.items.size === 1 && ed.selection.items.has(top), "tap the top face: it's picked");
@@ -111,8 +123,11 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
     const [fx, fy] = onScreen(middleOf(ed.mesh, ed.mesh.faces[(top + 1) % 6]), cubePart);
     const c = mm().canvas;
     const pe = (type, id, x, yy) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: yy, bubbles: true, pointerType: "touch", isPrimary: id === 11 }));
-    pe("pointerdown", 11, fx, fy); pe("pointerdown", 12, fx + 40, fy); pe("pointerup", 12, fx + 40, fy); pe("pointerup", 11, fx, fy);
-    check([...ed.selection.items].join() === before2, "two fingers on the view: nothing picked or changed");
+    const shape2 = JSON.stringify(ed.mesh);
+    pe("pointerdown", 11, fx, fy); pe("pointerdown", 12, fx + 40, fy);
+    for (let k = 1; k <= 5; k++) { pe("pointermove", 11, fx - k * 6, fy + k * 4); pe("pointermove", 12, fx + 40 + k * 6, fy - k * 4); }
+    pe("pointerup", 12, fx + 70, fy - 20); pe("pointerup", 11, fx - 30, fy + 20);
+    check([...ed.selection.items].join() === before2 && JSON.stringify(ed.mesh) === shape2, "two fingers moving on the view: nothing picked, the shape unchanged");
 
     // ----- Stage 2: the shaping tools by their keys; the adjust card; undo after adjusting; the card ends with a drag -----
     {
@@ -131,10 +146,21 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
       num.value = "0.3";
       num.dispatchEvent(new Event("change"));
       check(Math.abs(topY() - (y0 + 0.3)) < 1e-6 && ed.mesh.faces.length === 10, "the card's distance changed to 0.3: the top 0.3 m up (was " + first + "), still one extrude");
+      // (the final review: the slider moves the drawn shape in place while it runs, and draws it whole when let go)
+      const slider = card().querySelector('[data-card="slider"]');
+      slider.value = "0.2";
+      slider.dispatchEvent(new Event("input"));
+      await frames(3);
+      const facesMesh = ed.drawnFaces;
+      const ys = facesMesh ? [...Array(facesMesh.geometry.attributes.position.count).keys()].map((i) => facesMesh.geometry.attributes.position.getY(i)) : [];
+      check(Math.abs(topY() - (y0 + 0.2)) < 1e-6 && ys.length && Math.abs(Math.max(...ys) - (y0 + 0.2)) < 1e-4, "the slider at 0.2: the shape and its drawing 0.2 m up while it moves (moved in place)");
+      slider.dispatchEvent(new Event("change"));
+      await frames(2);
+      check(Math.abs(topY() - (y0 + 0.2)) < 1e-6 && ed.card.values.distance === 0.2, "let go: the same shape drawn whole, the card at 0.2");
       editButton("undo").click();
       check(JSON.stringify(ed.mesh) === before && !ed.card && card().hidden, "one Undo after adjusting: the shape from before the extrude, the card gone");
       editButton("redo").click();
-      check(Math.abs(topY() - (y0 + 0.3)) < 1e-6, "Redo: the 0.3 m extrude back");
+      check(Math.abs(topY() - (y0 + 0.2)) < 1e-6, "Redo: the extrude as last adjusted (0.2 m) back");
       key("e");
       check(ed.card && !card().hidden, "E again: a new card");
       mm().gizmo().dispatchEvent({ type: "dragging-changed", value: true });
@@ -162,7 +188,7 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
       ed.tap(...onScreen(ed.mesh.points[two[1]], cubePart), true, false);
       const pts = ed.mesh.points.length;
       key("m");
-      check(ed.selection.items.size === 0 || ed.mesh.points.length === pts - 1 || /merged/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent), "M: two points merged into one, or said why not");
+      check(ed.mesh.points.length === pts - 1 && ed.selection.items.size === 1, "M: two points next to each other merged into one (" + pts + " to " + ed.mesh.points.length + ")");
       const refused = JSON.stringify(ed.mesh);
       editButton("all").click();
       key("x");
@@ -233,7 +259,33 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
       ed.tap(...onScreen(ed.mesh.points[ed.mesh.faces[top][0]], cubePart), false, false);
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "B", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
       check(ed.mesh.faces.length === 7 && ed.card && ed.card.tool === "bevel" && !card().querySelector('[data-card="number-steps"]'), "Shift+Ctrl+B: the point's corner cut off (7 faces), its card with the width only");
-      for (let k = 0; k < 40 && JSON.stringify(ed.mesh) !== start2 && !editButton("undo").disabled; k++) editButton("undo").click();
+      // (the final review: one Undo after each tool, pressed by its button, gives back exactly the shape before it)
+      const toStart = () => { for (let k = 0; k < 40 && JSON.stringify(ed.mesh) !== start2 && !editButton("undo").disabled; k++) editButton("undo").click(); };
+      const pickTop = () => (editButton("face").click(), ed.tap(...onScreen(middleOf(ed.mesh, ed.mesh.faces[top]), cubePart), false, false));
+      const pickEdge = () => { editButton("edge").click(); const q = ed.mesh.faces[top].slice(0, 2); ed.tap(...onScreen([0, 1, 2].map((k) => (ed.mesh.points[q[0]][k] + ed.mesh.points[q[1]][k]) / 2), cubePart), false, false); };
+      const pickTwo = () => { editButton("point").click(); const q = ed.mesh.faces[top].slice(0, 2); ed.tap(...onScreen(ed.mesh.points[q[0]], cubePart), false, false); ed.tap(...onScreen(ed.mesh.points[q[1]], cubePart), true, false); };
+      const undoBad = [];
+      for (const [id, pick] of [["extrude", pickTop], ["inset", pickTop], ["delete", pickTop], ["subdivide", pickTop], ["loopcut", pickEdge], ["bevel", pickEdge], ["merge", pickTwo]]) {
+        toStart();
+        pick();
+        const was = JSON.stringify(ed.mesh);
+        editButton(id).click();
+        const changedIt = JSON.stringify(ed.mesh) !== was;
+        editButton("undo").click();
+        if (!changedIt || JSON.stringify(ed.mesh) !== was) undoBad.push(id + (changedIt ? "" : " (did nothing)"));
+      }
+      toStart();
+      pickTop();
+      editButton("delete").click();
+      editButton("edge").click();
+      editButton("all").click();
+      const holed = JSON.stringify(ed.mesh);
+      editButton("fill").click();
+      const filled = JSON.stringify(ed.mesh) !== holed;
+      editButton("undo").click();
+      if (!filled || JSON.stringify(ed.mesh) !== holed) undoBad.push("fill");
+      check(!undoBad.length, "each tool by its button (extrude, inset, delete, subdivide, loop cut, bevel, merge, fill), then one Undo: exactly the shape before" + (undoBad.length ? " (not: " + undoBad.join(", ") + ")" : ""));
+      toStart();
       check(JSON.stringify(ed.mesh) === start2, "undo all the way: the cube as it was before the tools");
       editButton("face").click();
     }
@@ -249,7 +301,7 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
     smooth.value = "0";
     smooth.dispatchEvent(new Event("input"));
     smooth.dispatchEvent(new Event("change"));
-    check(mm().model().parts[0].ma === 0, "Smooth angle 0: saved on the part (every edge sharp)");
+    check(mm().model().parts[0].ma === 0, "Smooth angle 0: saved on the part");
     mmButton('[data-shape]').click();
     await until(() => mm().model().parts.length === 2);
     check(smooth.closest(".mmSlider").hidden, "…hidden for a part that isn't a mesh");
@@ -310,7 +362,7 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
     mm().set((q) => delete q.l);
 
     // ----- The draw calls and triangles while editing a big mesh (two pillows and the cube: about 3,400 points) -----
-    for (let k = 0; k < 2; k++) { mmButton('[data-shape="pillow"]').click(); await until(() => mm().model().parts.length === 2 + k); mm().edit().close(); await until(() => !mm().editing()); }
+    for (let k = 0; k < 2; k++) { mmButton('[data-shape="pillow"]').click(); await until(() => mm().model().parts.length === 2 + k); mm().edit(); touch(); mm().editing().close(); await until(() => !mm().editing()); }
     mm().pick(2);
     ed = mm().edit();
     await frames(3);

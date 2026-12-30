@@ -13,8 +13,12 @@ const mm = () => window.worldModelMakerOpen;
     FB.me = addUser("sam", "sam@drawlab.invalid", "password1");
     await afterLogIn(); await wait(300);
     await openApp("dashboard"); await wait(200);
+    // (the final review: wait for the card itself, and press it again if World hasn't started after 30 s: a busy test
+    // machine could lose the first press)
+    await until(() => $("worldCard") && $("worldCard").offsetParent !== null, 20000);
     $("worldCard").click();
-    check(await until(() => worldShown && worldWalk, 90000), "World opens (" + innerWidth + " × " + innerHeight + ")");
+    if (!(await until(() => worldShown && worldWalk, 30000)) && !worldShown) $("worldCard").click();
+    check(await until(() => worldShown && worldWalk, 90000), "World opens (shown " + Boolean(window.worldShown) + ", walking " + Boolean(window.worldWalk) + "; " + innerWidth + " × " + innerHeight + ")");
     worldGame.ask("model-maker").openModelMaker(); // (not waited for: it waits for the template you pick)
     await until(() => document.querySelector('#worldTemplateDialog [data-template="empty"]'));
     document.querySelector('#worldTemplateDialog [data-template="empty"]').click();
@@ -80,7 +84,36 @@ const mm = () => window.worldModelMakerOpen;
     press("point"); press("all");
     const said = () => document.querySelector("#worldModelMaker .mmEditSay").textContent;
     press("merge");
-    check(/merge/i.test(said()), "Merge: done, or said why not (" + said() + ")");
+    check(/whole shape/.test(said()), "Merge on every point: refused in words (" + said() + ")");
+    // (the final review: stage 3's buttons pressed on a phone; two fingers moving never change the shape)
+    for (let k = 0; k < 30 && !document.querySelector('#worldModelMaker [data-edit="undo"]').disabled; k++) press("undo");
+    const tapAt = (p) => { const s2 = new V(p[0] + part.p[0], p[1] + part.p[1], p[2] + part.p[2]).project(mm().camera); ed.tap(r.left + ((s2.x + 1) / 2) * r.width, r.top + ((1 - s2.y) / 2) * r.height, false, false); };
+    const topNow = () => ed.mesh.faces.findIndex((f) => f.every((v) => ed.mesh.points[v][1] > 0.2));
+    press("edge");
+    const e2 = ed.mesh.faces[topNow()].slice(0, 2);
+    tapAt([0, 1, 2].map((k) => (ed.mesh.points[e2[0]][k] + ed.mesh.points[e2[1]][k]) / 2));
+    press("loopcut");
+    check(ed.mesh.faces.length === 10 && ed.card && ed.card.tool === "loopCut", "Loop cut by its button: a ring round the cube (10 faces)");
+    press("undo");
+    press("face");
+    tapAt([0, 1, 2].map((k) => ed.mesh.faces[topNow()].reduce((t, v) => t + ed.mesh.points[v][k], 0) / 4));
+    press("subdivide");
+    check(ed.mesh.faces.length === 9, "Subdivide by its button: the top in four (9 faces)");
+    press("undo");
+    press("edge");
+    tapAt([0, 1, 2].map((k) => (ed.mesh.points[e2[0]][k] + ed.mesh.points[e2[1]][k]) / 2));
+    press("bevel");
+    check(ed.mesh.faces.length === 7 && ed.card && ed.card.tool === "bevel", "Bevel by its button: the edge bevelled (7 faces)");
+    press("undo");
+    const c2 = mm().canvas;
+    const before2 = JSON.stringify(ed.mesh);
+    const pe = (type, id, x, y) => c2.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, pointerType: "touch", isPrimary: id === 21 }));
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    pe("pointerdown", 21, cx - 30, cy); pe("pointerdown", 22, cx + 30, cy);
+    for (let k = 1; k <= 5; k++) { pe("pointermove", 21, cx - 30 - k * 8, cy + k * 3); pe("pointermove", 22, cx + 30 + k * 8, cy - k * 3); }
+    pe("pointerup", 22, cx + 70, cy - 15); pe("pointerup", 21, cx - 70, cy + 15);
+    check(JSON.stringify(ed.mesh) === before2, "two fingers moving on the phone: the shape unchanged");
     for (let k = 0; k < 30 && !document.querySelector('#worldModelMaker [data-edit="undo"]').disabled; k++) press("undo");
     press("face");
     document.querySelector('#worldModelMaker [data-edit="done"]').click();

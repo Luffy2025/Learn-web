@@ -1964,8 +1964,24 @@ html[data-theme="dark"] .worldLink {
 }
 .mmEdit button[aria-pressed="true"],
 .mmEdit button.primary {
-  background: var(--sr-lavender);
-  color: white;
+  background: var(--sr-plum); /* (the final review: white on lavender was 4.38:1; on plum well over 4.5) */
+  color: var(--sr-cream);
+}
+/* the dark theme's buttons rule outranks the pressed look: shown here too */
+html[data-theme="dark"] .mmEdit button[aria-pressed="true"],
+html[data-theme="dark"] .mmEdit button.primary,
+html[data-theme="dark"] .mmEditCard button[aria-pressed="true"] {
+  background-color: var(--sr-lavender);
+  color: #ffffff;
+  border-color: var(--sr-lavender);
+}
+html[data-theme="dark"] .mmEditGroup,
+html[data-theme="dark"] .mmEditTools,
+html[data-theme="dark"] .mmEditCard,
+html[data-theme="dark"] .mmEditNumbers,
+html[data-theme="dark"] .mmEditSay {
+  background: var(--dark-raised, #2b2438);
+  color: var(--sr-text);
 }
 .mmEdit button:disabled {
   opacity: 0.45;
@@ -2003,7 +2019,7 @@ html[data-theme="dark"] .worldLink {
 }
 .mmEditNumbers input {
   width: 56px;
-  min-height: 36px;
+  min-height: 44px; /* (UI.md: 44 px to tap) */
   font-size: 16px;
 }
 /* stage 2: the foot of the view: the typed numbers or the adjust card, the shape tools, the words; stacked */
@@ -2061,8 +2077,8 @@ html[data-theme="dark"] .worldLink {
   font-weight: 700;
 }
 .mmEditCard button[aria-pressed="true"] {
-  background: var(--sr-lavender);
-  color: white;
+  background: var(--sr-plum);
+  color: var(--sr-cream);
 }
 .mmEditCard {
   display: flex;

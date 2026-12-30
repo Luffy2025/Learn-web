@@ -1,8 +1,9 @@
 # Model Maker's Edit Mode (Blender-style mesh editing): core PRD
 
-Status: Building: stage 1 done (21 December 2026); stage 2 built (30 December 2026); stage 3 next
+Status: Built: stages 1 to 3 (21 to 30 December 2026); the final review done and fixed (30 December 2026); waiting for the
+product owner to sign off stage 3 and the plan
 Track: Core (a saved data format: a model's parts, kept on the server in `custom_models`, shown to visitors)
-Decision record: docs/decisions/0009-editable-mesh-parts.md (written once the design is approved; 0008 is the sky PRD's)
+Decision record: docs/decisions/0009-editable-mesh-parts.md
 Asked for by: the product owner (21 December 2026): "I want the model maker to be kinda like Blender, with face
 selecting, extruding, loop cut, etc." and "do keep the existing features". Their choices: all four groups of tools in
 the first version; every device, with a button for every tool (keyboard shortcuts on computers too); Tab into any shape.
@@ -56,7 +57,9 @@ isn't a stack of shapes can't be made, so people's models all look alike.
   that suits a phone.
 - **R8 (Must)**: **Saved and shared** like any model: saves on the server, opens again the same, goes into Build → My
   models, placed on islands and seen by visitors the same. Each model checked on load (only numbers, within limits).
-  A page that's out of date says "Reload to save" rather than saving a model it can't read whole.
+  A page that's out of date says "Reload to save" rather than saving a model it can't read whole. (The final review: the guard works for pages from stage 1 on; a page older than that drops mesh parts on load
+  and could save without them: that time has passed. A future field inside a mesh part would be dropped by today's page
+  without asking: a later format change needs its own guard.)
 - **R9 (Must)**: **On every device**: every tool a button with words (UI.md: 44 px, 13 px text and up); phones in both
   directions; one finger edits, two fingers only ever turn and zoom the view (never change the mesh); the keys on a
   computer only while the 3D view has focus (Tab elsewhere still moves between buttons). Edit Mode has its own keys
@@ -66,8 +69,10 @@ isn't a stack of shapes can't be made, so people's models all look alike.
   editor shows how much is used and stops before the limit); smooth on a phone (PERFORMANCE.md) while editing the
   biggest allowed model; opening "My models" and visiting an island no slower than now for people without edited
   models, and within the budgets for those with them.
-- **R11 (Should)**: snapping moved points to Model Maker's grid step; smooth/sharp by angle changeable per part.
-- **R12 (Could)**: X-ray (see and pick through the mesh); mirror editing across the middle.
+- **R11 (Should)**: snapping moved points to Model Maker's grid step; smooth/sharp by angle changeable per part. (As built in
+  stage 3a: moves go in 5 cm steps from where each drag starts, not onto the grid lines: the grid made the first move jump.)
+- **R12 (Could)**: X-ray (see and pick through the mesh); mirror editing across the middle. (Not built: a later piece of
+  work; box select already reaches the hidden side.)
 - **Always Must**: nothing outside Model Maker changes; every model saved before opens and looks the same; Model
   Maker's existing tools (shapes, smart parts, materials, patterns, drawings, mirror, copy, hide, lock, seat, layers,
   settings, picture, its keys) all still work, also on edited parts where they make sense.
@@ -233,7 +238,7 @@ design (wiki.blender.org/features/objects/mesh/bmesh/), Blender manual (undo, lo
 (ProBuilderMesh, ExtrudeElements), Spline docs (3D modelling tools), Roblox EditableMesh docs and limits, Valence 3D,
 mda.js, three-mesh-halfedge, Nomad Sculpt forum (stylus-only, accidental undo).
 
-Tasks: CORE_MODEL_EDIT_MODE_TASKS.md (after the PRD is approved)
+Tasks: CORE_MODEL_EDIT_MODE_TASKS.md
 
 ## Result: stage 1 (21 December 2026)
 
@@ -245,7 +250,8 @@ undo and redo; a button with words for every tool, on a phone too; My models wit
 loaded when needed; update 36 (250,000 bytes); the out-of-date page guard. Files: `features/model-maker/mesh.js`,
 `shapes-to-mesh.js`, `edit-mode.js`; `modelmaker.js`, `index.js`, `build/index.js`, `server.js`; decision 0009.
 
-Measured: the biggest allowed model saved, 112 KB; every shape in and out of Edit Mode within 1.5 of 255 of its old
+Measured: the biggest allowed model saved, 112 KB (the final review: the worst possible mesh is about 117 KB, a whole
+model about 160 KB, under the 250,000-byte check); every shape in and out of Edit Mode within 1.5 of 255 of its old
 look; editing with 3,392 points in the model: 10 draw calls, 10,356 triangles a frame; in Node on 3,906 points: read
 14 ms, whole 8 ms, loop 8 ms, grow, shrink, invert under 2 ms. Tests: `model-mesh.mjs` (149 checks, in `npm run
 check`), steps81 (40), steps82 at 390 × 844 (12), steps64 and steps73 unchanged (their "template dialog opens" wait
@@ -551,3 +557,55 @@ shape. Blender handles those with patches of small faces.
 **Tests:** `model-mesh.mjs` 216; `steps81` 75 (Ctrl+B, width and steps, too wide, Shift+Ctrl+B); `steps82` (the eight
 tools reachable); `steps122`; steps64 and steps73; `npm run check`.
 (steps81 twice stopped at World opening when run straight after other tests, the test browser's slow start: on its own it passed each time.)
+
+## Final review (30 December 2026)
+
+Five fresh reviewers, every lens of docs/REVIEWS.md: code and architecture (1, 2), tests (3), data and security (4, 5),
+performance and UI (6, 7), readiness (8). One Blocker; the rest Major, Minor and Nit.
+
+**Fixed:**
+- **The Blocker: smooth on a phone with the biggest model (R10).** A handle drag and the card's slider rebuilt every
+  drawn geometry each frame (the biggest allowed shape: about 74 ms to draw in Node on this computer, more on a phone).
+  Now, while points move and the faces stay, the drawn shape, its edges, points and picked faces are moved in place
+  (each drawn corner remembers its point); the whole drawing is made again once, when the drag or slider is let go.
+  Drawing a shape is also quicker (flat four-sided faces split straight away: the biggest shape 74 → 34 ms). The words
+  line is only rewritten when it changes.
+- **Bevel crashing on a pinched point** (two opposite corners merged): refused in words; any tool that ever throws
+  says "That can't be done here." and changes nothing.
+- **Keyboard:** the keys start on the Faces button; Tab is Done only from the view (never Shift+Tab, never from a
+  button), so keyboard users move between the buttons; Escape in the card closes it; Done gives the keys back to Edit
+  shape.
+- **Dark theme:** the pressed buttons and the panels shown in it (its button rule outranked them); pressed buttons now
+  white on plum (4.38:1 before); the typed-number boxes 44 px.
+- **The Smooth angle slider:** one redraw a frame.
+- **The stage 2 tools** now go through stage 3's checks too (too small, turned over, and a closed shape never turned
+  inside out: its volume keeps its sign); extrude or inset by nothing refused.
+- **Moves:** a move past 16 m from the part's middle, or to no number, is undone in words (saving would have squashed
+  it); sizing never goes through nothing to minus; a drag that moved nothing leaves no undo step.
+- **R1:** going into Edit Mode and out without a change keeps a shape the shape it was (it became a mesh). A few shapes
+  at odd sizes that don't join into a whole mesh now say so ("This shape can't be edited at this size"), not "Too many
+  points".
+- **R10:** the words line shows the triangles used as well as the points. Undo's memory counted as a browser really
+  keeps it (about 90 bytes a point).
+- **Tests:** a cube turned inside out is still "whole", so the tools check volume, and a test proves it; every tool's
+  result saved and read back; "adjusting equals doing" compared with a fresh shape; the 2 mm refusal; an inset outline
+  touching itself; a pinched point; one undo after each tool, pressed by its button (Bevel, Loop cut and Subdivide
+  pressed by button at last); two fingers moving (on a computer and a phone); a strict merge; the keyboard's Tab;
+  World's opening in steps81, 82 and 122 waits for the card and presses again if needed (it twice lost its press); the card's slider checked moving the drawing in place. After the fixes: model-mesh 223, steps81 80, steps82 26, steps122 8, steps64, steps73, `npm run check` 14 of 14.
+- **Docs:** this status; R8, R11, R12 notes; the tasks' board and log; decision 0009's "only"; TESTING.md; UI.md.
+
+**Left (written down, for later):**
+- Bevel at a point where four edges meet without passing straight through (most edges after an inset, loop cut or
+  subdivide), and a three-bevelled corner with more steps as Blender's patch of small faces, not one curved face.
+- X-ray and mirror editing (R12); "only faces" delete.
+- Trying Edit Mode on a real phone (frame time): the product owner's (the test browser can't time a phone).
+- Closing the tab or F5 while editing still loses unsaved work (only Ctrl+R is held back); Model Maker has no "leave
+  the page?" question.
+- Tidying: mesh.js (about 1,050 lines), `openEditMode` and modelmaker.js over the size guide (split the tools into
+  their own file); the limits counted in four places (one helper); `cleanModel` re-encoding every mesh part each redraw;
+  small helpers repeated in shapes-to-mesh.js; the toolbars' arrow keys; a sign that the sideways rows scroll; the
+  keys as `aria-keyshortcuts`; shapes-to-mesh.js's joining at odd sizes.
+
+**Undoing it:** stages 2, 3a and 3b can be reverted with `git revert` (the saved form is the same). Never revert stage 1's
+reader: a page without it drops every edited part on load, and an owner saving then loses them for good. To pull the
+feature, hide the Edit shape button and keep the reader. Update 36's bigger size limit stays as it is.

@@ -287,7 +287,8 @@ check(M.middle(c, M.pointsOf(c, { mode: "face", items: new Set([1]) })).every((v
   check(sound(tg, stop) && stop.mesh.faces[3].length === 4, "a ring stopping at a triangle: the triangle gains the new point (4 corners), open edges as long");
   check(/Pick one edge/.test(M.loopCut(cy, E(["0,2", "2,4"]), {}).why || "") && /Pick one edge/.test(M.loopCut(M.fromFaces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]]), E(["0,1"]), {}).why || ""), "two edges, or no four-sided face, refused");
   check(/points this model/.test(M.loopCut(c, E(["0,1"]), { room: { points: 11, triangles: 999 } }).why || ""), "loop cut past the limits refused");
-  check(JSON.stringify(M.loopCut(c, E(["0,1"]), { cuts: 2, slide: 0.3 }).mesh) === JSON.stringify(M.loopCut(c, E(["0,1"]), { cuts: 2, slide: 0.3 }).mesh), "redoing with the same numbers gives the same shape");
+  M.loopCut(c, E(["0,1"]), { cuts: 5, slide: -0.4 }); // (the card first at other numbers, from the same shape)
+  check(JSON.stringify(M.loopCut(c, E(["0,1"]), { cuts: 2, slide: 0.3 }).mesh) === JSON.stringify(M.loopCut(cube(), E(["0,1"]), { cuts: 2, slide: 0.3 }).mesh) && JSON.stringify(c) === JSON.stringify(cube()), "adjusting a loop cut gives exactly cutting with those numbers first, and never changes the shape before");
   // (subdivide)
   const sd = M.subdivide(c, F([3]), {});
   check(sound(c, sd) && n(sd) === "13/9" && sd.mesh.faces.filter((f) => f.length === 5).length === 4 && sd.sel.items.size === 4, "subdivide a cube's top: 4 faces, its 4 neighbours gaining a point each (" + n(sd) + ")");
@@ -358,7 +359,8 @@ check(M.middle(c, M.pointsOf(c, { mode: "face", items: new Set([1]) })).every((v
   const pt = M.bevel(c, P([6]), { width: 0.2 });
   check(ok(pt) && n(pt) === "10/7" && pt.mesh.faces.some((f) => f.length === 3), "a cube's corner point bevelled: a triangle where it was (10 points, 7 faces)");
   check(/Too wide/.test(M.bevel(c, P([6, 7]), { width: 0.6 }).why || "") && ok(M.bevel(c, P([6, 7]), { width: 0.4 })), "two points on one edge: each at most half of it");
-  check(JSON.stringify(M.bevel(c, E(["2,3"]), { width: 0.2, steps: 2 }).mesh) === JSON.stringify(M.bevel(c, E(["2,3"]), { width: 0.2, steps: 2 }).mesh), "redoing with the same numbers gives the same shape");
+  M.bevel(c, E(["2,3"]), { width: 0.35, steps: 5 });
+  check(JSON.stringify(M.bevel(c, E(["2,3"]), { width: 0.2, steps: 2 }).mesh) === JSON.stringify(M.bevel(cube(), E(["2,3"]), { width: 0.2, steps: 2 }).mesh) && JSON.stringify(c) === JSON.stringify(cube()), "adjusting a bevel gives exactly bevelling with those numbers first, and never changes the shape before");
   check(/points this model/.test(M.bevel(c, F([0, 1, 2, 3, 4, 5]), { width: 0.1, room: { points: 23, triangles: 999 } }).why || ""), "bevel past the limits refused");
   check(M.startAmount(c, E(["2,3"]), "bevel") === 0.1, "bevel starts at a tenth of the shortest edge touching what's picked");
   // (the review's: a cylinder's whole rim evenly (the cap in as far as the side comes down); a true quarter circle on a
@@ -382,6 +384,29 @@ check(M.middle(c, M.pointsOf(c, { mode: "face", items: new Set([1]) })).every((v
   const t0 = Date.now();
   const allBig = M.bevel(cylinder(28), F([...Array(30).keys()]), { width: 0.02, steps: 3 });
   console.log("bevel every edge of a 28-sided cylinder, 3 steps: " + (Date.now() - t0) + " ms (" + (allBig.mesh ? M.count(allBig.mesh).points + " points" : allBig.why) + ")");
+}
+
+// ----- The final review's: inside out, too small, an outline touching itself, a pinched point, every tool's result
+// saved and read back -----
+{
+  const F = (items) => ({ mode: "face", items: new Set(items) });
+  const E = (keys) => ({ mode: "edge", items: new Set(keys) });
+  const P = (items) => ({ mode: "point", items: new Set(items) });
+  const vol = (m) => { let v = 0; for (const f of m.faces) for (let i = 1; i < f.length - 1; i++) { const [a, b, c] = [m.points[f[0]], m.points[f[i]], m.points[f[i + 1]]]; v += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]); } return v / 6; };
+  const c = cube();
+  const inside = M.fromFaces(c.points, c.faces.map((f) => f.slice().reverse()));
+  check(M.whole(inside).ok && vol(inside) < 0 && vol(c) > 0, "a cube with every face reversed is still \"whole\" (so the tools check which way out a shape is: its volume)");
+  const results = [M.extrude(c, F([3]), { distance: 0.2 }), M.extrude(c, F([3]), { distance: -0.2 }), M.inset(c, F([3]), { thickness: 0.1 }), M.loopCut(c, E(["0,1"]), { cuts: 3 }), M.subdivide(c, F([0, 1, 2, 3, 4, 5]), { cuts: 2 }), M.bevel(c, F([0, 1, 2, 3, 4, 5]), { width: 0.1, steps: 3 }), M.bevel(c, P([0, 6]), { width: 0.2 })];
+  check(results.every((r) => r.mesh && vol(r.mesh) > 0), "every closed result stays the right way out (its volume positive): extrude out and in, inset, loop cut, subdivide, bevel edges and points");
+  check(results.every((r) => { const back = M.decode(M.encode(r.mesh)); return back && back.faces.length === r.mesh.faces.length && back.points.every((p, i) => p.every((x, k) => Math.abs(x - r.mesh.points[i][k]) < 0.0006)); }), "every tool's result saves and reads back the same (to the millimetre)");
+  check(/too small/.test(M.loopCut(c, E(["0,1"]), { cuts: 10, slide: 0.9 }).why || "") === false && /too small/.test(M.extrude(c, F([3]), { distance: 0.001 }).why || ""), "a new edge under 2 mm refused (\"too small\"): extruding 1 mm");
+  const g3 = grid(3, 3, false);
+  check(/outline touches itself/.test(M.inset(g3, F([1, 2, 5, 8, 7, 6, 3]), { thickness: 0.05 }).why || ""), "an inset whose outline touches itself (a ring with one corner face missing) refused");
+  const pinched = M.merge(c, P([0, 6]));
+  const pin = [...pinched.sel.items][0];
+  const pinEdge = M.edgesOf(pinched.mesh).find(([a, b]) => a === pin || b === pin);
+  check(/can't be bevelled/.test(M.bevel(pinched.mesh, P([pin]), { width: 0.1 }).why || "") && /can't be bevelled/.test(M.bevel(pinched.mesh, E([M.edgeKey(pinEdge[0], pinEdge[1])]), { width: 0.1 }).why || ""), "a pinched point (two opposite corners merged) refused by bevel in words, never a crash");
+  check(/too small/.test(M.extrude(c, F([3]), { distance: 0 }).why || "") && /too small|Too thick/.test(M.inset(c, F([3]), { thickness: 0 }).why || ""), "extrude or inset by nothing refused (it would make edges of no length)");
 }
 
 console.log((failed ? "Model mesh: " + failed + " failed, " : "Model mesh: ") + passed + " checks passed");
