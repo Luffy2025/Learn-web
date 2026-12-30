@@ -12,9 +12,7 @@ Each model's reference first (what makes it read as itself):
                     the ground to 1.7 m, so nobody walks in among the animals (they're seen and tapped over the fence)
                     and a jump (about 0.9 m) never lands on it.
   farm_paddock_hay  the trough's hay, full (World draws it lower as the trough empties).
-  animal_chicken    a cute chicken (about 0.32 m tall): a round cream-white body, a big round head, a red comb and
-                    wattle, an orange beak and short orange legs, a little upturned tail, small wings. (Not the duck:
-                    upright, a comb, a pointed beak.)
+  animal_chicken    moved to farm_chicken.py (the farm rework's storybook chicken, approved 30 December 2026).
   animal_duck       a cute duck (about 0.3 m tall): a plump white body lying long, a big round head, a flat orange bill,
                     short orange legs, a little upturned tail. (Not the chicken: a long body, a flat bill, no comb.)
   crop_grass        a tuft of long grass (about 0.36 m): many soft blades, fresh green to pale tips. Its _cut: the tuft
@@ -23,7 +21,7 @@ Each model's reference first (what makes it read as itself):
                     goods' pictures.
 
 Materials: farm_wood, farm_wood_dark (the field's own), paddock_earth, paddock_straw, paddock_roof, hay_own,
-chicken_own4, duck_own4, grass_own, egg_own, duck_egg_own.
+duck_own4, grass_own, egg_own, duck_egg_own.
 
 Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a
 speckled hen: mahogany with cream speckles; a blue duck: slate blue), its UVs in the lower half; the game moves a look's.
@@ -161,42 +159,6 @@ def ball(sh, rect, at, r, sides=10, rows=6, squash=1.0, shade=None):
     lathe_grid(sh, prof, sides, rect, shade or (lambda s: 0.7 + 0.3 * s), at=tuple(at))
 
 
-def chicken():
-    k.empty_scene()
-    # (its rare look above: a speckled hen, mahogany with cream speckles)
-    pic, (BODY, COMB, BEAK, EYE) = look_bands("chicken_pic", [("#EADFC8", "#FFFBF0"), ("#C8242A", "#F0504A"), ("#E07A1A", "#FFAE3C"), ("#1E1410", "#3A2A20")],
-                                              [("#6A3C24", "#8E5A38"), ("#C8242A", "#F0504A"), ("#E07A1A", "#FFAE3C"), ("#1E1410", "#3A2A20")],
-                                              rare_spots=[(0, "#F4EAD6", 70, 411, 3.0, 6.0)])
-    mat = shaded_material("chicken_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
-    sh = Sheet("animal_chicken")
-    # (a round body, a little forward-heavy; a big round head on top at the front)
-    lathe_grid(sh, [(0.0, 0.05), (0.075, 0.07), (0.1, 0.12), (0.095, 0.17), (0.06, 0.205), (0.0, 0.215)], 12, BODY, lambda s: 0.72 + 0.28 * s, at=(0.0, 0.0, 0.0))
-    head = Vector((0.0, -0.06, 0.25))
-    ball(sh, BODY, head, 0.07, sides=12, rows=7)
-    # (the comb: three red bumps along the top of its head; the wattle under its beak)
-    for i, dy in enumerate((-0.03, 0.0, 0.03)):
-        ball(sh, COMB, head + Vector((0.0, dy, 0.07 - 0.008 * abs(i - 1))), 0.019, sides=6, rows=4)
-    ball(sh, COMB, head + Vector((0.0, -0.075, -0.035)), 0.014, sides=6, rows=4, squash=1.4)
-    # (the beak: a short orange cone pointing forward)
-    lathe_tilted(sh, [(0.018, 0.0), (0.01, 0.018), (0.0, 0.032)], 6, BEAK, lambda s: 0.8 + 0.2 * s, at=tuple(head + Vector((0.0, -0.062, -0.005))), axis=(1, 0, 0), angle=math.pi / 2)
-    # (eyes: two dark dots)
-    for sx in (-1, 1):
-        ball(sh, EYE, head + Vector((sx * 0.045, -0.045, 0.012)), 0.011, sides=6, rows=4)
-    # (the tail: a little upturned tuft at the back; small wings at its sides)
-    lathe_tilted(sh, [(0.045, 0.0), (0.03, 0.04), (0.0, 0.07)], 7, BODY, lambda s: 0.75 + 0.25 * s, at=(0.0, 0.07, 0.15), axis=(1, 0, 0), angle=-0.7)
-    for sx in (-1, 1):
-        leaf(sh, -math.pi / 2 + (0.0 if sx > 0 else math.pi), [(0.0, 0.0), (0.04, 0.0), (0.075, -0.01)], lambda s: 0.01 + 0.06 * math.sin(math.pi * min(1.0, 0.05 + s * 0.95)) ** 0.7,
-             2, 3, BODY, lambda s, a: 0.75 + 0.2 * s, cup=0.4, flare=0.1, round_tip=0.8, base=(sx * 0.09, 0.02, 0.13))
-    # (short orange legs and feet)
-    for sx in (-1, 1):
-        stalk(sh, [Vector((sx * 0.035, 0.0, 0.07)), Vector((sx * 0.037, -0.005, 0.0))], [0.009, 0.008], 5, BEAK, lambda s: 0.8)
-        for a in (-0.5, 0.0, 0.5):
-            leaf(sh, -math.pi / 2 + a, [(0.0, 0.0), (0.02, 0.0), (0.035, 0.0)], lambda s: 0.009 * (1 - 0.6 * s), 1, 2, BEAK, lambda s, a_: 0.8, cup=0.0, base=(sx * 0.037, -0.005, 0.003))
-    sh.done(mat)
-    k.collide_none()
-    k.finish("animal_chicken", opts, budget=800, smooth_angle=60, keep_origin=True)
-
-
 def duck():
     k.empty_scene()
     # (its rare look above: a blue duck, slate blue, its tail tip darker)
@@ -269,7 +231,6 @@ def egg(duck_egg=False):
 
 paddock()
 hay()
-chicken()
 duck()
 grass()
 grass(cut=True)

@@ -12,8 +12,10 @@ and every plant stands on its plot.
   the warehouse show them too), with its metres across ("metres") and where its foot is in the cell ("feet"), so the
   field draws each plant at its real size, standing on its plot. "cells" stays { name: index }.
 
-  Writes assets/world/sunrise/farm_sprites.png (a palette PNG: 255 colours found for it, see-through; about a quarter of a
-  full-colour one), farm_field_slant.webp (or .png) and farm_sprites.json.
+  Writes assets/world/sunrise/farm_sprites_1_<cells>.webp (the farm rework, stage 2b: the sheets as lossy WebP, see-through,
+  named in the JSON's "file"; before, a palette PNG at its size limit), farm_field_slant.webp (or .png) and
+  farm_sprites.json. A crop with its own mound (garden_soil_own) is pictured as the game draws it on the field: that mound
+  held out, the farm's shared mound under it, sized to it.
   Run:  & "<blender.exe>" -b --factory-startup --python-exit-code 1 --python tools/blender/farm_sprites.py
   (tools/blender/make-model.ps1 finds blender.exe: D:\\Program Files\\Blender Foundation, or SUNRISE_BLENDER)
 A crop added to the farm gets its line in CELLS (its model already made by its Model Script).
@@ -116,10 +118,10 @@ CELLS = [
     ("veg.potato", "crop_potato.glb"),
     ("veg.carrot", "crop_carrots.glb"),
     ("flower.sunflower", "crop_sunflower.glb"),
-    ("veg.cabbage", "crop_cabbage.glb"),
+    ("veg.cabbage", "farm_cabbage.glb"),
     ("veg.lettuce", "crop_lettuce.glb"),
     ("veg.pumpkin", "crop_pumpkin.glb"),
-    ("fruit.tomato", "crop_tomato_tripod.glb"),
+    ("fruit.tomato", "farm_tomato_tripod.glb"),
     ("flower.tulip", "plant_tulip.glb"),
     ("veg.cress", "crop_cress.glb"),
     ("veg.spring_onion", "crop_spring_onion.glb"),
@@ -276,6 +278,47 @@ BUBBLES = ["goods.egg", "goods.duck_egg", "goods.wool", "goods.milk", "goods.tru
 BUBBLE_PX = 128
 
 
+def bounds(objs):
+    lo = Vector((1e9, 1e9, 1e9))
+    hi = Vector((-1e9, -1e9, -1e9))
+    for o in objs:
+        for c in o.bound_box:
+            w = o.matrix_world @ Vector(c)
+            lo = Vector((min(lo.x, w.x), min(lo.y, w.y), min(lo.z, w.z)))
+            hi = Vector((max(hi.x, w.x), max(hi.y, w.y), max(hi.z, w.z)))
+    return lo, hi
+
+
+OWN_SOIL = "garden_soil_own"  # (a crop's own mound: draw.js's SOIL)
+
+
+def own_soil_out(s):
+    """The farm rework, stage 2b: a crop's own mound (its garden_soil_own faces) taken out, as the game leaves it out on
+    the field; its box (lo, hi) in the world, or None if it has none."""
+    import bmesh
+    lo = Vector((1e9, 1e9, 1e9))
+    hi = Vector((-1e9, -1e9, -1e9))
+    found = False
+    for o in [o for o in s.objects if o.type == "MESH"]:
+        idx = {i for i, sl in enumerate(o.material_slots) if sl.material and sl.material.name.split(".")[0] == OWN_SOIL}
+        if not idx:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        gone = [f for f in bm.faces if f.material_index in idx]
+        for f in gone:
+            for v in f.verts:
+                w = o.matrix_world @ v.co
+                lo = Vector((min(lo.x, w.x), min(lo.y, w.y), min(lo.z, w.z)))
+                hi = Vector((max(hi.x, w.x), max(hi.y, w.y), max(hi.z, w.z)))
+                found = True
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+    return (lo, hi) if found else None
+
+
 def render_cell(path, tmp, on_mound=False, look=False):
     """One model alone, filling a CELL × CELL picture (RGBA 0 to 1, top row first), from the one camera; with its metres
     across and where its foot (the model's origin, on the ground) is in the cell, as shares. look: an animal's rare look
@@ -287,8 +330,23 @@ def render_cell(path, tmp, on_mound=False, look=False):
         for o in [o for o in s.objects if o.type == "MESH"]:
             for loop in o.data.uv_layers[0].data:
                 loop.uv = (loop.uv[0], loop.uv[1] + up)
-    if on_mound:
+    soil_box = None if on_mound else own_soil_out(s)
+    if on_mound or soil_box:
+        was_in = set(s.objects)
         bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, "farm_mound.glb"))
+        if soil_box:
+            # (as the game draws it on the field (draw.js): the crop's own mound held out, the shared one under it,
+            # sized to it)
+            new = [o for o in s.objects if o not in was_in and o.type == "MESH"]
+            mlo, mhi = bounds(new)
+            (lo_, hi_) = soil_box
+            sx = (hi_.x - lo_.x) / max(1e-6, mhi.x - mlo.x)
+            sy = (hi_.y - lo_.y) / max(1e-6, mhi.y - mlo.y)
+            sz = (hi_.z - max(0.0, lo_.z)) / max(1e-6, mhi.z)
+            for o in [o for o in s.objects if o not in was_in and o.parent is None]:
+                o.scale = (o.scale.x * sx, o.scale.y * sy, o.scale.z * sz)
+                o.location = (o.location.x + (hi_.x + lo_.x) / 2, o.location.y + (hi_.y + lo_.y) / 2, o.location.z)
+            bpy.context.view_layer.update()
     # (a model's collision shapes (COL_…: docs/COLLISION.md) aren't drawn in the game: not here either)
     for o in [o for o in s.objects if o.name.startswith("COL_")]:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -313,45 +371,6 @@ def lin(hex_):
     """An sRGB colour ("#93D873") as Blender's linear numbers."""
     c = [int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c) + (1.0,)
-
-
-def till(s):
-    """The field's soil tilled, for its picture only (the 3D field keeps its plain soil: it wasn't asked to change):
-    furrows across each plot, about five a plot, darker in their hollows, softly uneven."""
-    for o in [o for o in s.objects if o.type == "MESH"]:
-        for slot in o.material_slots:
-            m = slot.material
-            if not m or not m.name.startswith("farm_soil") or "ridge" in m.name:
-                continue
-            m = m.copy()
-            slot.material = m
-            nt = m.node_tree
-            bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-            coord = nt.nodes.new("ShaderNodeTexCoord")
-            wave = nt.nodes.new("ShaderNodeTexWave")
-            wave.wave_type = "BANDS"
-            wave.bands_direction = "Y"
-            wave.inputs["Scale"].default_value = 3.9  # (a furrow every 0.16 m: five across a 0.8 m plot)
-            wave.inputs["Distortion"].default_value = 1.2
-            wave.inputs["Detail"].default_value = 1.5
-            noise = nt.nodes.new("ShaderNodeTexNoise")
-            noise.inputs["Scale"].default_value = 9
-            rows = nt.nodes.new("ShaderNodeValToRGB")
-            rows.color_ramp.elements[0].color = lin("#3C2415")
-            rows.color_ramp.elements[1].color = lin("#6E4528")
-            rows.color_ramp.elements[0].position = 0.25
-            rows.color_ramp.elements[1].position = 0.85
-            mix = nt.nodes.new("ShaderNodeMix")
-            mix.data_type = "RGBA"
-            mix.blend_type = "MULTIPLY"
-            mix.inputs[0].default_value = 0.25
-            nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
-            nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
-            nt.links.new(wave.outputs["Fac"], rows.inputs["Fac"])
-            nt.links.new(rows.outputs["Color"], mix.inputs[6])
-            nt.links.new(noise.outputs["Color"], mix.inputs[7])
-            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
-            bsdf.inputs["Roughness"].default_value = 0.95
 
 
 def grass(s):
@@ -444,20 +463,20 @@ def render_field(tmp):
     bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, "farm_field.glb"))
     for o in [o for o in s.objects if o.name.startswith("COL_")]:
         bpy.data.objects.remove(o, do_unlink=True)
-    till(s)
     field_objects = [o for o in s.objects if o.type == "MESH"]
     grass(s)
     cam = camera(s, target, W)
     light(s)
     px = rendered(s, tmp)
-    # (each bed's soil, from the model itself: its "farm_soil" faces, by which quarter of the field they're in; each bed
-    # 2 plots across and 3 deep; the game's z is Blender's −y, so the back beds are at +y)
+    # (each bed's soil, from the model itself: its faces lying flat at the soil's height (the farm rework, stage 2b: the
+    # field is one painted material, so by where they are, not by a material's name), by which quarter of the field
+    # they're in; each bed 2 plots across and 3 deep; the game's z is Blender's −y, so the back beds are at +y)
     soil = {}
     for o in field_objects:
         me = o.data
         for poly in me.polygons:
-            mat = o.material_slots[poly.material_index].material if o.material_slots else None
-            if not mat or not mat.name.startswith("farm_soil") or "ridge" in mat.name:
+            zs = [(o.matrix_world @ me.vertices[vi].co).z for vi in poly.vertices]
+            if min(zs) < SOIL - 0.015 or max(zs) > SOIL + 0.01 or (o.matrix_world.to_3x3() @ poly.normal).z < 0.9:
                 continue
             for vi in poly.vertices:
                 w = o.matrix_world @ me.vertices[vi].co
@@ -706,15 +725,26 @@ def bubble_atlas(goods):
     return atlas
 
 
-def save_webp(name, px):
+def save_webp(name, px, quality=None):
+    """px (RGBA 0 to 1, top row first) saved as SUNRISE/name, a WebP with its see-through edge (quality: lossy at that
+    quality, the picture sheets'; else Blender's own)."""
     path = os.path.join(SUNRISE, name)
     h_, w_ = px.shape[:2]
     im = bpy.data.images.new(name, w_, h_, alpha=True)
     im.pixels.foreach_set(px[::-1].ravel())
     im.filepath_raw = path
     im.file_format = "WEBP"
-    im.save()
+    if quality:
+        im.save(quality=quality)
+    else:
+        im.save()
+    bpy.data.images.remove(im)
     return [w_, h_]
+
+
+SHEET_Q = 80  # (the farm rework, stage 2b: the picture sheets as lossy WebP at this quality (the PNGs were at their size
+# limits; at 80 sheet 1 is about 350 KB of its 400, where 90 made it bigger than the PNG); looked at close up against
+# the PNG's)
 
 
 def palette_png(path, rgba):
@@ -766,12 +796,18 @@ def palette_png(path, rgba):
 
 def before():
     """The sheet as it was (stage 5b3b's check): its cells by name, RGBA 0 to 1, top row first; {} when there's none."""
-    png = os.path.join(SUNRISE, "farm_sprites.png")
     js = os.path.join(SUNRISE, "farm_sprites.json")
-    if not (os.path.exists(png) and os.path.exists(js)):
+    if not os.path.exists(js):
         return {}
     with open(js, encoding="utf-8") as f:
         old = json.load(f)
+    # (the sheet the JSON names (stage 2b: a WebP), the old PNG if it names none; named but missing or unreadable: an
+    # error, never a quiet "nothing to compare")
+    png = os.path.join(SUNRISE, old.get("file") or "farm_sprites.png")
+    if not os.path.exists(png):
+        if old.get("file"):
+            raise SystemExit("SUNRISE-SPRITE ERROR: the JSON names %s but it isn't there" % old["file"])
+        return {}
     img = bpy.data.images.load(png)
     w, h = img.size
     px = np.array(img.pixels[:], np.float32).reshape(h, w, 4)[::-1]
@@ -781,6 +817,11 @@ def before():
         r, c = divmod(i, old["cols"])
         out[name] = px[r * old["cell"]:(r + 1) * old["cell"], c * old["cell"]:(c + 1) * old["cell"]].copy()
     return out
+
+
+# (the farm rework: animals remade on purpose, each named: their cells aren't compared with the sheet before. Stage 2b:
+# the chicken (farm_chicken.py, approved 30 December 2026). Emptied again once the sheet has them.)
+REMADE = {"animal.chicken"}
 
 
 def main():
@@ -795,13 +836,15 @@ def main():
         px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, on_mound, more[1] if len(more) > 1 else False)
         # (stage 5b3b: each ordinary animal's cell the same as before, within a little (its picture's bands a touch
         # shorter, between the halves' gutters; the old sheet's 255 colours): its shape the same, its colours close)
-        if name.startswith("animal.") and "~" not in name and name in was:
+        if name.startswith("animal.") and "~" not in name and name in was and name in REMADE:
+            print("SUNRISE-SPRITE remade on purpose:", name, "(not compared)")
+        elif name.startswith("animal.") and "~" not in name and name in was:
             old = was[name]
             shape = int((np.abs(old[..., 3] - px[..., 3]) > 0.5).sum())
             seen = (old[..., 3] > 0.5) & (px[..., 3] > 0.5)
             colour = float(np.abs(old[..., :3] - px[..., :3])[seen].mean()) if seen.any() else 1.0
             print("SUNRISE-SPRITE same as before", name, "shape off", shape, "px; colours off", round(colour, 4))
-            if shape > 40 or colour > 0.03:
+            if shape > 40 or colour > 0.04:  # (the farm rework, stage 2b: 0.04, was 0.03: the sheet before is a lossy WebP now)
                 raise SystemExit("SUNRISE-SPRITE ERROR: %s's cell isn't the same as before (%d px of its shape, %.4f in its colours)" % (name, shape, colour))
         if name in BUBBLES:
             goods[name] = px
@@ -817,8 +860,17 @@ def main():
             (y0, x0), (y1, x1) = seen.min(0), seen.max(0)
             boxes[name] = [round(x0 / CELL, 4), round(y0 / CELL, 4), round((x1 + 1) / CELL, 4), round((y1 + 1) / CELL, 4)]
         print("SUNRISE-SPRITE", name, "cell", i)
-    png = os.path.join(SUNRISE, "farm_sprites.png")
-    palette_png(png, sheet)
+    # (the farm rework, stage 2b: a WebP named by its cell count (as sheet 2), its name in the JSON; the one it replaces
+    # kept for a page already open, older ones deleted)
+    sheet_name = "farm_sprites_1_%d.webp" % len(CELLS)
+    save_webp(sheet_name, sheet, SHEET_Q)
+    png = os.path.join(SUNRISE, sheet_name)
+    old_js_ = os.path.join(SUNRISE, "farm_sprites.json")
+    prev = "farm_sprites.png"
+    if os.path.exists(old_js_):
+        with open(old_js_, encoding="utf-8") as f:
+            prev = json.load(f).get("file") or prev
+    tidy_sheets(r"farm_sprites(_1_\d+\.webp|\.png)", prev, sheet_name)
     field_px, field_view, check = render_field(tmp)
     # (the field's picture: a palette PNG, or WebP with its see-through edge if that's smaller: the smaller is kept)
     field_png = os.path.join(SUNRISE, "farm_field_slant.png")
@@ -873,7 +925,7 @@ def main():
         with open(old_js, encoding="utf-8") as f:
             old_map = json.load(f)
         keep2, keepd = old_map.get("sheet2"), old_map.get("field_decos")  # (stage 7c2b: the field decorations' pieces too: their own run)
-    out = {"cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock, "bubbles": bubbles}
+    out = {"file": sheet_name, "cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock, "bubbles": bubbles}
     if keep2:
         out["sheet2"] = keep2
     if keepd:
@@ -897,7 +949,7 @@ def tidy_sheets(pattern, prev, new):
 
 
 def sheet2():
-    """Stage 6b2: the second sheet (CELLS2): farm_sprites_2.png, its cells, metres, feet and boxes as "sheet2" in the JSON;
+    """Stage 6b2: the second sheet (CELLS2): farm_sprites_2_<cells>.webp (a PNG before stage 2b), its cells, metres, feet and boxes as "sheet2" in the JSON;
     the first sheet, the field's and the rest untouched."""
     js = os.path.join(SUNRISE, "farm_sprites.json")
     with open(js, encoding="utf-8") as f:
@@ -920,10 +972,10 @@ def sheet2():
         print("SUNRISE-SPRITE sheet2", name, "cell", i)
     # (stage 6d: its file named by its cell count, so a page holding an older layout never reads a newer picture with it;
     # stage 7h: the one it replaces kept, older ones deleted)
-    name = "farm_sprites_2_%d.png" % len(CELLS2)
+    name = "farm_sprites_2_%d.webp" % len(CELLS2)  # (the farm rework, stage 2b: WebP)
     png = os.path.join(SUNRISE, name)
-    palette_png(png, sheet)
-    tidy_sheets(r"farm_sprites_2(_\d+)?\.png", (data.get("sheet2") or {}).get("file"), name)
+    save_webp(name, sheet, SHEET_Q)
+    tidy_sheets(r"farm_sprites_2(_\d+)?\.(png|webp)", (data.get("sheet2") or {}).get("file"), name)
     data["sheet2"] = {"file": name, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes}
     with open(js, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)
@@ -932,7 +984,7 @@ def sheet2():
 
 
 # ----- Stage 7b: the field's decorations, as pieces with their feet (as the plants are), from the field picture's own
-# camera with the field held out: each piece cropped to its box on a sheet of its own (farm_field_decos_<n>.png), its
+# camera with the field held out: each piece cropped to its box on a sheet of its own (farm_field_decos_<n>.webp), its
 # place over the field's picture (shares of it) and its foot (the field's metres, the game's x and z) in the JSON's
 # "field_decos"; the field's picture untouched. A piece never covers a plot's foot (checked here) -----
 FIELD_DECO_FILES = ["fielddeco_path_gravel", "fielddeco_arch_wood", "fielddeco_caps_acorn", "fielddeco_border_marigold",
@@ -1061,10 +1113,10 @@ def field_decos():
         sheet[sy:sy + h, sx:sx + w] = p["px"]
         x0, y0, x1, y1 = p["box"]
         out.setdefault(p["deco"], []).append({"key": p["key"], "cell": [int(sx), int(sy), int(w), int(h)], "at": [round(x0 / size0[0], 5), round((y0 - EXTRA_TOP) / size0[1], 5), round((x1 - x0) / size0[0], 5), round((y1 - y0) / size0[1], 5)], "foot": p["foot"]})
-    fname = "farm_field_decos_%d.png" % len(pieces)
+    fname = "farm_field_decos_%d.webp" % len(pieces)  # (the farm rework, stage 2b: WebP)
     png = os.path.join(SUNRISE, fname)
-    palette_png(png, sheet)
-    tidy_sheets(r"farm_field_decos_\d+\.png", (data.get("field_decos") or {}).get("file"), fname)  # (stage 7h)
+    save_webp(fname, sheet, SHEET_Q)
+    tidy_sheets(r"farm_field_decos_\d+\.(png|webp)", (data.get("field_decos") or {}).get("file"), fname)  # (stage 7h)
     data["field_decos"] = {"file": fname, "px": [int(sheet.shape[1]), int(sheet.shape[0])], "pieces": out}
     with open(js, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)

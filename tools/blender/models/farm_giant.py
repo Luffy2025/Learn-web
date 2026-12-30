@@ -18,7 +18,7 @@
                       (about 1.4 m across), shown for a moment when the giant is harvested.
 
 Origin: the middle of the foot, the ground (the bed: the ground; a giant or a pile: the bed's soil) at z = 0. Materials:
-farm_wood, farm_wood_dark, farm_soil, farm_soil_ridge (the bed: the field's own); giant_pumpkin_own,
+farm_field_own (the bed: the field's own painted picture, farm_kit); giant_pumpkin_own,
 giant_watermelon_own, giant_sunflower_own, pile_pumpkins_own, pile_watermelons_own, pile_sunflower_heads_own.
 
 Build them:  tools\\blender\\make-model.ps1 farm_giant
@@ -35,6 +35,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
+import farm_kit as fk  # noqa: E402
 from crop_kit import (TAU, Sheet, lathe_grid, lathe_tilted, leaf, make_image, noise, paint_band, paint_leaf,  # noqa: E402
                       rgb, shaded_material, smooth, stalk)
 
@@ -49,36 +50,20 @@ BED = 4 * PLOT + 2 * PLANK   # 3.36
 
 
 def bigbed():
+    """The big bed in the farm rework's storybook look (stage 2b): the field's painted beds (farm_kit.garden_bed, the
+    same picture and material, farm_field_own, so the game shares them), three planks a side, a post at each corner and
+    halfway along each side, the soil tilled in soft rows (no ridges: one giant fills it)."""
     k.empty_scene()
     rng = random.Random(61)
-    wood = k.material("farm_wood", "#C99A5B", "wood", rough=0.8)
-    dark = k.material("farm_wood_dark", "#A9793F", "wood", rough=0.85)
-    soil = k.material("farm_soil", "#4E3322", "stone", rough=0.95)
-    h = BED / 2
-    # three planks a side, the top one lighter; long sides run the whole length, the others between them
-    for level, mat in ((0, dark), (1, dark), (2, wood)):
-        z = RIM / 6 + level * RIM / 3
-        ph = RIM / 3 - 0.006
-        k.box((BED, PLANK, ph), mat, at=(0, -h + PLANK / 2, z), bevel=0.012, segments=1)
-        k.box((BED, PLANK, ph), mat, at=(0, h - PLANK / 2, z), bevel=0.012, segments=1)
-        k.box((PLANK, BED - 2 * PLANK, ph), mat, at=(-h + PLANK / 2, 0, z), bevel=0.012, segments=1)
-        k.box((PLANK, BED - 2 * PLANK, ph), mat, at=(h - PLANK / 2, 0, z), bevel=0.012, segments=1)
-    # chunky corner posts, a little taller, each leaning a hair; a post halfway along each side too (a big bed's)
-    for sx, sy in [(-1, -1), (-1, 1), (1, -1), (1, 1), (0, -1), (0, 1), (-1, 0), (1, 0)]:
-        tilt = (rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), 0)
-        x = sx * (h - POST / 2) if sx else 0
-        y = sy * (h - POST / 2) if sy else 0
-        k.box((POST, POST, RIM + 0.06), wood, at=(x, y, (RIM + 0.06) / 2), rot=tilt, bevel=0.018, segments=1)
-    # the soil: a soft dark slab just under the rim, a few low ridges of drier soil across it
-    k.box((BED - 2 * PLANK - 0.01, BED - 2 * PLANK - 0.01, SOIL_Z - 0.01), soil, at=(0, 0, (SOIL_Z - 0.01) / 2 + 0.01), bevel=0.02, segments=1)
-    ridge = k.material("farm_soil_ridge", "#6E4A30", "stone", rough=0.95)
-    for i in range(5):
-        x = rng.uniform(-1.2, 1.2)
-        y = rng.uniform(-1.2, 1.2)
-        k.box((rng.uniform(0.3, 0.6), 0.05, 0.025), ridge, at=(x, y, SOIL_Z), rot=(0, 0, rng.uniform(0, math.pi)), bevel=0.01, segments=1)
+    mat = shaded_material("farm_field_own", fk.field_picture())
+    mat.use_backface_culling = True
+    sh = Sheet("farm_bigbed")
+    fk.garden_bed(sh, 0, 0, BED, BED, RIM, SOIL_Z, RIM + 0.06, rng, plank=PLANK, post=POST, planks=3, mid_posts=True,
+                  ridges=False, soil_tiles=(2, 2))
+    sh.done(mat)
     # (its collision, by hand: one box over the whole bed from the ground to head height: nobody walks or jumps onto it or its giant)
     k.collide_box((BED, BED, 1.7), at=(0, 0, 0))  # (to head height: a jump (about 0.9 m) never lands on it)
-    k.finish("farm_bigbed", opts, budget=2000, smooth_angle=40, keep_origin=True)
+    k.finish("farm_bigbed", opts, budget=3000, smooth_angle=50, keep_origin=True)
 
 
 # ---------------------------------------------------------------------------

@@ -237,7 +237,7 @@ const H = 3600 * 1000;
     await shop("seeds");
     check(await until(() => gingerRow() && !gingerRow().classList.contains("locked") && gingerRow().querySelector('[data-sprite="veg.ginger"]') && /once a day/.test(gingerRow().textContent)), "level 56: ginger in the Shop's Seeds, open, with its picture");
     const pic = gingerRow().querySelector('[data-sprite="veg.ginger"]');
-    check(/farm_sprites_2(_\d+)?\.png/.test(pic.style.backgroundImage || getComputedStyle(pic).backgroundImage), "…its picture from the second sheet");
+    check(/farm_sprites_2(_\d+)?\.(png|webp)/.test(pic.style.backgroundImage || getComputedStyle(pic).backgroundImage), "…its picture from the second sheet");
     log("DONE");
   } catch (e) {
     log("ERROR " + (e && e.stack ? e.stack : e));

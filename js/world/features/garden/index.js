@@ -30,10 +30,10 @@ const MODELS = {
   "veg.carrot": "garden.crop_carrots",
   "flower.sunflower": "garden.crop_sunflower",
   "veg.spring_onion": "garden.crop_spring_onion",
-  "veg.cabbage": "garden.crop_cabbage",
+  "veg.cabbage": "garden.farm_cabbage", // (the farm rework: the farm's own; Lantern Cove keeps crop_cabbage)
   "veg.lettuce": "garden.crop_lettuce",
   "veg.pumpkin": "garden.crop_pumpkin",
-  "fruit.tomato": "garden.crop_tomato_tripod",
+  "fruit.tomato": "garden.farm_tomato_tripod", // (the farm rework: the farm's own; Lantern Cove keeps crop_tomato_tripod)
   "fruit.strawberry": "garden.crop_strawberry",
   "flower.tulip": "garden.plant_tulip",
   // (stage 4b: grades 2 and 3, made without a mound: the shared one goes under them (draw.js))

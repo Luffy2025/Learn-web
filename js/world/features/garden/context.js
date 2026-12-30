@@ -111,7 +111,7 @@ export function createFarm(services, hooks = {}) {
     try {
       const base = at + "sunrise/";
       const map = await (await fetch(base + "farm_sprites.json" + VERSION)).json();
-      sprites = Object.assign({ url: base + "farm_sprites.png" + VERSION, base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
+      sprites = Object.assign({ url: base + (map.file || "farm_sprites.png") + VERSION, base }, map, { rows: Math.ceil(Object.keys(map.cells).length / map.cols) });
       // (stage 6b2: the second sheet (the travel crops): its own picture, fetched only when one of its crops is shown; its
       // crops' sizes, feet and boxes with the first's, looked up by name as every crop's)
       const s2 = map.sheet2;

@@ -365,8 +365,10 @@ check(["mound", "sprout"].concat(forSale, again).every((n) => Number.isInteger(s
   }).map((c) => c.id);
   check(!lost.length, "every plant that crops again has its model alone between crops, registered, its file there" + (lost.length ? " (missing: " + lost.join(", ") + ")" : ""));
 }
-const png = fs.statSync(new URL("../../assets/world/sunrise/farm_sprites.png", import.meta.url)).size;
-check(png < 400 * 1024, "the sprite sheet is under 400 KB (" + Math.round(png / 1024) + " KB)");
+// (the farm rework, stage 2b: the sheets as WebP, named in the JSON; the first within 400 KB, the others 300 KB, as before)
+const sheetJ = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
+const sheetSizes = [sheetJ.file, sheetJ.sheet2.file, sheetJ.field_decos.file].map((f) => [f, fs.statSync(new URL("../../assets/world/sunrise/" + f, import.meta.url)).size]);
+check(sheetSizes.every(([f, n], i) => /\.webp$/.test(f) && n <= (i ? 300 : 400) * 1024), "the picture sheets are WebP, the first within 400 KB, the others 300 KB (" + sheetSizes.map(([f, n]) => f + " " + Math.round(n / 1024) + " KB").join(", ") + ")");
 
 // ----- stage H: a tap on the 3D field: plotAt with a near miss (0.15 m onto a path counts as the nearest plot) -----
 {
@@ -1329,16 +1331,17 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // one it replaced (a page already open still loads its own))
   const sheetFiles = fs.readdirSync(new URL("../../assets/world/sunrise/", import.meta.url));
   const sj = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
-  const fam2 = sheetFiles.filter((f) => /^farm_sprites_2(_\d+)?\.png$/.test(f));
-  const famD = sheetFiles.filter((f) => /^farm_field_decos_\d+\.png$/.test(f));
-  check(fam2.includes(sj.sheet2.file) && fam2.length <= 2 && famD.includes(sj.field_decos.file) && famD.length <= 2, "the farm's picture sheets: the ones named and at most the one each replaced (" + fam2.concat(famD).join(", ") + ")");
+  const fam1 = sheetFiles.filter((f) => /^farm_sprites(_1_\d+\.webp|\.png)$/.test(f));
+  const fam2 = sheetFiles.filter((f) => /^farm_sprites_2(_\d+)?\.(png|webp)$/.test(f));
+  const famD = sheetFiles.filter((f) => /^farm_field_decos_\d+\.(png|webp)$/.test(f));
+  check(fam1.includes(sj.file) && fam1.length <= 2 && fam2.includes(sj.sheet2.file) && fam2.length <= 2 && famD.includes(sj.field_decos.file) && famD.length <= 2, "the farm's picture sheets: the ones named and at most the one each replaced (" + fam1.concat(fam2, famD).join(", ") + ")");
   const mortar = reg.find((i) => i.id === "garden.event_mortar_rabbit");
   check(mortar && mortar.earned === "garden" && mortar.from === "Mid-Autumn's premium side on your farm" && mortar.tray !== false && coll.models["garden.event_mortar_rabbit"] && fs.statSync(new URL("../../assets/world/sunrise/event_mortar_rabbit.glb", import.meta.url)).size <= 100 * 1024, "the jade rabbit with its mortar: earned on the farm, in Build's tray, its collision, at most 100 KB");
   check(lion && lion.earned === "garden" && lion.from === "Lunar New Year's premium side on your farm" && lion.tray !== false && JSON.stringify(coll).includes("garden.event_lion"), "the lion dance lion: earned on the farm, in Build's tray, its collision");
   const sheet = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
   const u79 = fs.readFileSync(new URL("../../supabase/updates/update-79-farm-event-premium-2.sql", import.meta.url), "utf8").split("\r\n").join("\n");
   check(u79.includes(M.rowsSql79()) && setupNow.includes(u79.slice(u79.indexOf("-- ----- ")).trimEnd()) && M.EVENT_PREMIUM_STEPS.filter((x) => x.kind === "lunar").length === M.EVENT_PREMIUM.rows && sheet.paddock.decos.lanterns_red && reg.some((i) => i.id === "garden.farm_paddock_deco_lanterns_red" && i.tray === false), "update 79's rows the model's (every premium row: 6), setup.sql holds it; the paddock's lanterns: their picture and registry entry");
-  check(Number.isInteger(sheet.cells["animal.sheep~new_year_coat"]) && Number.isInteger(sheet.cells["animal.sheep~black_sheep"]) && fs.statSync(new URL("../../assets/world/sunrise/farm_sprites.png", import.meta.url)).size <= 400 * 1024, "the first sheet: the New Year coat's cell beside the black sheep's, within 400 KB");
+  check(Number.isInteger(sheet.cells["animal.sheep~new_year_coat"]) && Number.isInteger(sheet.cells["animal.sheep~black_sheep"]) && fs.statSync(new URL("../../assets/world/sunrise/" + sheet.file, import.meta.url)).size <= 400 * 1024, "the first sheet: the New Year coat's cell beside the black sheep's, within 400 KB");
 }
 console.log((failed ? "Garden: " + failed + " failed, " : "Garden: ") + passed + " checks passed");
 if (failed) process.exit(1);
