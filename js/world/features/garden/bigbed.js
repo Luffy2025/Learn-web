@@ -21,6 +21,17 @@ const GIANT = { "veg.giant_pumpkin": "garden.crop_giant_pumpkin", "fruit.giant_w
 const PILE = { "veg.giant_pumpkin": "garden.pile_pumpkins", "fruit.giant_watermelon": "garden.pile_watermelons", "flower.giant_sunflower": "garden.pile_sunflower_heads" };
 const HEIGHT = 0.36; // (the bed model's height: its soil at 0.26 of it (grow.js BIGBED.soil))
 const TAP = { far: 8, time: 700 };
+// (the giant's model at this stage)
+const giantModel = (crop, stage) => (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : GIANT[crop.id] || SPROUT);
+// (what's drawn on the bed: fetched ahead, while the island loads)
+export function bedModels(rows, data, offset) {
+  const row = (data.plots || []).find((p) => p.plot === BED);
+  const crop = row && row.crop && rows.crops.find((c) => c.id === row.crop);
+  if (!crop) return [];
+  const problems = (row.problems || []).filter((x) => !x.fixed);
+  return [giantModel(crop, G.stageAt(Object.assign({}, row, { started: Date.parse(row.started) }), crop, Date.now() + offset))]
+    .concat(problems.some((x) => x.kind === "weeds") ? WEED : [], problems.some((x) => x.kind === "bugs") ? BUG : []);
+}
 
 export function makeBigBed(the) {
   let drawn = null; // (the bed's own drawing: its giant, weeds, bugs, pile)
@@ -149,7 +160,7 @@ export function makeBigBed(the) {
       const now = Date.now() + fm.offset;
       const p = Object.assign({}, row, { started: Date.parse(row.started) });
       const stage = G.stageAt(p, crop, now);
-      const model = stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : GIANT[crop.id] || SPROUT;
+      const model = giantModel(crop, stage);
       const size = stage === "seed" ? 2 : stage === "sprout" ? 2.5 : G.giantScale(p, crop, now);
       out.push({ id: "p" + BED, model, x: f.x, y, z: f.z, turn: f.r, size, stage });
       if (stage !== "ripe") {

@@ -15,8 +15,8 @@ import { closeFarm, sayInFarm } from "./farm.js";
 import { createFarm } from "./context.js";
 import { drawGarden, MOUND as UNDER } from "./draw.js";
 import { makePlanting } from "./plant3d.js";
-import { makeBigBed } from "./bigbed.js";
-import { makeRanch, mergeTemplates, animalModels } from "./ranch.js";
+import { makeBigBed, bedModels } from "./bigbed.js";
+import { makeRanch, mergeTemplates, paddockModels } from "./ranch.js";
 
 const FIELD_ID = "garden.farm_field";
 const STRAW = "garden.plot_cover";
@@ -443,11 +443,14 @@ let decoLoading = false;
 let decoMerged = null; // ({ key, template }: the shape drawn, made again when what's shown or the field's place changes)
 let decoOld = []; // (shapes made before: let go once the next is drawn, or the 3D goes)
 let decoMaterial = null; // (the shape's own copy of the decorations' material, drawn a little forward: the cached one untouched)
-function decoItem(fm, f) {
+// (the ones shown: only those this page knows: a friend's newer style, or a broken id, never asked for)
+function fieldDecos(fm) {
   const shown = fm && fm.data && fm.data.field_decos && fm.data.field_decos.shown;
   const known = new Set(((fm && fm.rows && fm.rows.fieldDecos) || []).map((k) => k.id).filter((id) => G.FIELD_DECO_IDS.includes(id)));
-  // (only the ones this page knows: a friend's newer style, or a broken id, never asked for)
-  const ids = shown ? Object.values(shown).filter((id) => typeof id === "string" && known.has(id)).sort() : [];
+  return shown ? Object.values(shown).filter((id) => typeof id === "string" && known.has(id)).sort() : [];
+}
+function decoItem(fm, f) {
+  const ids = fieldDecos(fm);
   if (!ids.length || !game || !game.shown || !game.shown.groundAt) return null;
   const missing = ids.filter((id) => !decoTemplates.has(id));
   if (missing.length && !decoLoading) {
@@ -705,8 +708,9 @@ function takeEarly(owner) {
 async function fetchModels(rows, data, offset, base) {
   const assets = await game.app.module("render/assets.js");
   await assets.loadRegistry(base);
-  const ids = new Set([UNDER, STRAW, ...animalModels(rows, data)]);
+  const ids = new Set([UNDER, STRAW, ...bedModels(rows, data, offset), ...paddockModels(rows, data), ...fieldDecos({ rows, data }).map((id) => "garden.fielddeco_" + id)]);
   for (const row of data.plots || []) {
+    if (row.plot >= 24) continue; // (the big bed's: bedModels)
     const crop = row.crop && rows.crops.find((c) => c.id === row.crop);
     if (!crop) continue;
     ids.add(modelOf(row, crop, G.stageAt(Object.assign({}, row, { started: Date.parse(row.started) }), crop, Date.now() + offset)).model);

@@ -68,6 +68,8 @@ const farmWin = () => document.getElementById("worldFarm");
     const v = worldShown.view;
     const fieldOf = () => worldShown.entries.find((e) => e && e.a === "garden.farm_field" && e.ref === "f");
     check(await until(() => fieldOf(), 20000), "your field beside the cottage");
+    // (the field's straw and soil drawn too: they're the field's draw calls, never counted as the paddock's)
+    check(await until(() => garden().drawn && garden().drawn.list.some((p) => p.id === "s23") && garden().drawn.setting, 20000) && (await garden().drawn.setting) === true, "…its plots drawn");
     const ff = worldShown.footOf(fieldOf());
     const aim = () => {
       v.controls.target.set(ff.x, ff.y0, ff.z);

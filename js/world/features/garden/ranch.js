@@ -22,10 +22,15 @@ import { KEEP_OUT as keepOut, RESTS, clearAt, clearWalk, DECO_MODEL } from "./pa
 export const PADDOCK = "garden.farm_paddock";
 const HAY = "garden.farm_paddock_hay";
 const ANIMAL = { chicken: "garden.animal_chicken", duck: "garden.animal_duck", sheep: "garden.animal_sheep", cow: "garden.animal_cow", pig: "garden.animal_pig", alpaca: "garden.animal_alpaca" };
-// (the models of the animals in the paddock: fetched ahead, while the island loads)
-export const animalModels = (rows, data) => ((data.ranch && data.ranch.animals) || []).filter((a) => a.place === "paddock" && ANIMAL[a.kind] && (rows.kinds || []).some((k) => k.id === a.kind)).map((a) => ANIMAL[a.kind]);
 // (stage 5a2: the room's model by the steps bought (each every part up to it: tools/blender/models/farm_ranch2.py))
 const ROOM_MODEL = [null, "garden.farm_paddock_room1", "garden.farm_paddock_room2", "garden.farm_paddock_room3"];
+// (the paddock's models, its hay's, its room's and decorations', and its animals': fetched ahead, while the island loads)
+export function paddockModels(rows, data) {
+  const r = data.ranch;
+  if (!r) return [];
+  const animals = (r.animals || []).filter((a) => a.place === "paddock" && (rows.kinds || []).some((k) => k.kind === a.kind)).map((a) => ANIMAL[a.kind]);
+  return [PADDOCK, HAY, ROOM_MODEL[G.roomStep(r.room)], ...(r.decorations || []).map((d) => DECO_MODEL[d]), ...animals].filter(Boolean);
+}
 const FLOOR = 0.03; // (the paddock's earth over the ground)
 const YOUNG = 0.65; // (a young animal's size)
 const TAP = { far: 8, time: 700, near: 22 }; // (near: a bubble's tap target at least 44 px across, however far off)
