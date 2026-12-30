@@ -92,6 +92,18 @@ export function createGame(state, app, storage, mapList) {
       get openFeatures() {
         return opened.map((f) => f.name);
       },
+      // A map is about to load (core/screen.js): a feature with a `prepare(game, assetsBase, map)` starts its own reading
+      // now, alongside it. `map` null: World was just tapped, the map not known yet. A problem here never stops the map
+      prepare(assetsBase, map) {
+        for (const f of features) {
+          if (!f.prepare || (map && f.maps && !f.maps.includes(map.id))) continue;
+          try {
+            f.prepare(gameOf(f), assetsBase, map || null);
+          } catch (problem) {
+            say("prepare", f, problem);
+          }
+        }
+      },
       // A map has opened and you're there: open the features that work here, in order
       open() {
         if (opened.length) game.close();

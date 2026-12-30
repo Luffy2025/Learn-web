@@ -103,7 +103,9 @@ export function createFarm(services, hooks = {}) {
   };
   // (the pictures: a crop's picture by its stage, from one sheet made from the crops' 3D models (tools/blender/
   // farm_sprites.py); none (no connection…): the coloured rounds stay)
-  w.loadSprites = async () => {
+  let spritesComing = null; // (asked twice at once: one fetch)
+  w.loadSprites = () => (spritesComing = spritesComing || fetchSprites().finally(() => (spritesComing = null)));
+  async function fetchSprites() {
     const at = services().assetsBase;
     if (sprites || !at) return;
     try {
@@ -122,7 +124,12 @@ export function createFarm(services, hooks = {}) {
     } catch (problem) {
       sprites = null;
     }
-  };
+  }
+  // (the window's first pictures, fetched while the server answers, not after)
+  function picturesAhead() {
+    if (!sprites || typeof Image === "undefined") return;
+    for (const url of [sprites.url, sprites.field && sprites.base + sprites.field.file + VERSION]) if (url) new Image().src = url;
+  }
   function paint(el, crop, stage) {
     const name = stage === "seed" ? "mound" : stage === "sprout" ? "sprout" : crop;
     // (its cell in the first sheet, or the second's (stage 6b2: the travel crops): an older page has only the first, and
@@ -362,9 +369,11 @@ export function createFarm(services, hooks = {}) {
     const ctx = w.context();
     openFarm(ctx);
     try {
-      const [rows, data, tester] = await Promise.all([was ? was.rows : server().farmRows(), server().farmGet(), server().farmIsTester ? server().farmIsTester().catch(() => false) : false, w.loadSprites()]);
+      // (an admin is asked about as soon as they're known to be a tester, not after everything else)
+      const testing = Promise.resolve(server().farmIsTester ? server().farmIsTester().catch(() => false) : false);
+      const adminning = testing.then((yes) => (yes === true && server().sunriseIsAdmin ? server().sunriseIsAdmin().catch(() => false) : false));
+      const [rows, data, tester, admin] = await Promise.all([was ? was.rows : server().farmRows(), server().farmGet(), testing, adminning, w.loadSprites().then(picturesAhead)]);
       gifted(data); // (stage A: opened on the server with this reading: kept even if this opening is dropped)
-      const admin = tester === true && server().sunriseIsAdmin ? await server().sunriseIsAdmin().catch(() => false) : false;
       if (me !== opening || w.farm !== mine) return null;
       w.farm.rows = rows;
       w.farm.tester = tester === true;

@@ -13,10 +13,10 @@
 import * as G from "./grow.js";
 import { closeFarm, sayInFarm } from "./farm.js";
 import { createFarm } from "./context.js";
-import { drawGarden } from "./draw.js";
+import { drawGarden, MOUND as UNDER } from "./draw.js";
 import { makePlanting } from "./plant3d.js";
 import { makeBigBed } from "./bigbed.js";
-import { makeRanch, mergeTemplates } from "./ranch.js";
+import { makeRanch, mergeTemplates, animalModels } from "./ranch.js";
 
 const FIELD_ID = "garden.farm_field";
 const STRAW = "garden.plot_cover";
@@ -154,6 +154,9 @@ let sayTimer = 0; // (the big bed's words in World's line: cleared after a momen
 let windowShown = null; // (the farm window World opened: { again } (drawn again when the big bed's room is known))
 const calm = () => document.documentElement.classList.contains("calmMotion") || Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 let windowOpen = false; // (the farm window's open from World (the Garden button, the hotbar))
+let early = null; // (the island's farm, read while the island itself still loads: { owner (a friend's; null: yours), base, at, answer (a Promise) }; used once)
+let closedAt = -Infinity; // (when an island last closed: a planting may still be on its way to the server just after)
+const EARLY_FOR = 120000; // (an early read older than this isn't used)
 
 const app = () => game.app;
 const server = () => app().Server;
@@ -178,7 +181,7 @@ const shownFarm = () => (!game ? null : onHome(game) ? w.farm : onFriendFarm(gam
 
 // ----- World's hooks into the farm window (context.js) -----
 // (Sunrise's services the window needs, World's own; the pictures from World's assets)
-const services = () => Object.assign({}, game.app, { assetsBase: game.parts ? game.parts.assetsBase : null });
+const services = () => Object.assign({}, game.app, { assetsBase: game.parts ? game.parts.assetsBase : early && early.base });
 const hooks = {
   // (your farm's answer: drawn in 3D; a tended crop wiggles happily)
   answered(name, args, answer) {
@@ -333,6 +336,13 @@ function placeOn(f, plot) {
   return { x: f.x + lx * Math.cos(f.r) + lz * Math.sin(f.r), y: f.y0 + (f.y1 - f.y0) * (G.FIELD.soil / G.FIELD.height), z: f.z - lx * Math.sin(f.r) + lz * Math.cos(f.r) };
 }
 const footKey = (f) => [f.x, f.z, f.r, f.hx, f.hz, f.y0].map((v) => Math.round(v * 1000)).join();
+// (a plot's model at this stage)
+function modelOf(row, crop, stage) {
+  const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
+  // (stage S3: a special plant's first crop, young or growing: its plant alone, smaller (no lanterns or blooms yet))
+  const bare = crop.special === "plant" && !(row.cycle > 0) && (stage === "young" || stage === "growing") && BETWEEN[crop.id];
+  return { model: between || bare || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT), between, bare };
+}
 // Each plot drawn: its crop's model by stage (seed: the mound; sprout: the sprout; young and growing: the crop smaller;
 // ripe: the crop), every one in full (no stand-ins: a ripe crop is never drawn as a sprout); straw on unbought plots
 function draw3D() {
@@ -379,10 +389,7 @@ function draw3D() {
       three.asked.add(n + ":" + row.started);
       w.call("farmGet").catch(() => null);
     }
-    const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
-    // (stage S3: a special plant's first crop, young or growing: its plant alone, smaller (no lanterns or blooms yet))
-    const bare = crop.special === "plant" && !(row.cycle > 0) && (stage === "young" || stage === "growing") && BETWEEN[crop.id];
-    const model = between || bare || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT);
+    const { model, between, bare } = modelOf(row, crop, stage);
     list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between || model === bare), rare: Boolean(row.rare), golden: Boolean(row.golden) }, at));
     if (crop.id === "flower.honey_bush" && stage === "ripe" && !low) bees.push({ x: at.x, y: at.y, z: at.z });
     if (crop.id === "flower.clover" && stage === "ripe" && !low) sparkles.push({ x: at.x, y: at.y, z: at.z }); // (stage S3)
@@ -673,6 +680,41 @@ async function openScreen(place) {
   }
 }
 
+// ----- The farm read while the island loads (the product owner, 30 December 2026: "it takes few seconds to show up") -----
+// Reads only (farm_mine, farm_look: nothing made, no visit logged), and its models fetched as soon as it's known, so the
+// field shows with the island instead of starting once the island's open
+function readEarly(owner, base) {
+  const s = server();
+  const reading = { owner, base, at: Date.now(), answer: null };
+  early = reading; // (before loadSprites: it asks services() where the assets are)
+  // (its clock from when it came, not from when it's used)
+  const farm = (owner ? s.farmLook(owner) : s.farmMine()).then((data) => ({ data, offset: data ? G.clockFrom(Date.parse(data.now), Date.now()) : 0 }));
+  reading.answer = Promise.all([owner ? null : s.myWorlds(), s.farmRows(), farm, w.loadSprites()]).then(([list, rows, { data, offset }]) => {
+    if (data) fetchModels(rows, data, offset, base).catch(() => null); // (drawing asks again for any that failed)
+    return { home: list && list.length ? list[0].id : null, rows, data, offset };
+  });
+  reading.answer.catch(() => null); // (said, and tried again, where it's used)
+}
+// (the early read for this farm, once: null if there's none, or it's too old)
+function takeEarly(owner) {
+  const e = early;
+  if (!e || e.owner !== owner) return null;
+  early = null;
+  return Date.now() - e.at < EARLY_FOR ? e : null;
+}
+async function fetchModels(rows, data, offset, base) {
+  const assets = await game.app.module("render/assets.js");
+  await assets.loadRegistry(base);
+  const ids = new Set([UNDER, STRAW, ...animalModels(rows, data)]);
+  for (const row of data.plots || []) {
+    const crop = row.crop && rows.crops.find((c) => c.id === row.crop);
+    if (!crop) continue;
+    ids.add(modelOf(row, crop, G.stageAt(Object.assign({}, row, { started: Date.parse(row.started) }), crop, Date.now() + offset)).model);
+    for (const x of row.problems || []) if (!x.fixed && (x.kind === "weeds" || x.kind === "bugs")) ids.add(x.kind === "weeds" ? WEED : BUG);
+  }
+  await Promise.all([...ids].map((id) => assets.template(id).catch(() => null)));
+}
+
 // On your home island: your farm, if you have one (farmMine makes nothing); none, or update 38 not there: nothing.
 // A read that fails (a slow first connection, the server busy), or your islands' list not read yet, is tried again a
 // few times, quietly, within the same opening (its number kept: answers of this visit still count): never a farm that
@@ -690,21 +732,33 @@ function retry(me, tries, read) {
 }
 async function readIsland(me, tries) {
   if (tries && three && shownFarm()) return; // (the window read it meanwhile, and it's drawn)
-  await findHome();
+  if (game.session === "visiting") return openFriendIsland(me, tries);
+  // (read while the island loaded: used now. It failed: that was the first try, the next one goes at once)
+  let first = null;
+  const started = tries ? null : takeEarly(null);
+  if (started) first = await started.answer.catch(() => ((tries = 1), null));
+  if (me !== island || !game.shown) return;
+  if (first && game.world && first.home === game.world.id) {
+    home = first.home;
+    game.redraw();
+  } else {
+    first = null;
+    await findHome();
+  }
   if (me !== island || !game.shown) return;
   if (!onHome(game)) {
     if (game.session === "own" && !home && !(game.map && game.map.indoor)) return void retry(me, tries, readIsland); // (which island is home: not known yet)
-    return openFriendIsland(me, tries);
+    return;
   }
   try {
     // (from the third try, the Garden button's own read (farm_get: the farm brought up to date, its gifts kept for the
     // window): the one that always worked when farm_mine didn't (the product owner, 28 December 2026: "first time go to
     // game farm is not load untile click on garden button"))
-    const [rows, data] = await Promise.all([server().farmRows(), tries >= 2 ? w.call("farmGet") : server().farmMine(), w.loadSprites()]);
+    const [rows, data] = first ? [first.rows, first.data] : await Promise.all([server().farmRows(), tries >= 2 ? w.call("farmGet") : server().farmMine(), w.loadSprites()]);
     if (me !== island || !data) return; // (no farm here yet: nothing drawn, nothing said)
     // (the farm window may have opened meanwhile, with its own state: that one's kept (it's newer, and its calls go on),
     // unless its own read failed, or no window's open (an opening that never finished): then this one's used)
-    if (!w.farm || (!w.farm.ready && (w.farm.problem || !document.getElementById("worldFarm")))) w.farm = { rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
+    if (!w.farm || (!w.farm.ready && (w.farm.problem || !document.getElementById("worldFarm")))) w.farm = { rows, data, offset: first ? first.offset : G.clockFrom(Date.parse(data.now), Date.now()), ready: true, problem: null };
   } catch (problem) {
     // (the server hasn't update 38's farm_mine, or a blip: nothing said; noted for whoever looks, and tried again)
     console.warn("Sunrise: your farm couldn't be read for your island (try " + (tries + 1) + ")" + (tries < RETRY_AFTER_MS.length ? " (trying again)" : ""), problem);
@@ -733,10 +787,13 @@ async function openFriendIsland(me, tries = 0) {
   const owner = g.world && g.world.owner;
   if (g.session !== "visiting" || !owner || !g.shown || !fieldAnywhere(g.shown)) return;
   if (tries && friend && friend.ready) return;
+  const started = tries ? null : takeEarly(owner);
+  const first = started && (await started.answer.catch(() => ((tries = 1), null)));
+  if (me !== island) return;
   try {
-    const [rows, data] = await Promise.all([server().farmRows(), server().farmLook(owner), w.loadSprites()]);
+    const [rows, data] = first ? [first.rows, first.data] : await Promise.all([server().farmRows(), server().farmLook(owner), w.loadSprites()]);
     if (me !== island || !data || !data.friend || data.friend.home !== g.world.id) return;
-    friend = { id: owner, world: g.world.id, name: data.friend.name, rows, data, offset: G.clockFrom(Date.parse(data.now), Date.now()), ready: true, timer: 0 };
+    friend = { id: owner, world: g.world.id, name: data.friend.name, rows, data, offset: first ? first.offset : G.clockFrom(Date.parse(data.now), Date.now()), ready: true, timer: 0 };
   } catch (problem) {
     console.warn("Sunrise: your friend's farm couldn't be read for their island" + (tries < RETRY_AFTER_MS.length ? " (trying again)" : ""), problem);
     return void retry(me, tries, openFriendIsland);
@@ -823,6 +880,21 @@ export default {
     // (its spoken name is the word it shows: a voice-control user says "Garden" (WCAG 2.5.3))
     gm.ui.playButton({ id: "worldGarden", label: "Garden", title: "Garden: the farm here", ariaLabel: "Garden", className: "worldAction", icon: "sprout", run: () => openScreen(), order: 25, when: (g) => atHome(g) || (onFriendFarm(g) && g.mode !== "build") });
   },
+  // (the island's still loading: its farm read alongside it. `map` null: World was just tapped, always yours)
+  prepare(gm, base, map) {
+    game = gm;
+    if (map && gm.session === "visiting") {
+      const wd = gm.world;
+      // (only a friend's island with their farm's field on it)
+      if (wd && wd.owner && (wd.chunks || []).some((c) => c.data && Array.isArray(c.data.objects) && c.data.objects.some(isField))) readEarly(wd.owner, base);
+      return;
+    }
+    if (map && gm.session !== "own") return;
+    if (map && early && early.owner === null && Date.now() - early.at < EARLY_FOR) return; // (already on its way, from the tap)
+    // (this island only just closed (shown again after a change of quality…): a planting may still be on its way, so it's
+    // read once the island's open, as before)
+    if (performance.now() - closedAt > 5000) readEarly(null, base);
+  },
   open(gm) {
     game = gm;
     openIsland();
@@ -866,6 +938,8 @@ export default {
     } else if (three.still !== null && (three.still += dt) >= 0.25) draw3D(); // (still a quarter of a second: drawn properly)
   },
   close() {
+    closedAt = performance.now();
+    early = null;
     // (leaving the island or World: the hotbar's seeds go (taps still gathering sent); the farm screen closes; the 3D goes)
     planting.close();
     bed.close();

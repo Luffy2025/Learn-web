@@ -184,6 +184,7 @@ export function createScreen(game) {
   async function prepare(tapped) {
     since = tapped;
     if (!app().has3D()) return;
+    game.prepare(assetsFrom(), null); // (the features' own reading: your farm)
     import("../people/avatar.js").catch(() => {});
     import("../people/walk.js").catch(() => {});
     const view = await import("../render/view.js");
@@ -207,6 +208,7 @@ export function createScreen(game) {
     canvas.setAttribute("aria-label", "Your island, in 3D. Drag to look around, pinch or scroll to zoom.");
     holder.appendChild(canvas);
     const assetsBase = assetsFrom();
+    game.prepare(assetsBase, map());
     try {
       // (the 3D modules, loaded alongside the screen's buttons: only when World shows)
       const [view, avatar, walk] = await Promise.all([import("../render/view.js"), import("../people/avatar.js"), import("../people/walk.js"), app().ready()]);

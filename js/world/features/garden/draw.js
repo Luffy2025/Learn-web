@@ -43,7 +43,7 @@ const GROW = 0.75; // (seconds: growing in)
 const WIGGLE = 0.9; // (seconds: a happy wiggle)
 const SOIL = "garden_soil_own";
 const SHADOW_FROM = 0.3; // (metres: plants at least this tall cast a shadow)
-const MOUND = "garden.farm_mound";
+export const MOUND = "garden.farm_mound";
 const SEED_SPOT = "garden.plant_mound";
 const isSoil = (part) => Boolean(part.material && part.material.name === SOIL);
 const trianglesOf = (t) => t.parts.reduce((n, p) => n + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0);

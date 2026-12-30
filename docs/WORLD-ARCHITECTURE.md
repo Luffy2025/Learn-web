@@ -210,6 +210,8 @@ game.go(map)
      A save that clashed: the newest taken from the server here (no second show).
      Then the caller's own step (options.before), and the new map entered
      (game.map, game.world, game.session, game.canBuild)
+     Then features' prepare(game, assetsBase, map), if any: what they can read while the map loads (the farm);
+     also at the tap on World, with map null (not known yet)
   2  the map's land:   map.land(game)        (land/: plain data)
   3  the 3D view:      render/view.js showWorld(…)
   4  you:              people/avatar, people/walk
