@@ -1,7 +1,7 @@
 # Fast testing and direct map links: core PRD
 
-Status: Built: stages 1 and 2 (19 to 20 December 2026), stage 3 (30 December 2026); the final review done and fixed (30
-December 2026); waiting for the product owner's sign-off
+Status: **Done**: stages 1 to 3 built (19 to 30 December 2026), the final review done and fixed, signed off by the product
+owner (30 December 2026)
 Track: Core
 Decision record: written with the design's approval (where the plain movement code lives; the collision-shape format)
 Asked for by: the product owner, 19 December 2026 ("the game should have a way to fast load for testing, no
@@ -300,3 +300,5 @@ security, UI and readiness (4, 5, 7, 8). No Blocker.
 **Undoing it:** stage 3 is a `git revert` of its commits (the quick walk and its record, the check's entry). Stage 1: take
 `worldlink.js`'s script tag and the `openWorldLink` call in `accounts.js` out: the address is cleaned as before. Stage 2's
 physics is how the game walks now: revert it only together with view.js and walk.js (the old way is gone).
+
+**Signed off by the product owner, 30 December 2026.**
