@@ -19,6 +19,7 @@ const AT_ONCE = Math.max(1, Math.min(6, Math.floor(cpus().length / 2)));
 const CHECKS = {
   economy: ["tools/farm-economy.mjs", "--check"],
   walk: ["tests/node/world-walk.mjs"],
+  walkmaps: ["tools/walkall.mjs", "--quick"], // (every map round its start: docs/design/CORE_DEV_TOOLS_PRD.md, stage 3)
   types: ["node_modules/typescript/bin/tsc", "-p", "tsconfig.json"],
   land: ["tests/node/world-land.mjs"],
   garden: ["tests/node/garden.mjs"],

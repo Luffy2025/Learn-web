@@ -1,6 +1,6 @@
 # Fast testing and direct map links: core PRD
 
-Status: Building (stage 1 done; stage 2 building: the product owner, 20 December: "why you stop? … stage 2 not done")
+Status: Built: stages 1 and 2 (19 to 20 December 2026), stage 3 (30 December 2026); the final review next
 Track: Core
 Decision record: written with the design's approval (where the plain movement code lives; the collision-shape format)
 Asked for by: the product owner, 19 December 2026 ("the game should have a way to fast load for testing, no
@@ -231,3 +231,24 @@ land fingerprints. The fixed step changes walking very slightly: recorded again 
   [GLTFLoader in Node](https://discourse.threejs.org/t/using-gltfloader-on-node/2309)
 
 Tasks: written after approval (CORE_DEV_TOOLS_TASKS.md).
+
+## Result: stage 3 (30 December 2026)
+
+The product owner: "Dev tools, stage 3", then "Yes, build it" to this plan: the full walk test already passed on every
+map, so stage 3 adds the quick form to every check and says when to run which (no separate plan review: tests and docs
+only, nothing players see; the final review covers it).
+
+- **Found first:** `npm run walk:all` (built with docs/COLLISION.md's whole-map walk map, after stage 2) walks all 16
+  maps whole: Lantern Cove, a new island, the Nature preview and the Explore world's 13 regions: traps 0, edges wrong 0
+  on every one (209 s). The kits (fences, bridges, the castle) are built in Node now (`tests/node/lib/world.mjs` uses
+  `render/kits.js`), so stage 2's "not yet" is done.
+- **The quick form** (`node tools/walkall.mjs --quick`, in `npm run check` as `walkmaps`): a 30 m square round each map's
+  start (an Explore region's middle; where that's water or cliff, a walkable spot 20 to 60 m off, found by trying them;
+  the small event area whole). Each square must have at least 30 m² of ground walked (341 to 2,079 m² now), so a square
+  of water can't pass by testing nothing. About 30 s; `npm run check` 15 checks in about 51 s.
+- **TESTING.md** says when to run which: `npm run check` on every change; `npm run walk:all` after any change to a
+  model's shape or collision, `physics/`, `walk.js` or a map's layout, and before pushing it.
+- **R10's "under 30 s"** for `npm run check`: written when it was smaller; docs/COLLISION.md's "under a minute" is the
+  rule now (51 s).
+- **Still as stage 2 left it:** `refreshBumps`' choice of shape written twice (`render/view.js` and
+  `tests/node/lib/world.mjs`), held equal by the shapes check.

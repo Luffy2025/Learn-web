@@ -55,9 +55,9 @@ PRD: [CORE_DEV_TOOLS_PRD.md](CORE_DEV_TOOLS_PRD.md) (approved by the product own
 
 ## Stage 3: every map
 
-- [ ] **T3.1** Walk tests for each map's walkable models (a grid each in `npm run walk:all`; one small one each in
+- [x] **T3.1** Walk tests for each map's walkable models (a grid each in `npm run walk:all`; one small one each in
   `npm run check`); TESTING.md: when to run which. Done when: every map's grid passes and `npm run check` stays under 30 s.
-- [ ] **The result** for the product owner.
+- [x] **The result** for the product owner (the PRD's "Result: stage 3").
 - [ ] **Final review** (the full set, REVIEWS.md).
 
 ## Task review
@@ -146,3 +146,6 @@ T2.4 before T2.3, T2.3 split, a thin slice early, old-way removal and performanc
 - **Still open**: kits' shapes in Node (needed for the Explore world's walk map); traps at Lantern Cove's cliff foot and
   cove boulders (31 edge walks in 12 places); `refreshBumps`' shape choice still written twice (`view.js` and
   `tests/node/lib/world.mjs`), held equal by the shapes check.
+- **Stage 3** (30 December 2026): `npm run walk:all` already clean on all 16 maps (209 s); its quick form (a 30 m square
+  round each map's start, at least 30 m² walked each) in `npm run check` as `walkmaps` (about 30 s; the check 51 s in
+  all); TESTING.md says when to run which. The PRD's Result.

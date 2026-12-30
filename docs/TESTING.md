@@ -229,7 +229,7 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 | The Explore world (`land/explore.js`) | `npm run check` (world-land), `steps78` |
 | Drawing (`view.js`, `engine3d.js`, `paint.js`, `kits.js`, `nature.js`, `cottage.js`, `waterfx.js`, `actors.js`, `assets.js`, `render/`) | `steps59`, `steps67` (the phone budget), and `steps76` for the nature look |
 | You (`avatar.js`, `vrm.js`, `walk.js`, `features/look/`) | `steps60`, `steps71`; shop things: `steps62` |
-| Walking and collision (`physics/`, `walk.js`, any model's shape, `assets/world/collide.json`; docs/COLLISION.md) | `npm run check` (the rules, Lily Falls, the collision file), `npm run walkmap` on each map it's on, then `steps60`, `steps79`, `steps80` |
+| Walking and collision (`physics/`, `walk.js`, any model's shape, `assets/world/collide.json`; docs/COLLISION.md) | `npm run check` (the rules, Lily Falls, the collision file, every map round its start), `npm run walk:all` (every map whole), then `steps60`, `steps79`, `steps80` |
 | The core's own ⋮ items (`core/choices.js`: camera, quality, how far you see, speed, credits) | `npm run check` (world-screen), `steps59`, `steps74` (how far you see) |
 | Build (`features/build/`: Build, the tray, the garden, the hotbar) | `steps61`; `steps76` for the example garden |
 | Coins and the shop (`features/coins/`) | `steps62`; the quest list and the hotbar: `steps69` |
@@ -329,6 +329,13 @@ The Explore world (4 × 3 km) a region at a time: `npm run walkmap -- explore:to
 names are listed if you leave it out), as big worlds are checked in tiles.
 Fix by model (its shape) or by rule (`physics/`), then run it again. Run it after changing a model's shape, the mover
 or a map's layout.
+
+**Every map at once** (Dev tools stage 3): `npm run walk:all` walks every map whole, one after another: Lantern Cove, a
+new island, the Nature preview and each of the Explore world's 13 regions (about 3½ minutes; one line each, and the whole
+list for any that isn't clean). **Run it after any change to a model's shape or collision, `physics/`, `walk.js` or a
+map's layout**, and before pushing such a change. `npm run check` runs its quick form on every change (`node
+tools/walkall.mjs --quick`: a 30 m square round each map's start or region's middle, about 30 s, each square with real
+ground to walk), so a map broken near where people start shows at once; the full run goes everywhere else.
 
 **Walking a box of a map in Node** (a closer look at one place the walk map found): `npm run walk -- MAP x0,z0,x1,z1 [step]`
 walks from every start `step` metres apart (2.5 if left out) in the box (the scene's metres, as the link's
