@@ -1,7 +1,7 @@
 # Model Maker's Edit Mode (Blender-style mesh editing): core PRD
 
-Status: Built: stages 1 to 3 (21 to 30 December 2026); the final review done and fixed (30 December 2026); waiting for the
-product owner to sign off stage 3 and the plan
+Status: **Done**: stages 1 to 3 built (21 to 30 December 2026), the final review done and fixed, signed off by the product
+owner (30 December 2026)
 Track: Core (a saved data format: a model's parts, kept on the server in `custom_models`, shown to visitors)
 Decision record: docs/decisions/0009-editable-mesh-parts.md
 Asked for by: the product owner (21 December 2026): "I want the model maker to be kinda like Blender, with face
@@ -609,3 +609,5 @@ performance and UI (6, 7), readiness (8). One Blocker; the rest Major, Minor and
 **Undoing it:** stages 2, 3a and 3b can be reverted with `git revert` (the saved form is the same). Never revert stage 1's
 reader: a page without it drops every edited part on load, and an owner saving then loses them for good. To pull the
 feature, hide the Edit shape button and keep the reader. Update 36's bigger size limit stays as it is.
+
+**Signed off by the product owner, 30 December 2026** (stage 3 and the whole plan).
