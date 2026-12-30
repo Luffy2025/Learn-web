@@ -19,7 +19,8 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 1: the screens | T1.1 ☑ · T1.2 ☑ · T1.3 ☑ · T1.4 ☑ · T1.5 ☑ · T1.6 ☑ | ☑ (signed off 30 Dec) |
 | 2a: the benchmark | T2.1 ☑ · T2.2 ☑ · T2.3 ☑ · T2.4 ☑ · T2.5 ☑ (the chicken; the hut in 2c) · T2.6 ☑ | ☑ (approved 30 Dec) |
 | 2b: the benchmark into the game | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ | ☑ |
-| 2c: the paddock | T2c.1 ☐ · T2c.2 ☐ · T2c.3 ☐ · T2c.4 ☐ | ☐ |
+| 2c: the paddock | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ | ☑ |
+| 2c2: the paddock twice as big where it fits | (tasks after the product owner's go on the plan) | ☐ |
 | 2d: the rest of the field and buildings | T2d.1 ☐ · T2d.2 ☐ · T2d.3 ☐ · T2d.4 ☐ | ☐ |
 
 ## Stage 1: the screens (the task review taken in)
@@ -222,19 +223,19 @@ belong to stages 3 and 4 but are done and approved: they ship now (stage 3's bat
 
 ## Stage 2c: the paddock
 
-### T2c.1 The storybook pass (farm_kit)
-- **Change**: one shared painted picture for the farm's buildings and things (`farm_props_own`: painted wood, dark wood,
-  straw, red roof tiles, stone, cream, packed earth; the field's palette), and `fk.storybook(...)`: a model's flat farm
-  materials (`farm_wood`, `farm_wood_dark`, `paddock_straw`, `paddock_roof`, `farm_stone`, `farm_cream`, `paddock_earth`)
-  put on it (each face's UVs projected into its band at about the same pixels a metre, the painted side light in its
-  vertex colour), so it shows grain, worn edges and texture instead of a flat colour, and a model takes fewer draw calls.
-  Shapes, sizes and collision untouched; other materials (glass, metal, glow, water) left as they are.
-- **Done when**: a plank, a roof and a stone wall look painted in a test render.
+### T2c.1 The paddock's painted picture (changed when 2c began, from its code)
+- **Change**: the paddock is built on crop_kit's Sheet like the field (`paddock_own`: one painted picture of bands from
+  farm_kit's painters: honey wood, dark wood, packed earth, straw, soft red roof tiles, a dark window; one material, so
+  one draw call instead of five), its posts and rails `fk.beam`s (rounded, a little uneven). The rooms' and decorations'
+  shared picture (`room_own`, its 11 bands in the same order and places) repainted with the same painters. The general
+  storybook pass (`fk.storybook`) moves to 2d, where the Build things and trophies need it (the paddock and rooms are
+  remade outright).
+- **Done when**: a rail, the roof and the earth look painted in a test render; the paddock one material.
 
 ### T2c.2 The paddock and its shelter as a storybook hut
-- **Change**: `farm_ranch.py`'s paddock and hay through the storybook pass; `farm_ranch2.py`'s rooms 1 to 3 and the eight
+- **Change**: `farm_ranch.py`'s paddock on its painted picture (T2c.1); `farm_ranch2.py`'s rooms 1 to 3 and the eight
   decorations share their own painted picture (`room_own`, one merged shape in World): `room_pic()` repainted in the
-  storybook style (a new name, `room_own2`, if its layout changes, as `chicken_own4` was); the
+  storybook style (its layout kept, so its name too); the
   shelter remade as a storybook hut (painted planks, a rounded roof of soft tiles, a little door and window), the
   weathervane's and lanterns' places on its ridge and gable kept (they sit there); rails a little rounded. Sizes and the
   paddock's collision box as now.
@@ -305,3 +306,9 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
   bed, the farm's cabbage and tomatoes (new ids), the honey bush and chicken (scripts of their own), the sheets as WebP
   (quality 80; sheet 1 within 400 KB), crops pictured on the shared mound · garden.mjs, steps83/84/85/88/124, `npm run
   check` · the PRD's "Result: stage 2b".
+- 31 Dec 2026 · T2c.1–T2c.4 · the paddock on one painted picture, the shelter a storybook hut, the rooms' and decorations'
+  picture repainted · garden.mjs, steps96/97/99, `npm run check` · the PRD's "Result: stage 2c". The product owner asked
+  for the paddock twice as big: the plan (PRD, stage 2c2) written and reviewed (3 Blocker, 5 Major, taken in).
+  The stage review: 1 Major (the hut's new lintel too low for the alpaca: the front left open to the roof, as before),
+  the back gable seen from both sides, the roof's eaves closed; collision report (the paddock's box unchanged); steps96
+  again; steps83 not run (the field's views have no paddock).

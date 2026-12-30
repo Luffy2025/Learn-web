@@ -41,6 +41,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
+import farm_kit as fk  # noqa: E402
 from crop_kit import (TAU, UP, Sheet, lathe_grid, lathe_tilted, leaf, make_image, noise, paint_band, paint_leaf, rgb,  # noqa: E402
                       shaded_material, smooth, stalk)
 from animal_pics import look_bands  # noqa: E402  (stage 5b3b: each animal's picture with its rare look above)
@@ -52,24 +53,67 @@ RAIL_H = (0.4, 0.75)
 POST = 0.09
 
 
+# (the paddock's one painted picture, paddock_own (the farm rework, stage 2c): bands bottom to top)
+P_WOOD = (0.0, 0.0, 1.0, 0.125)
+P_DARK = (0.0, 0.125, 1.0, 0.25)
+P_EARTH = (0.0, 0.25, 1.0, 0.75)
+P_STRAW = (0.0, 0.75, 1.0, 0.8125)
+P_ROOF = (0.0, 0.8125, 1.0, 0.9375)
+P_WINDOW = (0.0, 0.9375, 1.0, 1.0)
+
+
+def paddock_picture():
+    S = 256
+    img = np.zeros((S, S, 4), np.float32)
+    q = S // 8
+    fk.paint_wood(img, 0, 0, S, q, "#F4B868", "#C07E3C", "#FFDC9C", 41)
+    fk.paint_wood(img, 0, q, S, q, "#D8964E", "#96602E", "#F0B062", 42)
+    fk.paint_soil(img, 0, 2 * q, S, 4 * q, "#8A6440", "#5E4128", "#B08A62", 43, clods=0.35)
+    fk.paint_straw(img, 0, 6 * q, S, q // 2, "#E8C670", "#B8913E", "#FBE6A0", 44)
+    fk.paint_roof(img, 0, 6 * q + q // 2, S, q, "#D0644A", "#8E3424", "#F09A78", 45)
+    fk.paint_wood(img, 0, 7 * q + q // 2, S, q // 2, "#4A3426", "#2E2018", "#6A5040", 46)
+    return make_image("paddock_pic", img)
+
+
+def r_(rect):
+    return fk.inset(rect, 2)
+
+
 def paddock():
+    """The paddock in the farm rework's storybook look (stage 2c): the same size, fence, gate, trough and shelter's place,
+    its wood rounded and painted (grain, worn edges), packed earth with small stones, soft straw, and the shelter a
+    storybook hut: plank walls, a rounded roof of soft red tiles, a ridge cap (the weathervane stands on it, 1.05 m up),
+    its front open up to the roof (the animals walk in) and a little window in its side. One material, paddock_own."""
     k.empty_scene()
     rng = random.Random(71)
-    wood = k.material("farm_wood", "#C99A5B", "wood", rough=0.8)
-    dark = k.material("farm_wood_dark", "#A9793F", "wood", rough=0.85)
-    earth = k.material("paddock_earth", "#8A6A44", "stone", rough=0.95)
-    straw = k.material("paddock_straw", "#E2C46E", "painted", rough=0.9)
-    roof = k.material("paddock_roof", "#C0503C", "painted", rough=0.8)
+    mat = shaded_material("paddock_own", paddock_picture())
+    mat.use_backface_culling = True
+    sh = Sheet("farm_paddock")
     hx, hy = W / 2, D / 2
-    # (the floor: packed earth a hair over the ground, straw strewn about it)
-    k.box((W - 0.1, D - 0.1, 0.03), earth, at=(0, 0, 0.015), bevel=0.01, segments=1)
-    # (clumps of loose straw: a few thin strands each, lying every which way)
+    # (the floor: packed earth, a hair over the ground, its edge fading down to it)
+    def floor(x, y):
+        e = min(hx - 0.05 - abs(x), hy - 0.05 - abs(y))
+        return 0.004 + 0.026 * min(1.0, max(0.0, e) / 0.15) + 0.003 * math.sin(3 * x + 2 * y)
+    fx0, fy0, fx1, fy1 = -hx + 0.05, -hy + 0.05, hx - 0.05, hy - 0.05
+    for i in range(4):  # (in 4 x 4 pieces, each the whole earth band: its clods kept their size)
+        for j in range(4):
+            fk.surface(sh, fx0 + (fx1 - fx0) * i / 4, fy0 + (fy1 - fy0) * j / 4, fx0 + (fx1 - fx0) * (i + 1) / 4, fy0 + (fy1 - fy0) * (j + 1) / 4,
+                       floor, r_(P_EARTH), nx=3, ny=3, shade=(1.0, 0.8))
+    # (clumps of loose straw strewn about: a few thin strands each, lying every which way)
     for i in range(12):
         x, y = rng.uniform(-hx + 0.4, hx - 0.4), rng.uniform(-hy + 0.4, hy - 0.4)
-        for j in range(5):
-            k.box((rng.uniform(0.16, 0.3), 0.016, 0.008), straw, at=(x + rng.uniform(-0.08, 0.08), y + rng.uniform(-0.08, 0.08), 0.034 + 0.004 * j), rot=(0, 0, rng.uniform(0, math.pi)), bevel=0.0, segments=1)
-    # (the fence: posts about every metre round it, two rails between; a gap at the front middle for the gate)
+        for j in range(3):
+            a = rng.uniform(0, math.pi)
+            L = rng.uniform(0.14, 0.26) / 2
+            cx, cy = x + rng.uniform(-0.07, 0.07), y + rng.uniform(-0.07, 0.07)
+            z = floor(cx, cy) + 0.006 + 0.004 * j
+            fk.beam(sh, (cx - L * math.cos(a), cy - L * math.sin(a), z), (cx + L * math.cos(a), cy + L * math.sin(a), z), 0.018, 0.008, r_(P_STRAW),
+                    r=0.4, segs=1, corner=1, seed=i * 4 + j, shade=(1.12, 0.85))
+    # (the fence: rounded posts about every metre round it, two rounded rails between; a gap at the front middle for the gate)
     gate = 0.9
+    post = dict(r=0.3, segs=1, corner=2, shade=(1.0, 0.75))
+    rail = dict(r=0.35, segs=3, corner=2, shade=(1.0, 0.75))
+
     def posts(x0, y0, x1, y1, n):
         return [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n + 1)]
     sides = [((-hx, -hy), (hx, -hy), 5), ((hx, -hy), (hx, hy), 4), ((hx, hy), (-hx, hy), 5), ((-hx, hy), (-hx, -hy), 4)]
@@ -80,45 +124,110 @@ def paddock():
             if key in placed:
                 continue
             placed.add(key)
-            tilt = (rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0)
-            k.box((POST, POST, 0.9), wood, at=(x, y, 0.45), rot=tilt, bevel=0.015, segments=1)
-        length = math.hypot(x1 - x0, y1 - y0)
-        ang = math.atan2(y1 - y0, x1 - x0)
+            fk.beam(sh, (x, y, 0.0), (x + rng.uniform(-0.012, 0.012), y + rng.uniform(-0.012, 0.012), 0.9), POST, POST, r_(P_WOOD), seed=len(placed), **post)
         for z in RAIL_H:
             if abs(y0 - y1) < 1e-6 and y0 < 0:
-                # (the front: two lengths of rail either side of the gate's gap; the gate itself, a little open)
                 for sx in (-1, 1):
-                    seg = hx - gate / 2
-                    k.box((seg, 0.05, 0.07), dark, at=(sx * (gate / 2 + seg / 2), y0, z), rot=(0, 0, 0), bevel=0.012, segments=1)
+                    fk.beam(sh, (sx * hx, y0, z), (sx * gate / 2, y0, z), 0.05, 0.07, r_(P_DARK), wobble=0.006, seed=int(z * 100) + sx, **rail)
             else:
-                k.box((length, 0.05, 0.07), dark, at=((x0 + x1) / 2, (y0 + y1) / 2, z), rot=(0, 0, ang), bevel=0.012, segments=1)
-    # (the gate: a little frame of rails swung a touch open, and its two posts)
+                fk.beam(sh, (x0, y0, z), (x1, y1, z), 0.05, 0.07, r_(P_DARK), wobble=0.008, seed=int(z * 100) + n, **rail)
+    # (the gate: its two posts, a little frame of rails swung a touch open, a brace across it)
     for sx in (-1, 1):
-        k.box((POST, POST, 0.95), wood, at=(sx * gate / 2, -hy, 0.475), bevel=0.015, segments=1)
+        fk.beam(sh, (sx * gate / 2, -hy, 0.0), (sx * gate / 2, -hy, 0.95), POST, POST, r_(P_WOOD), seed=90 + sx, **post)
+    ga = 0.18
+    g0 = Vector((-gate / 2 + 0.06, -hy + 0.012, 0))  # (its hinge a little in, so it swings out no further than the old gate: the paddock's box (the decorations' frame) as before)
+    gd = Vector((math.cos(ga), -math.sin(ga), 0)) * (gate - 0.1)
     for z in (0.35, 0.7):
-        k.box((gate - 0.08, 0.04, 0.06), wood, at=(0.02, -hy - 0.06, z), rot=(0, 0, 0.18), bevel=0.01, segments=1)
-    k.box((0.05, 0.04, 0.45), wood, at=(0.02, -hy - 0.06, 0.52), rot=(0, 0.75, 0.18), bevel=0.008, segments=1)
+        fk.beam(sh, g0 + Vector((0, 0, z)), g0 + gd + Vector((0, 0, z)), 0.04, 0.06, r_(P_WOOD), seed=int(z * 10), **rail)
+    fk.beam(sh, g0 + Vector((0, 0, 0.35)), g0 + gd + Vector((0, 0, 0.7)), 0.035, 0.05, r_(P_WOOD), seed=7, **rail)
     # (the trough: a long timber box by the left side, on short legs)
     tx, ty = -hx + 0.55, -0.2
-    k.box((0.36, 1.1, 0.06), dark, at=(tx, ty, 0.12), bevel=0.01, segments=1)
+    box = dict(r=0.25, segs=1, corner=2, shade=(1.0, 0.72))
+    fk.beam(sh, (tx, ty - 0.55, 0.12), (tx, ty + 0.55, 0.12), 0.36, 0.06, r_(P_DARK), **box)
     for sx in (-1, 1):
-        k.box((0.05, 1.1, 0.2), dark, at=(tx + sx * 0.155, ty, 0.24), bevel=0.01, segments=1)
+        fk.beam(sh, (tx + sx * 0.155, ty - 0.55, 0.24), (tx + sx * 0.155, ty + 0.55, 0.24), 0.05, 0.2, r_(P_DARK), **box)
     for sy in (-1, 1):
-        k.box((0.36, 0.05, 0.2), dark, at=(tx, ty + sy * 0.525, 0.24), bevel=0.01, segments=1)
-    for sy in (-1, 1):
-        k.box((0.3, 0.06, 0.1), wood, at=(tx, ty + sy * 0.45, 0.05), bevel=0.01, segments=1)
-    # (the shelter: a little plank hut in the back-right corner, open at the front, a pitched red roof)
-    sx0, sy0 = hx - 0.75, hy - 0.62
-    k.box((1.2, 0.06, 0.75), wood, at=(sx0, sy0 + 0.42, 0.375), bevel=0.01, segments=1)
-    for s in (-1, 1):
-        k.box((0.06, 0.9, 0.75), wood, at=(sx0 + s * 0.57, sy0, 0.375), bevel=0.01, segments=1)
-    for s in (-1, 1):
-        k.box((0.68, 1.06, 0.05), roof, at=(sx0 + s * 0.3, sy0, 0.88), rot=(0, s * 0.55, 0), bevel=0.01, segments=1)
-    k.box((1.24, 0.06, 0.18), wood, at=(sx0, sy0 + 0.42, 0.85), bevel=0.01, segments=1)
-    k.box((1.1, 0.8, 0.03), straw, at=(sx0, sy0, 0.05), bevel=0.01, segments=1)
+        fk.beam(sh, (tx - 0.155, ty + sy * 0.525, 0.24), (tx + 0.155, ty + sy * 0.525, 0.24), 0.05, 0.2, r_(P_DARK), **box)
+        fk.beam(sh, (tx - 0.15, ty + sy * 0.45, 0.05), (tx + 0.15, ty + sy * 0.45, 0.05), 0.06, 0.1, r_(P_WOOD), **box)
+    shelter(sh)
+    sh.done(mat)
     # (its collision, by hand: one box over it from the ground to head height)
     k.collide_box((W, D + 0.2, 1.7), at=(0, -0.1, 0))
     k.finish("farm_paddock", opts, budget=4000, smooth_angle=40, keep_origin=True)
+
+
+# (the shelter: farm_ranch2.py's weathervane stands on its ridge (1.05 m up) and the red lanterns hang just in front of its
+# roof's front edge (0.53 m in front of its middle): both kept)
+SH_X, SH_Y = W / 2 - 0.75, D / 2 - 0.62
+SH_HALF = (0.57, 0.42)       # (its walls, half across and half deep (the back wall at +0.42))
+ROOF_HALF = (0.68, 0.53)     # (its roof, half across and half deep)
+WALL_H = 0.75
+RIDGE = 1.05
+EAVE = 0.72
+
+
+def roof_z(dx):
+    """The roof's top at dx from the ridge: rounded (fuller than a straight pitch), from RIDGE down to EAVE."""
+    f = min(1.0, abs(dx) / ROOF_HALF[0])
+    return EAVE + (RIDGE - EAVE) * (1 - f ** 1.6)
+
+
+def shelter(sh):
+    x0, y0 = SH_X, SH_Y
+    wx, wy = SH_HALF
+    plank = dict(r=0.3, segs=2, corner=2, shade=(1.0, 0.72), wobble=0.004)
+    # (plank walls: three planks up the back and each side; posts at its corners)
+    for i in range(3):
+        z = WALL_H * (i + 0.5) / 3
+        h = WALL_H / 3 - 0.012
+        fk.beam(sh, (x0 - wx, y0 + wy, z), (x0 + wx, y0 + wy, z), 0.05, h, r_(P_WOOD), seed=200 + i, **plank)
+        for s in (-1, 1):
+            fk.beam(sh, (x0 + s * wx, y0 - wy, z), (x0 + s * wx, y0 + wy, z), 0.05, h, r_(P_WOOD), seed=210 + i + 5 * s, **plank)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            fk.beam(sh, (x0 + sx * wx, y0 + sy * wy, 0.0), (x0 + sx * wx, y0 + sy * wy, roof_z(wx) - 0.03), 0.07, 0.07, r_(P_DARK), r=0.3, segs=1, corner=2, shade=(1.0, 0.72))
+    # (the back gable: planks filling it between the back wall's top and the roof, seen from both sides; the front open up
+    # to the roof, as before: the alpaca (0.85 m with the floor) walks in under it)
+    n = 8
+    for yy, bottom, face in ((y0 + wy, WALL_H, 1), (y0 + wy, WALL_H, -1)):
+        lo, hi = [], []
+        for i in range(n + 1):
+            x = x0 - wx + 2 * wx * i / n
+            lo.append(Vector((x, yy, bottom)))
+            hi.append(Vector((x, yy, roof_z(x - x0) - 0.03)))
+        rows = [lo, hi] if face < 0 else [lo[::-1], hi[::-1]]
+        u0, v0, u1, v1 = r_(P_WOOD)
+        uvs = [[(u0 + (u1 - u0) * i / n, v0) for i in range(n + 1)], [(u0 + (u1 - u0) * i / n, v1) for i in range(n + 1)]]
+        g = 0.82 if face < 0 else 0.7
+        sh.grid(rows, uvs, [[(g, g, g)] * (n + 1)] * 2)
+    # (the roof: soft red tiles over a rounded top, its underside dark, a ridge cap along its top)
+    rx, ry = ROOF_HALF
+    fk.surface(sh, x0 - rx, y0 - ry, x0 + rx, y0 + ry, lambda x, y: roof_z(x - x0), r_(P_ROOF), nx=12, ny=4, shade=(1.08, 0.72), swap=True)
+    fk.surface(sh, x0 - rx, y0 + ry, x0 + rx, y0 - ry, lambda x, y: roof_z(x - x0) - 0.035, r_(P_DARK), nx=12, ny=1, shade=(0.7, 0.6))
+    for sx in (-1, 1):
+        # (its two eaves: a soft board along each, closing the gap between its top and underside)
+        z = roof_z(rx) - 0.0175
+        fk.beam(sh, (x0 + sx * rx, y0 - ry, z), (x0 + sx * rx, y0 + ry, z), 0.025, 0.04, r_(P_ROOF), r=0.4, segs=1, corner=2, shade=(1.0, 0.7))
+    for sy in (-1, 1):
+        # (its front and back edges: a soft rounded board along each)
+        pts = [Vector((x0 - rx + 2 * rx * i / 12, y0 + sy * ry, roof_z(-rx + 2 * rx * i / 12) - 0.0175)) for i in range(13)]
+        for a, b in zip(pts, pts[1:]):
+            fk.beam(sh, a, b, 0.02, 0.04, r_(P_ROOF), r=0.4, segs=1, corner=2, shade=(1.0, 0.7))
+    fk.beam(sh, (x0, y0 - ry - 0.02, RIDGE - 0.005), (x0, y0 + ry + 0.02, RIDGE - 0.005), 0.07, 0.04, r_(P_DARK), r=0.45, segs=3, corner=2, shade=(1.05, 0.75))
+    # (a little window in its right side: a dark pane in a frame, a cross over it)
+    wxp = x0 + wx + 0.028
+    wz, ws = 0.45, 0.11
+    fk.beam(sh, (wxp, y0 - ws, wz), (wxp, y0 + ws, wz), 0.008, 2 * ws, r_(P_WINDOW), r=0.1, segs=1, corner=2, shade=(0.9, 0.9))
+    frame = dict(r=0.3, segs=1, corner=2, shade=(1.0, 0.75))
+    for dz in (-ws, ws):
+        fk.beam(sh, (wxp + 0.006, y0 - ws - 0.02, wz + dz), (wxp + 0.006, y0 + ws + 0.02, wz + dz), 0.02, 0.03, r_(P_WOOD), **frame)
+    for dy in (-ws, ws):
+        fk.beam(sh, (wxp + 0.006, y0 + dy, wz - ws), (wxp + 0.006, y0 + dy, wz + ws), 0.02, 0.03, r_(P_WOOD), **frame)
+    fk.beam(sh, (wxp + 0.008, y0, wz - ws), (wxp + 0.008, y0, wz + ws), 0.012, 0.016, r_(P_WOOD), **frame)
+    fk.beam(sh, (wxp + 0.008, y0 - ws, wz), (wxp + 0.008, y0 + ws, wz), 0.012, 0.016, r_(P_WOOD), **frame)
+    # (a soft bed of straw inside)
+    fk.surface(sh, x0 - wx + 0.05, y0 - wy + 0.04, x0 + wx - 0.05, y0 + wy - 0.04, lambda x, y: 0.035 + 0.015 * max(0.0, 1 - ((x - x0) / wx) ** 2) * max(0.0, 1 - ((y - y0) / wy) ** 2),
+               r_(P_STRAW), nx=4, ny=3, shade=(1.05, 0.8))
 
 
 def hay():

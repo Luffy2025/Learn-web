@@ -50,6 +50,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
+import farm_kit as fk  # noqa: E402
 from crop_kit import TAU, Sheet, lathe_grid, lathe_tilted, leaf, make_image, paint_band, paint_leaf, rgb, shaded_material, stalk  # noqa: E402
 from animal_pics import look_bands  # noqa: E402  (stage 5b3b: each animal's picture with its rare look above)
 
@@ -330,10 +331,30 @@ def slab(sh, rect, at, size, rz=0.0, rx=0.0, ry=0.0, shade_top=1.0, shade_side=0
 def room_pic():
     """The room's picture, the decorations' too (stage 5b2: one material, so the room and the decorations you have are one
     mesh, one draw call): wood, dark wood, the red roof, hay (the room's), then cream paint, leaves, pink, yellow, blue,
-    dark metal and earth."""
-    return bands("room_pic", [("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#A8402E", "#D0604A"), ("#C8A448", "#EAD27A"),
-                              ("#E2D6BC", "#F4ECD8"), ("#4E8A3A", "#72AE50"), ("#D8668A", "#F4A2BC"), ("#E6B42E", "#F6D862"),
-                              ("#4A84BE", "#7CB2E2"), ("#3E3A38", "#5C5652"), ("#6A4A2E", "#88623E")])
+    dark metal and earth. The farm rework (stage 2c): the same 11 bands in the same places, the wood, roof, hay and earth
+    painted with farm_kit's painters (grain and worn edges, soft tiles, strands, crumbly earth), as the paddock's."""
+    img, rects = bands_img([("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#A8402E", "#D0604A"), ("#C8A448", "#EAD27A"),
+                            ("#E2D6BC", "#F4ECD8"), ("#4E8A3A", "#72AE50"), ("#D8668A", "#F4A2BC"), ("#E6B42E", "#F6D862"),
+                            ("#4A84BE", "#7CB2E2"), ("#3E3A38", "#5C5652"), ("#6A4A2E", "#88623E")])
+    n = len(rects)
+    edge = [int(256 * i / n) for i in range(n + 1)]
+    fk.paint_wood(img, 0, edge[0], 256, edge[1] - edge[0], "#F4B868", "#C07E3C", "#FFDC9C", 141)
+    fk.paint_wood(img, 0, edge[1], 256, edge[2] - edge[1], "#D8964E", "#96602E", "#F0B062", 142)
+    fk.paint_roof(img, 0, edge[2], 256, edge[3] - edge[2], "#D0644A", "#8E3424", "#F09A78", 143)
+    fk.paint_straw(img, 0, edge[3], 256, edge[4] - edge[3], "#E8C670", "#B8913E", "#FBE6A0", 144)
+    fk.paint_soil(img, 0, edge[10], 256, edge[11] - edge[10], "#7A5636", "#4E3420", "#A07A52", 145, clods=0.4)
+    return make_image("room_pic", img), rects
+
+
+def bands_img(colours):
+    """bands()' picture as an array (not yet an image), and its rects."""
+    img = np.zeros((256, 256, 4), np.float32)
+    n = len(colours)
+    for i, (lo, hi) in enumerate(colours):
+        y0 = int(256 * i / n)
+        y1 = int(256 * (i + 1) / n)
+        paint_band(img, 0, y0, 256, y1 - y0, rgb(lo), rgb(hi), 80 + i, mottle=0.05, streaks=0.1, power=0.9)
+    return img, [(0.0, i / n, 1.0, (i + 1) / n) for i in range(n)]
 
 
 def hut(sh, R, cx, cy, w, d, h, open_to):

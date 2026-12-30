@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) planned, its plan reviewed, waiting for the product owner
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -140,6 +140,48 @@ section of UI.md updated once the product owner agrees.
 - **R11 (Must) Each batch checked**: side by side with today's (the farm window's cell and 3D), in greyscale at the
   window's size, by me; within the budgets (docs/PERFORMANCE.md, docs/ASSET_GUIDELINES.md); collision and the plots'
   places unchanged.
+
+### Stage 2c2: the paddock twice as big where it fits (R8b; the product owner, 31 December 2026)
+
+- **R8b (Must)** The paddock about twice as big, **9.6 × 7.6 m** (today 4.8 × 3.8), on every island with room for it
+  beside the field; where there isn't room (the small starter island: even 1.5× finds no room there, checked with the
+  island test's own placing), today's size, as now (the product owner's choice). Measured: on the meadow islands the
+  big one goes 7 to 13 m from the field, with the big bed before or after it. Never stretched: scaling the small one
+  would make its fence and collision twice as tall.
+- **One big model, the rest moved** (the plan review's simpler build): only the big paddock and its hay are new models
+  (`garden.farm_paddock_big`, `garden.farm_paddock_big_hay`: the same scripts with the size as a setting; the fence the
+  same height with more posts; its own collision box). The room is split into its three pieces (the lean-to, the hay
+  barn, the second shelter: one model each, used by both sizes, still merged into one shape with the decorations), and
+  each room piece and decoration is drawn moved by one table of offsets per size (`paddock-places.js`: which corner or
+  edge it belongs to), used by the 3D (`mergeTemplates`), the animals' huts, rests and keep-outs, the pictures
+  (`farm_sprites.py`, its copy of the table checked equal by a Node check) and the tests. A new decoration is still made
+  once. The Ranch view's pictures for the big paddock (`farm_paddock_big_*.webp`, `sprites.paddock_big`).
+- **The game knows both**: every "is this the paddock?" (`isPaddock`, `entry`, `anywhere`, Build's `isFarmBed`,
+  `paddockModels`) takes either id; the paddock's box (its frame: the room's, hay's and keep-outs' scale) is measured per
+  model, again when the id changes; the size passed wherever it's used (moving you out of its way, Build animals' homes,
+  `islandBeside`, the tests' 4.8). An old page that finds no small paddock and puts one down: the new page removes an
+  extra small one when a big one is there.
+- **Putting it down** (`ranch.js`): a new paddock the big one where it fits, else the small one. **An existing small
+  paddock**: grown where it stands when the big one fits there (nothing of yours moved but nature); otherwise the Ranch
+  view asks once, "Your paddock can be twice as big beside your field: move it there?" (Move it / Keep it here), and a
+  "no" is remembered (it can be asked for again from the Ranch view's paddock line). Where nothing fits (the starter
+  island) it's tried once a visit, never searched again till the island changes.
+- **Saved with the farm** (the plan review's answer to question 2): `farm_farms.paddock_big` (a database update, run by
+  itself on push), shown in the ranch's data and set by a small server call when the big one is put down or grown; the
+  island's entry stays the truth in 3D (home, the two disagree: the page sets the farm's). The window from the Dashboard,
+  a friend's farm in the window and the models fetched while the island loads all read it.
+- **The animals**: the same places (4, up to 10 with room bought: the server's rules unchanged); they wander the whole
+  paddock. **The Shop** says it: "twice as big where your island has room".
+- **Costs**: the big paddock one material (one draw call), the room and decorations one merged shape as now: the ranch's
+  14 draw calls unchanged; two more models (about 350 KB and 70 KB) fetched only for a big paddock.
+- **Checks**: the decorations' and huts' spots against the built boxes for both sizes (garden.mjs); the placing test for
+  both sizes on every test island; the database's tests (tests/sql/garden.mjs); steps96/97/99 (put down, grown in place,
+  asked and moved, the Ranch view's picture for each size, a friend's, 3D); collision report and the walk map.
+
+**Questions for the product owner:**
+1. Should the big paddock hold more animals than today's 10? (Recommended: no, the same places, just more room.)
+2. Where a bigger paddock doesn't fit where the old one stands, ask before moving it (Recommended), or move it without
+   asking?
 
 ## 5. Acceptance
 
@@ -297,9 +339,24 @@ The old PNG sheets are kept one more round for pages already open.
 `farm_chicken.py`) rather than going back into `farm_crops_5.py` and `farm_ranch.py` (their helpers' names clash). The
 sheets' limit stays 400 KB for sheet 1 (300 was the task's aim; WebP at a quality that still looks right can't reach it).
 The field's picture keeps its grass round it, as approved, so the plots at 568 × 320 stay about 21 px (cropping the
-grass would give about 23): a question for the product owner. The hut is shown in stage 2c's look check, and the Build
+grass would give about 23): the product owner's answer (30 December 2026): keep it as it is. The hut is shown in stage 2c's look check, and the Build
 things' and trophies' "rounded storybook shapes" are the painted pass with their shapes kept (T2c/T2d).
 
 **Tests:** garden.mjs (376 checks: the camera and corner plots, the WebP sheets and their sizes, the leftovers);
 steps83 (182, its draw-call and triangle limits on a full field), steps84, steps85, steps88, steps124; `npm run check` 15
 of 15; the collision file remade and the island's walk map clean. The farm window and the island looked at by me.
+
+## Result: stage 2c (31 December 2026)
+
+**The paddock in the storybook look.** One painted picture and one material (`paddock_own`, was five flat colours):
+rounded painted posts and rails, crumbly packed earth (laid in 4 × 4 pieces so its clods keep their size), loose straw,
+the trough; the shelter a storybook hut (plank walls, a rounded roof of soft red tiles, a ridge cap where the weathervane
+stands, its front open up to the roof as before (the alpaca walks in under it), a little window in its side). Its size, collision and box as before (the box within
+2 mm: the decorations are placed by it). The rooms' and decorations' shared picture repainted with the same painters
+(the same 11 bands, so every decoration kept its colours' places).
+
+**Differences from the plan:** the general storybook pass moves to 2d (the paddock and rooms are remade outright); the
+product owner asked during the stage for the paddock twice as big: planned as stage 2c2 (above), not built yet.
+
+**Tests:** garden.mjs (376); steps96, 97, 99 (the ranch's draw calls 5, 11 and 10 of their 14); `npm run check` 15 of 15;
+the Ranch view's picture with every room and decoration looked at by me.
