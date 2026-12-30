@@ -1,15 +1,13 @@
 """The gardening system's growing plants (docs/design/CORE_GARDEN_PRD.md). A Model Script:
 see docs/BLENDER.md. Makes:
 
-  plant_mound    a freshly sown seed spot: the farm's soft mound of tilled soil (about 0.35 m
-                 across, 4.5 cm high, farm_kit) with a pressed-in dimple and a little pale wooden
-                 seed-marker stick (the farm rework's benchmark, approved 30 December 2026).
+  plant_mound    a freshly sown seed spot: a soft mound of dark tilled earth (about 0.35 m
+                 across, 6 cm high) with a pressed-in dimple, a few lighter crumbs and a little
+                 wooden seed-marker stick.
   plant_sprout   a sprout on a small mound (about 0.25 m across): a pale stem, two rounded
                  seed leaves (cotyledons) and two tiny first true leaves, about 0.14 m tall.
-  crop_radish    a grown radish (the farm rework's benchmark): the root bigger than life, a bright
-                 glossy red standing well out of the soil (the brightest part), a tuft of five broad
-                 leaves held up so the root shows from the farm's slanted view, about 0.26 m tall,
-                 on a small mound.
+  crop_radish    a grown radish: the round red-pink shoulder showing at the soil, a bunch of
+                 lobed green leaves on pinkish stalks, about 0.25 m tall, on a small mound.
   plant_tulip    a small clump of four tulips (three warm pink-red, one yellow) with broad
                  blue-green leaves, on a small mound, about 0.3 m tall.
   crop_potato    a potato plant (the Farm, GARDEN_FARM_PRD.md stage 2a): a bushy clump of
@@ -26,8 +24,8 @@ see docs/BLENDER.md. Makes:
   crop_spring_onion  a clump of three spring onions: hollow blue-green leaves standing up and
                  leaning out (a few tips bent over), white where they come out of the soil, little
                  white bulbs showing, about 0.36 m tall.
-  farm_mound     the farm's shared mound (stage 4b: the product owner's "One shared mound"): a low soft heap of the
-                 beds' tilled soil (farm_kit), about 0.34 m across and 4 cm high; drawn once for
+  farm_mound     the farm's shared mound (stage 4b: the product owner's "One shared mound"): a plain soft mound
+                 of tilled earth with a few lighter crumbs, about 0.34 m across and 5.5 cm high; drawn once for
                  the whole field under every crop (a crop's own mound isn't drawn there: one draw call for all).
   farm_weed      a weed come up beside a crop (the Farm, stage 3b's tricks and the natural weeds): a low rosette
                  of toothed dandelion leaves, three blades of grass and a small yellow flower, about 0.3 m across.
@@ -42,8 +40,7 @@ Made like the cove's crops (cove_crops_leafy.py): every leaf a real curved sheet
 a painted picture times a vertex colour (soft shading), its own final colour.
 
 Materials (the game keeps "..._own" colours):
-  garden_soil_own   dark tilled earth and lighter crumbs (a crop's own mound: hidden on the farm, its shared one drawn)
-  farm_mound_own    the farm's soft tilled soil and the marker's pale wood (farm_kit: the two mounds)
+  garden_soil_own   dark tilled earth, lighter crumbs and the marker's pale wood (all four)
   sprout_leaf_own   the sprout's stem and leaves
   radish_own        the radish's leaves, stalks and red-pink root
   tulip_own         the tulips' leaves, stems and petals
@@ -74,7 +71,6 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
-import farm_kit as fk  # noqa: E402
 
 opts = k.args()
 TAU = 2 * math.pi
@@ -458,33 +454,34 @@ def crumbs(sheet, n, R, surface, seed, size=0.012):
 # 1. The seed spot
 
 def seed_mound():
-    """The seed's spot (the farm rework's benchmark, approved 30 December 2026): the soft mound of the beds' tilled soil
-    (farm_kit), a small dimple, the pale wooden marker pushed in beside it."""
     k.empty_scene()
-    mat = shaded_material("farm_mound_own", fk.mound_picture())
-    mat.use_backface_culling = True
-    sh = Sheet("plant_mound")
-    height = fk.soft_mound(sh, 0.175, 0.045, 3, dimple=0.01)
-    foot = Vector((0.07, -0.035, height(0.07, -0.035) - 0.01))
+    soil = Sheet("plant_mound")
+    mat = soil_material()
+    R = 0.175
+    surf = mound(soil, R, 0.06, 3, rings=4, sides=16, dimple=0.012)
+    crumbs(soil, 6, R, surf, 8)
+    # the seed marker: a thin flat stake, pushed in beside the dimple, leaning a little
+    foot = Vector((0.07, -0.035, surf(0.078) - 0.01))
     top = foot + Vector((0.012, -0.006, 0.1))
-    stalk(sh, [foot, (foot + top) / 2, top], [0.009, 0.009, 0.008], 5, fk.MOUND_WOOD, lambda s: 0.82 + 0.18 * s, cap_top=True)
-    sh.done(mat)
+    stalk(soil, [foot, (foot + top) / 2, top], [0.009, 0.009, 0.008], 4, WOOD_RECT, lambda s: 0.8 + 0.2 * s, cap_top=True)
+    soil.done(mat)
     k.collide_none()  # (walked over, like flowers: docs/COLLISION.md)
-    k.finish("plant_mound", opts, budget=600, smooth_angle=80, keep_origin=True)
+    k.finish("plant_mound", opts, budget=300, smooth_angle=70, keep_origin=True)
 
 
 # ---------------------------------------------------------------------------
-# 1b. The farm's shared mound (stage 4b): low and soft, no dimple, no marker (the rework's benchmark)
+# 1b. The farm's shared mound (stage 4b): a plain mound, no dimple, no marker
 
 def farm_mound():
     k.empty_scene()
-    mat = shaded_material("farm_mound_own", fk.mound_picture())
-    mat.use_backface_culling = True
-    sh = Sheet("farm_mound")
-    fk.soft_mound(sh, 0.17, 0.042, 11)
-    sh.done(mat)
+    soil = Sheet("farm_mound")
+    mat = soil_material()
+    R = 0.17
+    surf = mound(soil, R, 0.055, 11, rings=4, sides=16)
+    crumbs(soil, 5, R, surf, 12)
+    soil.done(mat)
     k.collide_none()  # (walked over, like the crops: docs/COLLISION.md)
-    k.finish("farm_mound", opts, budget=600, smooth_angle=80, keep_origin=True)
+    k.finish("farm_mound", opts, budget=300, smooth_angle=70, keep_origin=True)
 
 
 # ---------------------------------------------------------------------------
@@ -554,18 +551,11 @@ def radish():
     S = 512
     img = np.zeros((S, S, 4), np.float32)
     # left: a leaf (mid green, lobed edge, pale midrib and veins, a pink-red stalk end)
-    paint_leaf(img, 0, 0, 256, 512, rgb("#4E8A3E"), rgb("#6FA650"), rgb("#A9CC86"), rgb("#8DBE6A"), 9,
+    paint_leaf(img, 0, 0, 256, 512, rgb("#4F8C3A"), rgb("#7DB653"), rgb("#B9DA92"), rgb("#9CCB70"), 9,
                veins=6, vein_slope=1.0, rib=0.07, rim_w=0.05, vein_w=0.014, mottle=0.09, frill=3.5, cut=0.16,
                foot=rgb("#B85A6C"), foot_len=0.3)
     # right top: the root (deep red-pink shoulder, paler down towards the white tail)
-    paint_band(img, 256, 256, 256, 256, rgb("#F6E8EA"), rgb("#F03C58"), 13, mottle=0.05, streaks=0.04, power=0.22)
-    # (a soft painted shine on the root's sunny shoulder: it reads as round and glossy, not a flat ball)
-    yy, xx = np.mgrid[0:256, 0:256].astype(np.float32)
-    for cu, cv, r, k_ in ((0.8, 0.72, 34.0, 0.55), (0.8, 0.74, 12.0, 0.5)):
-        d = np.hypot((xx - cu * 256) / 1.6, yy - cv * 256) / r
-        m = np.clip(1 - d, 0, 1) ** 1.5 * k_
-        reg = img[256:512, 256:512, :3]
-        reg[:] = reg * (1 - m[..., None]) + rgb("#FFD8DC")[None, None, :] * m[..., None]
+    paint_band(img, 256, 256, 256, 256, rgb("#F1E4E6"), rgb("#C93A58"), 13, mottle=0.06, streaks=0.05, power=0.45)
     # right bottom: the root's crown (where the stalks come out: greenish pink)
     paint_band(img, 256, 0, 256, 256, rgb("#A84A5C"), rgb("#8DA05C"), 2, mottle=0.05)
     mat = shaded_material("radish_own", make_image("radish_pic", img), clip=True)
@@ -574,13 +564,10 @@ def radish():
     sh = Sheet("crop_radish")
     # the root: round, its widest about at the soil, the red shoulder standing up out of it
     zc = surf(0.0)
-    # (bigger than life: about 11 cm across, two thirds of it above the soil, a little thin tail showing)
-    prof = [(0.004, zc - 0.03), (0.024, zc - 0.022), (0.044, zc - 0.002), (0.055, zc + 0.026),
-            (0.052, zc + 0.05), (0.038, zc + 0.068), (0.016, zc + 0.077), (0.006, zc + 0.079)]
-    lathe_grid(sh, prof, 12, ROOT, lambda s: 0.72 + 0.4 * s ** 0.7, cap_bottom=True)
-    lathe_grid(sh, [(0.009, zc + 0.078), (0.005, zc + 0.086)], 6, CROWN, lambda s: 0.85, cap_top=True)
-    stalk(sh, [Vector((0.006, 0.0, zc + 0.05)), Vector((0.05, 0.02, zc + 0.012)), Vector((0.075, 0.03, zc + 0.004))],
-          [0.0035, 0.002, 0.001], 4, ROOT, lambda s: 0.9)
+    prof = [(0.006, zc - 0.045), (0.022, zc - 0.035), (0.033, zc - 0.015), (0.036, zc + 0.004),
+            (0.031, zc + 0.02), (0.018, zc + 0.031), (0.006, zc + 0.035)]
+    lathe_grid(sh, prof, 10, ROOT, lambda s: 0.7 + 0.3 * s, cap_bottom=True)
+    lathe_grid(sh, [(0.007, zc + 0.034), (0.004, zc + 0.04)], 6, CROWN, lambda s: 0.85, cap_top=True)
 
     def shade(lo):
         return lambda s, a: (lo + (1 - lo) * min(1.0, s / 0.75) ** 0.8) * (1 - 0.06 * a)
@@ -594,20 +581,20 @@ def radish():
             return 0.01 + (w - 0.01) * math.sin(math.pi * min(1.0, 0.1 + t * 0.95) * 0.88) ** 0.8
         return f
 
-    base = Vector((0, 0, zc + 0.082))
-    n = 5
+    base = Vector((0, 0, zc + 0.036))
+    n = 6
     for i in range(n):
         a = TAU * i / n + rng.uniform(-0.25, 0.25)
         rr = rng.uniform(0.85, 1.1)
         hh = rng.uniform(0.85, 1.05)
-        path = [(0.004, 0.0), (0.014 * rr, 0.05 * hh), (0.034 * rr, 0.1 * hh), (0.062 * rr, 0.145 * hh),
-                (0.095 * rr, 0.168 * hh), (0.125 * rr, 0.16 * hh)]
-        leaf(sh, a, path, width(0.095 * rng.uniform(0.9, 1.1)), 4, 7, LEAF, shade(0.62), cup=0.25, flare=0.3,
+        path = [(0.004, 0.0), (0.022 * rr, 0.06 * hh), (0.055 * rr, 0.12 * hh), (0.1 * rr, 0.165 * hh),
+                (0.145 * rr, 0.18 * hh), (0.18 * rr, 0.16 * hh)]
+        leaf(sh, a, path, width(0.085 * rng.uniform(0.9, 1.1)), 4, 7, LEAF, shade(0.55), cup=0.25, flare=0.3,
              ruffle=0.004, waves=2.0, twist=rng.uniform(-0.3, 0.3), phase=i * 1.7, base=base)
     # two young leaves in the middle, standing up
     for i in range(2):
         a = rng.uniform(0, TAU)
-        path = [(0.0, 0.0), (0.006, 0.05), (0.018, 0.1), (0.034, 0.135), (0.046, 0.145)]
+        path = [(0.0, 0.0), (0.008, 0.06), (0.025, 0.12), (0.045, 0.16), (0.06, 0.17)]
         leaf(sh, a, path, width(0.06), 2, 5, LEAF, shade(0.6), cup=0.35, flare=0.1, base=base,
              tint=(1.0, 1.04, 0.98))
     sh.done(mat)

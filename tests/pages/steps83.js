@@ -78,7 +78,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     check(farmWin().querySelector('.farmField[role="grid"]') && farmWin().querySelectorAll(".farmPlot").length === 24 && farmWin().querySelectorAll('[role="row"]').length === 6, "the field: a grid of 24 plots, 6 rows of 4");
     check(/4 plots across and 6 deep, seen slantwise: the arrow keys go along its rows \(down to the right\) and its columns \(down to the left\)/.test(farmWin().querySelector(".farmField").getAttribute("aria-label")), "…its label says how it's seen and how the arrow keys go");
     check(shown(landEl()) && /farm_field_slant\.(png|webp)\?v=[\w-]+$/.test(landEl().querySelector(".farmSlantPic").getAttribute("src")) && !landEl().classList.contains("plain"), "the slanted field: its picture, rendered from the field's model");
-    check(/farm_sprites(_1_\d+\.webp|\.png)\?v=[\w-]+/.test(plantEl(6).style.backgroundImage), "…the pictures' addresses carry Sunrise's version (sw.js keeps a saved copy of each address for good)");
+    check(/farm_sprites\.png\?v=[\w-]+/.test(plantEl(6).style.backgroundImage), "…the pictures' addresses carry Sunrise's version (sw.js keeps a saved copy of each address for good)");
     {
       const misses = soilMisses();
       check(!misses.length, "every plot's soil middle presses that plot (an empty field" + (misses.length ? ": " + misses.join(", ") : "") + ")");
@@ -117,7 +117,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     button().click();
     check(await until(() => S() && S().ready && plotEl(0) && /potato/.test(plotEl(0).getAttribute("aria-label")), 15000), "a potato planted shows in plot 1");
     check(/^Plot 1: potato, seed, ready at .+, in 21 h$/.test(plotEl(0).getAttribute("aria-label")), "…its label: potato, seed, ready at (a time), in 21 h (" + plotEl(0).getAttribute("aria-label") + ")");
-    check(plantEl(0) && plantEl(0).dataset.sprite === "mound" && /farm_sprites(_1_\d+\.webp|\.png)/.test(plantEl(0).style.backgroundImage), "…its picture: the seed mound, from the farm's sprite sheet, standing on plot 1");
+    check(plantEl(0) && plantEl(0).dataset.sprite === "mound" && /farm_sprites\.png/.test(plantEl(0).style.backgroundImage), "…its picture: the seed mound, from the farm's sprite sheet, standing on plot 1");
     check(markEl(0) && /^21h$/.test(markEl(0).textContent.trim()), "…its time at a glance: 21h (" + (markEl(0) ? markEl(0).textContent : "none") + ")");
 
     // ----- tapping does the obvious thing; quick taps go together; what happened is said -----
@@ -667,7 +667,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
         button().click();
         await until(() => S() && S().ready && farmWin() && plantEl(22));
         const kp = plantEl(22);
-        check(await until(() => /farm_sprites_2(_\d+)?\.(png|webp)/.test(kp.style.backgroundImage)), "…in the window, its picture from the second sheet (" + kp.style.backgroundImage.slice(0, 80) + ")");
+        check(await until(() => /farm_sprites_2(_\d+)?\.png/.test(kp.style.backgroundImage)), "…in the window, its picture from the second sheet (" + kp.style.backgroundImage.slice(0, 80) + ")");
         const sheetJ = await (await fetch("assets/world/sunrise/farm_sprites.json")).json();
         const img2 = new Image();
         img2.src = kp.style.backgroundImage.replace(/^url\("?|"?\)$/g, "");
@@ -717,7 +717,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
         check(await until(() => g3().list.some((x) => x.id === "p21" && x.model === "garden.crop_travel_berry"), 8000), "travel berries drawn in 3D by their own model");
       }
       await fill(() => [tomato, 1.1]);
-      check(await until(() => g3().list.length === 24 && g3().list.every((x) => x.model === "garden.farm_tomato_tripod" && x.size === 1), 8000), "24 ripe tomatoes on their frames");
+      check(await until(() => g3().list.length === 24 && g3().list.every((x) => x.model === "garden.crop_tomato_tripod" && x.size === 1), 8000), "24 ripe tomatoes on their frames");
       // (the farm window over a field of the tallest crop: the soil you touch is still the plot you press, at two widths;
       // each plant standing on its plot; front ones over back ones; the plots' outlines above them)
       button().click();

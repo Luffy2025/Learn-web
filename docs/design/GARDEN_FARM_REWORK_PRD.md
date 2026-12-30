@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock) next
+Status: Building: stage 1 (the screens) done and signed off (30 December 2026); stage 2 (the field and buildings: the benchmark first) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -278,28 +278,3 @@ time-of-day slip that had nothing to do with this stage); `npm run check` 15 of 
 narrowed in the page), 1280 × 860 and 844 × 390, looked at by me.
 
 **Stage 1 signed off by the product owner, 30 December 2026.**
-
-## Result: stage 2b (30 December 2026)
-
-**The approved benchmark is in the game.** The field (rounded painted planks, soil tilled in soft rows, drier ridges
-between the plots: one material), the seed mound and the shared mound (soft tilled soil), the radish, the farm's own
-cabbage and tomatoes (`garden.farm_cabbage`, `garden.farm_tomato_tripod`: Lantern Cove keeps its own), the honey bush and
-its bare bush, and the chicken, each exactly as approved (the field's picture pixel for pixel the benchmark's). The big
-bed is built from the same beds (`farm_kit.garden_bed`, the same picture and material, three planks a side, a post at
-each corner and halfway along). The straw on an unbought plot is a soft painted pillow.
-
-**The pictures:** every sheet is WebP now (lossy, quality 80): sheet 1 358 KB (its limit 400; as a PNG it had 1 KB to
-spare), sheet 2 233 KB and the field decorations 165 KB (limits 300). A crop with its own mound is pictured as the field
-draws it (the shared soft mound under it), so the sprout and the older crops stand on the new soil in their cells too.
-The old PNG sheets are kept one more round for pages already open.
-
-**Differences from the plan:** the honey bush and the chicken have scripts of their own (`farm_honey_bush.py`,
-`farm_chicken.py`) rather than going back into `farm_crops_5.py` and `farm_ranch.py` (their helpers' names clash). The
-sheets' limit stays 400 KB for sheet 1 (300 was the task's aim; WebP at a quality that still looks right can't reach it).
-The field's picture keeps its grass round it, as approved, so the plots at 568 × 320 stay about 21 px (cropping the
-grass would give about 23): a question for the product owner. The hut is shown in stage 2c's look check, and the Build
-things' and trophies' "rounded storybook shapes" are the painted pass with their shapes kept (T2c/T2d).
-
-**Tests:** garden.mjs (376 checks: the camera and corner plots, the WebP sheets and their sizes, the leftovers);
-steps83 (182, its draw-call and triangle limits on a full field), steps84, steps85, steps88, steps124; `npm run check` 15
-of 15; the collision file remade and the island's walk map clean. The farm window and the island looked at by me.

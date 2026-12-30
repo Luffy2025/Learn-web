@@ -2818,34 +2818,6 @@
    "tray": false
   },
   {
-   "id": "garden.farm_cabbage",
-   "name": "Cabbage (the farm)",
-   "category": "outdoors",
-   "file": "sunrise/farm_cabbage.glb",
-   "pack": "Sunrise garden (made in Blender)",
-   "author": "Sunrise",
-   "licence": "Sunrise's own",
-   "free": true,
-   "price": null,
-   "placeholder": false,
-   "w": 0.61,
-   "tray": false
-  },
-  {
-   "id": "garden.farm_tomato_tripod",
-   "name": "Tomatoes on a tripod (the farm)",
-   "category": "outdoors",
-   "file": "sunrise/farm_tomato_tripod.glb",
-   "pack": "Sunrise garden (made in Blender)",
-   "author": "Sunrise",
-   "licence": "Sunrise's own",
-   "free": true,
-   "price": null,
-   "placeholder": false,
-   "w": 1.16,
-   "tray": false
-  },
-  {
    "id": "garden.table",
    "name": "Garden table",
    "category": "outdoors",
@@ -2953,7 +2925,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.38,
+   "w": 0.35,
    "tray": false
   },
   {
@@ -3247,7 +3219,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.37,
+   "w": 0.34,
    "tray": false
   },
   {
@@ -3289,7 +3261,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.28,
+   "w": 0.35,
    "tray": false
   },
   {
@@ -3457,7 +3429,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.53,
+   "w": 0.5,
    "tray": false
   },
   {
@@ -4959,7 +4931,7 @@
    "free": true,
    "price": null,
    "placeholder": false,
-   "w": 0.74,
+   "w": 0.81,
    "tray": false
   },
   {
