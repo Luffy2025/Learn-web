@@ -977,9 +977,11 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     const box = C[id] && C[id].box;
     const size = axis === "h" ? box[4] - box[1] : Math.max(box[3] - box[0], box[5] - box[2]);
     const g = glb(reg.find((i) => i.id === id).file);
-    if (Math.abs(size - want) > 0.1 * want || g.tris < 300 || g.tris > 3000 || g.mats < 2 || g.mats > 4) off.push(id + " " + size.toFixed(2) + " m, " + g.tris + " triangles, " + g.mats + " materials");
+    // (the farm rework, stage 2d: their flat colours on one painted picture (farm_kit.storybook): 1 material now, fewer draw
+    // calls; at most a prop's 4)
+    if (Math.abs(size - want) > 0.1 * want || g.tris < 300 || g.tris > 3000 || g.mats < 1 || g.mats > 4) off.push(id + " " + size.toFixed(2) + " m, " + g.tris + " triangles, " + g.mats + " materials");
   }
-  check(!off.length, "the six farm things: each within 10% of its planned size, a prop's triangles and 2 to 4 materials" + (off.length ? " (" + off.join("; ") + ")" : ""));
+  check(!off.length, "the six farm things: each within 10% of its planned size, a prop's triangles and at most 4 materials (1 since the painted pass)" + (off.length ? " (" + off.join("; ") + ")" : ""));
   // (stage 6b1: the eight souvenir things: each a registry thing earned on the farm, its from words its place's, its
   // collision built in, within 10% of its planned size (SIZES.md), at most 1,500 triangles, 2 to 4 materials)
   // (the sizes SIZES.md plans for them)
@@ -1281,7 +1283,7 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
     const bad = g.out.filter((v) => !where(v));
     const budget = d.spot === "border" ? 1000 : 600;
     const glows = /_lantern$/.test(d.id); // (the lantern arch and caps: their glass; 7c1: the red lantern border has none)
-    if (bad.length || g.mats.length !== (glows ? 2 : 1) || !g.mats.includes("field_deco_own3") || (glows && !g.mats.includes("field_deco_glow")) || g.tris > budget || g.nodes.some((n) => n.translation || n.rotation || n.scale)) off.push(d.id + ": " + bad.length + " vertices where someone walks (" + JSON.stringify(bad[0]) + "), " + g.tris + " triangles, materials " + g.mats.join());
+    if (bad.length || g.mats.length !== (glows ? 2 : 1) || !g.mats.includes("field_deco_own4") || (glows && !g.mats.includes("field_deco_glow")) || g.tris > budget || g.nodes.some((n) => n.translation || n.rotation || n.scale)) off.push(d.id + ": " + bad.length + " vertices where someone walks (" + JSON.stringify(bad[0]) + "), " + g.tris + " triangles, materials " + g.mats.join());
   }
   check(!off.length, "the sixteen decorations: every vertex on a bed, flat on a path, overhead or in the border strip; one material, field_deco_own (and the lanterns' field_deco_glow); within their triangles; at the field's own origin" + (off.length ? " (" + off.join("; ") + ")" : ""));
   // (their pieces for the window: each decoration's pieces on the sheet, its place and foot; the sheet small)

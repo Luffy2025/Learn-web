@@ -18,7 +18,7 @@ cup bursting with wheat):
                   out of it, the ears fanning out.
 
 Materials: farm_wood, farm_stone (the merchant's things' own), each trophy's own metal (bronze, silver, gold: "metal", kept a painted metal, a quarter shiny, so it reads solid at a picture's size),
-the silver's sprout (trophy_leaf), the gold's wheat (trophy_wheat) and ribbon (paddock_roof, the farm's red).
+the silver's sprout (trophy_leaf), the gold's wheat (trophy_wheat) and ribbon (trophy_ribbon, the farm's red).
 
 Origin: the middle of the foot, the ground at z = 0; the front faces -y. Collision: built in (docs/COLLISION.md): a box
 round each plinth and its cup, what you'd bump into.
@@ -32,6 +32,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
+import farm_kit as fk  # noqa: E402
 
 opts = k.args()
 
@@ -68,6 +69,7 @@ def bronze():
          (0.108, 0.3), (0.088, 0.2), (0.05, 0.15), (0.0, 0.14)], metal, z0)
     handles(metal, (0.11, z0 + 0.27), (0.07, z0 + 0.15), 0.07, 0.013)
     k.collide_box((0.28, 0.28, 0.9))
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("trophy_bronze", opts, budget=3000)
 
 
@@ -94,6 +96,7 @@ def silver():
     for sx in (-1, 1):
         k.sphere(0.045, leaf, at=(sx * 0.04, 0, top + 0.1), segments=10, rings=5, scale=(1.0, 0.45, 0.35), rot=(0, -sx * 0.5, 0))
     k.collide_box((0.4, 0.4, 1.2))
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("trophy_silver", opts, budget=3000)
 
 
@@ -102,7 +105,7 @@ def gold():
     stone = k.material("farm_stone", "#B4AA9A", "stone", rough=0.9)
     metal = k.material("trophy_gold", "#E2B33C", "metal", rough=0.5, metal=0.25)
     wheat = k.material("trophy_wheat", "#E8C873", "painted", rough=0.85)
-    red = k.material("paddock_roof", "#C0503C", "painted", rough=0.8)
+    red = k.material("trophy_ribbon", "#C0503C", "painted", rough=0.8)  # (the farm rework, stage 2d: its own name, so the painted pass keeps it a red ribbon, never roof tiles)
     # (a stone plinth in two steps and a column with a cap)
     k.box((0.62, 0.62, 0.14), stone, at=(0, 0, 0.07), bevel=0.02, segments=1)
     k.box((0.48, 0.48, 0.14), stone, at=(0, 0, 0.21), bevel=0.02, segments=1)
@@ -143,6 +146,7 @@ def gold():
     k.torus(0.05, 0.016, red, at=(0, 0, waist), sides=12, ring_sides=4)
     k.collide_box((0.64, 0.64, 0.3))
     k.collide_box((0.5, 0.5, 1.5))
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("trophy_gold", opts, budget=3000)
 
 

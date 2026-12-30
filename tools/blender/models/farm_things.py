@@ -33,6 +33,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
+import farm_kit as fk  # noqa: E402
 
 opts = k.args()
 
@@ -62,6 +63,7 @@ def beehive():
         k.torus(r, 0.018, m["straw"], at=(0, 0, 0.48 + z), sides=20, ring_sides=5)
     k.box((0.09, 0.03, 0.06), m["dark"], at=(0, -0.24, 0.51), bevel=0.01, segments=1)
     k.collide_cylinder(0.3, 0.92)
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("farm_beehive", opts, budget=3000)
 
 
@@ -84,6 +86,7 @@ def farm_sign():
         k.box((0.02, 0.012, 0.3), m["straw"], at=(-0.22 + 0.06 * math.sin(a), -0.035, 1.08), rot=(0, a, 0), bevel=0.0, segments=1)
     k.box((0.12, 0.014, 0.03), m["wood"], at=(-0.22, -0.04, 1.04), bevel=0.0, segments=1)
     k.collide_box((1.2, 0.14, 1.55), at=(0, 0, 0))
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("farm_sign", opts, budget=3000)
 
 
@@ -109,6 +112,7 @@ def hay_cart():
     k.sphere(0.5, m["straw"], at=(0.1, 0, 0.82), segments=14, rings=8, scale=(1.15, 0.78, 0.42))
     k.collide_box((1.3, 1.0, 1.05), at=(0.1, 0, 0))
     k.collide_box((0.55, 0.7, 0.62), at=(-0.78, 0, 0.0))  # (the handles, at hip height)
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("farm_hay_cart", opts, budget=3000)
 
 
@@ -126,6 +130,7 @@ def dovecote():
     k.sphere(0.035, m["wood"], at=(0, 0, 2.19), segments=8, rings=5)
     k.collide_box((0.2, 0.2, 1.35), at=(0, 0, 0))
     k.collide_box((0.58, 0.58, 0.72), at=(0, 0, 1.33))  # (its little house, at head height)
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("farm_dovecote", opts, budget=3000)
 
 
@@ -151,6 +156,7 @@ def well():
     k.collide_cylinder(0.63, 0.78)
     for sx in (-1, 1):
         k.collide_box((0.12, 0.12, 1.75), at=(sx * 0.56, 0, 0))
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("farm_well", opts, budget=3000)
 
 
@@ -179,6 +185,7 @@ def wind_pump():
     k.torus(0.58, 0.015, m["dark"], at=(hub[0], hub[1] - 0.02, hub[2]), rot=(math.pi / 2, 0, 0), sides=24, ring_sides=4)
     k.box((0.02, 0.5, 0.32), m["cream"], at=(0, 0.42, top + 0.34), bevel=0.0, segments=1)
     k.collide_box((0.75, 0.75, 1.75), at=(0, 0, 0))
+    fk.storybook()  # (the farm rework, stage 2d: its flat farm colours painted, its shapes kept)
     k.finish("farm_wind_pump", opts, budget=3000)
 
 

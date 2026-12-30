@@ -21,7 +21,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 2b: the benchmark into the game | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ | ☑ |
 | 2c: the paddock | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ | ☑ |
 | 2c2: the paddock twice as big where it fits | T2c2.1 ☑ · T2c2.2 ☑ · T2c2.3 ☑ · T2c2.4 ☑ · T2c2.5 ☑ · T2c2.6 ☑ | ☑ |
-| 2d: the rest of the field and buildings | T2d.1 ☐ · T2d.2 ☐ · T2d.3 ☐ · T2d.4 ☐ | ☐ |
+| 2d: the rest of the field and buildings | T2d.1 ☑ · T2d.2 ☑ · T2d.3 ☑ · T2d.4 ☑ | ☑ |
 
 ## Stage 1: the screens (the task review taken in)
 
@@ -397,3 +397,6 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
 - 31 Dec 2026 · T2c2.1–T2c2.6 · the big paddock (one model; the room's pieces; one layout table), put down big where it
   fits, grown in place or asked and moved, update 90, both sizes' pictures · garden.mjs, tests/sql, steps96/97/99, `npm
   run check` · its stage review (1 Major: "Move it" checks again; 6 Minor) taken in · the PRD's "Result: stage 2c2".
+- 31 Dec 2026 · T2d.1–T2d.4 · `farm_kit.storybook()` on the six farm things and three trophies, the field decorations'
+  colours, the giants looked at · garden.mjs, steps101/112/113/83, `npm run check` · the PRD's "Result: stage 2d and
+  stage 2".

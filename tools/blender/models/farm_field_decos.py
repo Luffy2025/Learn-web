@@ -18,7 +18,7 @@ Each model's reference first (storybook nature's look, SUNRISE_NATURE_ART.md; in
   fielddeco_border_marigold  A low strip of leaves just outside each side of the frame (25 cm wide, about 10 cm high),
                              orange and yellow marigolds along it; gaps where the paths come out.
 
-Material: field_deco_own (one picture of all their colours in bands: one mesh, one draw call with whatever you show).
+Material: field_deco_own4 (one picture of all their colours in bands: one mesh, one draw call with whatever you show).
 Origin: the field's own (keep_origin): each model sits at its spot when drawn on the field. The front is -y here (the
 game's +z). Collision: none (each where nobody walks: above).
 
@@ -66,7 +66,9 @@ def pic():
     """The decorations' picture: wood, dark wood, gravel, pebbles, leaves, orange, yellow, acorn, its cap (7b1); shells,
     shell pink, brick, brick dark, wisteria, wisteria pale, copper, verdigris, iron, lavender, tulip red, tulip pink,
     daisy white (7b2)."""
-    return bands("field_deco_pic2", [("#B88A4E", "#D8AA6A"), ("#8E6434", "#A9793F"), ("#968C7A", "#B4AA96"), ("#6E6658", "#8A8272"),
+    # (the farm rework, stage 2d: the wood the field's honey, the gravel warm sandy path earth and its pebbles warm
+    # grey-brown (they were cold greys beside the painted field); the rest as they were)
+    return bands("field_deco_pic3", [("#D89A52", "#F0B868"), ("#9C6430", "#C08048"), ("#C8B08C", "#DCC8A6"), ("#8E7A62", "#A89478"),
                                     ("#4E8A3A", "#72AE50"), ("#E07A1E", "#F4A23E"), ("#E6B42E", "#F6D862"), ("#A87838", "#C89A58"),
                                     ("#6A4A2E", "#88623E"), ("#E8DCC6", "#F6EEDE"), ("#E8B4A8", "#F4CEC4"), ("#A8483A", "#C4604C"),
                                     ("#7A3428", "#8E4232"), ("#8E62B8", "#AE86D4"), ("#C4A8E4", "#DCC8F2"), ("#B86A3A", "#D48A52"),
@@ -100,7 +102,7 @@ def ball(sh, rect, at, r, sides=8, rows=4, squash=1.0):
 def model(name, make, budget=BUDGET):
     k.empty_scene()
     picture, R = pic()
-    mat = shaded_material("field_deco_own3", picture, clip=False)  # (7c1's picture (two bands more): a new name, so a page still holding 7b2's never mixes the two)
+    mat = shaded_material("field_deco_own4", picture, clip=False)  # (7c1's picture (two bands more): a new name, so a page still holding 7b2's never mixes the two; the farm rework's stage 2d: own4, its warmer colours)
     sh = Sheet(name)
     make(sh, R)
     sh.done(mat)

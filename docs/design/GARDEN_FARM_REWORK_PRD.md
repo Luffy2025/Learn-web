@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) done (31 December 2026); 2d next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3 (the crops) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -388,3 +388,24 @@ the meadows, none on the starter's pieces alone, the tables equal); tests/sql (1
 without a paddock, run twice); steps96 (a new paddock big; one from before grown in place; a bench beside it: asked, kept,
 asked again, moved; nobody walks in), steps97, steps99; `npm run check` 15 of 15. Its task review (6 Major) and stage
 review (1 Major: "Move it" checks the room again) taken in.
+
+## Result: stage 2d and stage 2 (31 December 2026)
+
+**Stage 2d:** the merchant's six farm things (beehive, sign, hay cart, dovecote, well, wind pump) and the three trophies'
+plinths in the painted look through one pass (`farm_kit.storybook()`): their flat farm colours on one painted picture
+(`farm_props_own`: wood grain, soft roof tiles, straw coils, stone, cream), their shapes, sizes and collision as they
+were, the metals kept; the farm things one material each (were up to four: fewer draw calls). The field decorations'
+colours moved to the palette (`field_deco_own4`: the gravel warm sandy earth, the wood the field's honey). The giants
+looked at on the new big bed: they read well (their own painted pictures), unchanged till stage 3.
+
+**Differences from the plan:** the field decorations' and giants' shapes unchanged (their colours only); the marigold and
+other flower borders still read as small blocks: a weak spot for stage 3's flowers or the full reviews.
+
+**Stage 2 in all:** the field, mounds, big bed, paddock (and twice as big where it fits), its rooms and decorations, the
+farm things and trophies in the storybook look; four crops and the chicken from the benchmark; every sheet WebP.
+
+**Tests (2d):** garden.mjs (383; the farm things at most 4 materials, 1 now); steps101, 112, 113, 83 (steps83's "the
+field's picture can't load" failed once and passed on the run after the fixes: a timing slip, nothing in 2d touches it);
+`npm run check`; the collision report unchanged; the things side by side with today's, the field and its decorations, the
+giants looked at by me. Its stage review (1 Major: the gold trophy's ribbon painted as roof tiles: its own material now;
+round parts shaded smooth) taken in; every GLB now carries its own 256 px picture (about +1 MB over the nine).

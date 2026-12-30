@@ -16,6 +16,11 @@ The farm's beds and mounds (stage 2b: the benchmark the product owner approved, 
   field_picture()                                          the beds' one picture (farm_field_own: the field's and the big bed's)
   garden_bed(sh, cx, cy, bx, by, rim, soil_z, post_top, rng, ...)  a bed's painted frame, posts and tilled soil
   mound_picture(), soft_mound(sh, R, H, seed, dimple)      the soft mound of tilled soil under a plant (farm_mound_own)
+The storybook pass (stage 2d: the Build farm things and trophies, made of sunrise_kit's boxes and flat colours):
+  storybook()   just before k.finish: every part's flat farm materials (farm_wood, farm_wood_dark, paddock_straw,
+                paddock_roof, farm_stone, farm_cream, paddock_earth) on one painted picture (farm_props_own), each face's
+                picture projected from its side over the part, the painted side light in its vertex colour; shapes,
+                sizes, collision and other materials (metal, glass, water, glow) as they were
 """
 
 import math
@@ -391,3 +396,92 @@ def soft_mound(sh, R, H, seed, dimple=0.0):
             loop[sh.uv].uv = uv
             loop[sh.col] = (g[0], g[1], g[2], 1.0)
     return height
+
+
+# ---------------------------------------------------------------------------
+# The storybook pass: flat farm colours onto one painted picture (farm_props_own), shapes kept
+
+PROPS = {"farm_wood": 0, "farm_wood_dark": 1, "paddock_straw": 2, "paddock_roof": 3, "farm_stone": 4, "farm_cream": 5, "paddock_earth": 6}
+PROPS_PIC = 256
+
+
+def props_picture():
+    """The farm things' picture: eight bands of 32 rows, bottom to top: honey wood, dark wood, straw, soft red roof tiles,
+    grey-beige stone, cream paint, packed earth (and a spare)."""
+    img = np.zeros((PROPS_PIC, PROPS_PIC, 4), np.float32)
+    q = PROPS_PIC // 8
+    paint_wood(img, 0, 0, PROPS_PIC, q, "#F0B466", "#B8783A", "#FFD898", 61)
+    paint_wood(img, 0, q, PROPS_PIC, q, "#C88A48", "#8A5828", "#E8AA62", 62)
+    paint_straw(img, 0, 2 * q, PROPS_PIC, q, "#E8C670", "#B8913E", "#FBE6A0", 63)
+    paint_roof(img, 0, 3 * q, PROPS_PIC, q, "#D0644A", "#8E3424", "#F09A78", 64)
+    paint_path(img, 0, 4 * q, PROPS_PIC, q, "#B8AE9C", "#DCD4C2", 65)
+    paint_path(img, 0, 5 * q, PROPS_PIC, q, "#F0E4C8", "#FBF4E2", 66)
+    paint_soil(img, 0, 6 * q, PROPS_PIC, q, "#8A6440", "#5E4128", "#B08A62", 67, clods=0.35)
+    paint_path(img, 0, 7 * q, PROPS_PIC, q, "#F0E4C8", "#FBF4E2", 68)
+    return make_image("farm_props_pic", img)
+
+
+def storybook():
+    """Every part's flat farm materials onto farm_props_own (see the module's notes). Run just before k.finish."""
+    import bmesh
+    import bpy
+    from crop_kit import shaded_material
+    import sunrise_kit as k
+    k._apply_all()
+    mat = None
+    q = 1.0 / 8
+    for o in [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.startswith("COL_")]:
+        names = [(sl.material.name.split(".")[0] if sl.material else None) for sl in o.material_slots]
+        bands = {i: PROPS[n] for i, n in enumerate(names) if n in PROPS}
+        me = o.data
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        uv = bm.loops.layers.uv.active or bm.loops.layers.uv.new("UVMap")
+        col = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
+        if bands:
+            if mat is None:
+                mat = bpy.data.materials.get("farm_props_own") or shaded_material("farm_props_own", props_picture())
+                mat.use_backface_culling = True
+            if mat.name not in [n for n in names if n]:
+                me.materials.append(mat)
+            slot = [i for i, sl in enumerate(o.material_slots) if sl.material == mat][0]
+            mw = o.matrix_world
+            n3 = mw.to_3x3().inverted_safe().transposed()
+            pts = [mw @ v.co for v in bm.verts]
+            lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+            hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+            ext = hi - lo
+        for f in bm.faces:
+            if f.material_index not in bands:
+                for loop in f.loops:
+                    loop[col] = (1.0, 1.0, 1.0, 1.0)
+                continue
+            b = bands[f.material_index]
+            n = (n3 @ f.normal).normalized()
+            ax = max(range(3), key=lambda i: abs(n[i]))
+            a1, a2 = [i for i in range(3) if i != ax]
+            if ext[a2] > ext[a1]:
+                a1, a2 = a2, a1  # (the grain along the part's longer side)
+            # (the planks' soft shade, a touch of the painted side light: never the mounds' strong one on upright sides;
+            # a smooth face (a dome, a wheel) shaded at each corner by its own normal, so it stays smooth)
+            def shade_of(nn):
+                g0 = min(1.0, _shade(nn, 1.0, 0.74)[0] * (1 + 0.15 * (nn.x * LIGHT.x + nn.y * LIGHT.y)))
+                return (g0, g0, g0)
+            g = shade_of(n)
+            for loop in f.loops:
+                p = mw @ loop.vert.co
+                u = (p[a1] - lo[a1]) / max(ext[a1], 1e-4)
+                v = (p[a2] - lo[a2]) / max(ext[a2], 1e-4)
+                loop[uv].uv = (0.01 + 0.98 * u, q * b + q * (0.08 + 0.84 * v))
+                vn = (n3 @ loop.vert.normal).normalized()
+                gl = shade_of(vn) if vn.dot(n) > 0.77 else g  # (within 40° of the face: a smooth surface, as k.finish smooths by angle)
+                loop[col] = (gl[0], gl[1], gl[2], 1.0)
+            f.material_index = slot
+        bm.to_mesh(me)
+        bm.free()
+        me.update()
+        if bands:
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            bpy.ops.object.material_slot_remove_unused()
