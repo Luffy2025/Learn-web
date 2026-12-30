@@ -260,7 +260,8 @@ Each line is one test. "Two windows" tests drive two Sunrise windows side by sid
 
 ## Checking the code (type checking, World's layers, core, screen and land)
 
-`npm run check` does these quick checks, with no browser (about a minute in all; the walking ones about 15 s). It
+`npm run check` does these quick checks, with no browser (about a minute in all; the walking ones about 45 s, side by
+side with the rest). It
 should say nothing wrong. Run it after changing anything in `js/world/`.
 
 1. **Type checking**: TypeScript reads all of World (`js/world/**/*.js`,
@@ -314,6 +315,10 @@ should say nothing wrong. Run it after changing anything in `js/world/`.
     the ground, water and rock the same at 2,709 points, the same at 20, 30, 60 and 144 frames a second,
     and never inside something, on air, in water too deep or stuck. Walking changed on purpose: record
     the browser's again (below) and say so in the commit.
+12. **Every map round its start** (`node tools/walkall.mjs --quick`, the `walkmaps` check): a 30 m square round each of
+    the 16 maps' starts walked (no traps, no wrong edges), each square's ground walked and collision shapes within 5 %
+    of `tests/node/fixtures/walkmaps-quick.json` (collision vanishing would let you walk everywhere and find no trap);
+    about 25 s. A change meant to move them: `node tools/walkall.mjs --quick --record`, and say so in the commit.
 
 **Checking every model's collision** (docs/COLLISION.md, 5 seconds): `node tools/collide.mjs --report` lists every
 model whose collision misses part of its body or stands where it isn't, worst first, and whether it's built into the
@@ -342,8 +347,9 @@ walks from every start `step` metres apart (2.5 if left out) in the box (the sce
 `at=`), in 8 directions for 3 s, and lists every walk that ends inside something, on air, in water too deep
 or stuck, with where it started and ended. Maps: `lantern`, `island:SEED`, `nature`, `explore`. Example:
 `npm run walk -- lantern 27,-54,58,-33`. Run it after changing collision, a walked-on model or the mover,
-on the part of the map you changed. Things Node can't build the shape of yet (most kits) are listed at
-the end: walking there isn't checked.
+on the part of the map you changed. Things Node can't build the shape of yet (Model Maker's models) are listed at
+the end: walking there isn't checked. (A link with a seed, `?world=islandPreview&seed=…`, keeps that seed as this
+device's island to try, as the menu does.)
 
 **The game walks the same** (`steps80`): the game itself walks the same grid round Lily Falls and must end
 every walk, and give the ground, water and rock at every point, as the saved file. Walking changed on purpose:

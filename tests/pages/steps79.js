@@ -17,7 +17,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     worldLinkToOpen = worldLinkFrom("?world=islandPreview&template=lantern&at=42,-47", "localhost");
     await afterLogIn();
     check(await until(() => worldShown && worldGame.map && worldGame.map.id === "islandPreview" && worldWalk && worldShown.settled(), 120000), "the link opens Lantern Cove straight after logging in");
-    check(worldShown.topAt(42, -44) > 6.5, "the cliff is there and you can stand on it (its top " + worldShown.topAt(42, -44) + "; every model loaded: the cottage too: " + worldShown.entries.some((e) => e.a === "sunrise.cottage") + ")");
+    check(worldShown.topAt(42, -44) > 6.5 && worldShown.entries.some((e) => e.a === "sunrise.cottage"), "the cliff is there and you can stand on it, every model loaded (its top " + worldShown.topAt(42, -44) + "; the cottage: " + worldShown.entries.some((e) => e.a === "sunrise.cottage") + ")");
     const a = worldWalk.spot();
     check(worldGame.mapOptions.template === "lantern" && Math.abs(a.x - 42) < 0.6 && Math.abs(a.z + 47) < 0.6 && a.y > 7, "standing where the link says, on the cliff's top (" + JSON.stringify(a) + ")");
     check(/world=islandPreview/.test(location.search) && /at=42,-47/.test(location.search), "the address keeps the link while you're there (" + location.search + ")");
@@ -29,8 +29,7 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(b.y > 6.5 && Math.abs(b.z + 44) < 0.8, "1.5 m from the cliff's edge: on its top, not at its foot (" + JSON.stringify(b) + "; its top " + worldShown.topAt(42, -44) + ")");
     // ----- Leaving World: the link goes from the address -----
     await closeWorld();
-    await wait(300);
-    check(!/world=/.test(location.search), "leaving World drops the link from the address (" + location.search + ")");
+    check(await until(() => !/world=/.test(location.search), 8000), "leaving World drops the link from the address (" + location.search + ")");
     // ----- A bad link: the dashboard, a plain message, never the link's words -----
     const bad = worldLinkFrom("?world=castle<b>", "localhost");
     await openWorldLink(bad);

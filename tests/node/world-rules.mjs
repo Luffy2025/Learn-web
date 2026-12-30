@@ -142,5 +142,24 @@ const ends = (b) => " (ended at x " + r2(b.x) + ", y " + r2(b.y) + (b.wrong.leng
   });
   check(same, "the same walk at 20, 30, 60 and 144 frames a second");
 }
+// ----- The final review's: the numbers pinned (a wrong step height would pass checks built from it); the slope limit
+// bracketed close (it lies between 43.5° and 45°); the judge itself tested: each fault placed, each word expected -----
+{
+  check(STEP === 0.24 && RADIUS === 0.26, "the step is 24 cm and you're 26 cm from your middle to your side (pinned: STEP " + STEP + ", RADIUS " + RADIUS + ")");
+  const up43 = east({ ground: (x) => Math.max(0, x - 2) * Math.tan((43 * Math.PI) / 180) }, 3);
+  const up46 = east({ ground: (x) => Math.max(0, x - 2) * Math.tan((46 * Math.PI) / 180) }, 3);
+  check(up43.x > 6 && up46.x < 2.3 && up46.y < 0.4, "the slope limit: 43° walked up, 46° stopped at its foot" + ends(up43) + ends(up46));
+  const judged = (o, body) => {
+    const w = world(o);
+    const walker = makeWalker(w, move.makeRules(w), move);
+    return walker.judge(Object.assign({ fall: 0, onGround: true }, body));
+  };
+  check(judged({}, { x: 0, y: 0, z: 0 }).length === 0, "the judge: standing free on flat ground, nothing wrong");
+  check(judged({ shapes: [{ x: 0, z: 0, hx: 0.5, hz: 0.5, top: 1 }] }, { x: 0, y: 0, z: 0 }).includes("inside"), "the judge: in a box taller than a step: \"inside\"");
+  check(judged({}, { x: 0, y: 1, z: 0 }).includes("on air"), "the judge: standing 1 m over flat ground: \"on air\"");
+  check(judged({ ground: () => null }, { x: 0, y: -1.5, z: 0 }).includes("too deep"), "the judge: on foot where there's only deep water: \"too deep\"");
+  const walls = [{ x: 0.6, z: 0, hx: 0.1, hz: 1, top: 2 }, { x: -0.6, z: 0, hx: 0.1, hz: 1, top: 2 }, { x: 0, z: 0.6, hx: 1, hz: 0.1, top: 2 }, { x: 0, z: -0.6, hx: 1, hz: 0.1, top: 2 }];
+  check(judged({ shapes: walls }, { x: 0, y: 0, z: 0 }).includes("stuck"), "the judge: boxed in by four walls: \"stuck\"");
+}
 console.log(failed ? failed + " of " + checks + " World rules checks failed" : "World rules: " + checks + " checks passed (" + (Date.now() - t0) + " ms)");
 process.exit(failed ? 1 : 0);

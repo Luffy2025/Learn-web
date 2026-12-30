@@ -23,42 +23,42 @@ PRD: [CORE_DEV_TOOLS_PRD.md](CORE_DEV_TOOLS_PRD.md) (approved by the product own
 
 ## Stage 2: the world without graphics, and the walk test (R2 to R10)
 
-- [ ] **T2.0 The design** (the PRD's Design, stage 2) reviewed by a fresh reviewer and approved by the product owner.
-- [ ] **T2.1 Record today's walking (R8)**: the Lily Falls grid (the browser test page `gridtest`, time moved on by hand,
+- [x] **T2.0 The design** (the PRD's Design, stage 2) reviewed by a fresh reviewer and approved by the product owner.
+- [x] **T2.1 Record today's walking (R8)**: the Lily Falls grid (the browser test page `gridtest`, time moved on by hand,
   1/20 s steps) writes every walk's end as JSON to `tests/node/walk-lily-falls.json` (with a version). Done when: the
   file is saved and its 404 ends listed.
-- [ ] **T2.2 The plain folder and its rule**: `js/world/physics/`; `tools/check-world-layers.mjs` keeps it from importing
+- [x] **T2.2 The plain folder and its rule**: `js/world/physics/`; `tools/check-world-layers.mjs` keeps it from importing
   `render/`, `vendor/`, the DOM or the clock (with a self-test); a decision record (the folder, the shapes' format).
   Done when: the check passes and its self-test fails a planted bad import.
-- [ ] **T2.3 A thin slice in Node (the risk early)**: one map's ground (Lantern Cove) built in Node through a first
+- [x] **T2.3 A thin slice in Node (the risk early)**: one map's ground (Lantern Cove) built in Node through a first
   `physics/ground.js` with `topAt` equal to the land's heights. Done when: Node's `topAt` matches the game's at 200 points
   (from the browser test page).
-- [ ] **T2.4 Collision files (R5)**: `tools/collide.mjs` writes `assets/world/collide/*.json` for every registry model;
+- [x] **T2.4 Collision files (R5)**: `tools/collide.mjs` writes `assets/world/collide/*.json` for every registry model;
   the game reads them instead of measuring meshes; `npm run check` fails on a missing or old one. Done when: the cliff's
   surface from its file equals today's, and the check catches a stale file planted on purpose.
-- [ ] **T2.5 The ground moved (R4)**: `physics/ground.js` holds the piece store and every height and wading rule;
+- [x] **T2.5 The ground moved (R4)**: `physics/ground.js` holds the piece store and every height and wading rule;
   `view.js` uses it and keeps no copy. Done when: the land fingerprints, the screen checks and the recorded walk (T2.1)
   are unchanged; walking's and drawing's timings no slower.
-- [ ] **T2.6 The shapes moved (R4)**: `physics/shapes.js` and `physics/solid.js` (nature, registry, collision files,
+- [x] **T2.6 The shapes moved (R4)**: `physics/shapes.js` and `physics/solid.js` (nature, registry, collision files,
   actors' table, kits' shapes as a table, cottage, bridge, dock, room walls); `view.js`'s `refreshBumps` keeps seats and
   usables only. Done when: the recorded walk is unchanged; `steps74`'s bumps shape check passes; `refreshBumps` no slower.
-- [ ] **T2.7 The mover (R2, R3)**: `physics/move.js` with its own state; `walk.js` uses it. First with the frame's own
+- [x] **T2.7 The mover (R2, R3)**: `physics/move.js` with its own state; `walk.js` uses it. First with the frame's own
   time (the recording unchanged), then the fixed 1/60 s step (the recording made again on purpose, at 1/60, 1/30, 1/20).
   Done when: both, and walking's time per frame no slower.
-- [ ] **T2.8 The Node world, the test map and the walk test (R6, R7, R10)**: `npm run walk -- MAP x0,z0,x1,z1`; the test
+- [x] **T2.8 The Node world, the test map and the walk test (R6, R7, R10)**: `npm run walk -- MAP x0,z0,x1,z1`; the test
   map of known cases; both in `npm run check` (one small grid per map), under 30 s in all. Done when: the Lily Falls grid
   gives 0 inside, 0 stuck, 0 on air, 0 too deep, and finds the old bugs put back on purpose (flat boxes on the cliff; a
   1.5 m pond with no edge); the test map's every case right.
-- [ ] **T2.9 Game and test agree (R9)**: the browser test page writes ground, walls and surfaces at 200 points round the
+- [x] **T2.9 Game and test agree (R9)**: the browser test page writes ground, walls and surfaces at 200 points round the
   cliff; Node gives the same. Done when: equal (to 1 cm).
 - [ ] **Stage review**, the result for the product owner.
 
 ## Stage 3: every map
 
 - [x] **T3.1** Walk tests for each map's walkable models (a grid each in `npm run walk:all`; one small one each in
-  `npm run check`); TESTING.md: when to run which. Done when: every map's grid passes and `npm run check` stays under 30 s.
+  `npm run check`); TESTING.md: when to run which. Done when: every map's grid passes and `npm run check` stays under 30 s (replaced: under a minute, docs/COLLISION.md).
 - [x] **The result** for the product owner (the PRD's "Result: stage 3").
-- [ ] **Final review** (the full set, REVIEWS.md).
+- [x] **Final review** (the full set, REVIEWS.md): the PRD's "Final review".
 
 ## Task review
 
@@ -149,3 +149,10 @@ T2.4 before T2.3, T2.3 split, a thin slice early, old-way removal and performanc
 - **Stage 3** (30 December 2026): `npm run walk:all` already clean on all 16 maps (209 s); its quick form (a 30 m square
   round each map's start, at least 30 m² walked each) in `npm run check` as `walkmaps` (about 30 s; the check 51 s in
   all); TESTING.md says when to run which. The PRD's Result.
+- **Done since** (the final review): stage 2's "Not yet: kits and linked things' shapes in Node" (built:
+  `tests/node/lib/world.mjs` uses `render/kits.js`) and "Still open: traps at Lantern Cove's cliff foot" (`npm run
+  walk:all`: no traps on any map). `footGrid` (named above) is now the collision built into each model (docs/COLLISION.md).
+- **Final review** (30 December 2026): three fresh reviewers, no Blocker; fixed: the quick walk compared with a record
+  (collision vanishing was invisible), 2 workers a square, a map with nowhere to stand fails, edge rows walked once, time
+  limits, the judge tested, the step and slope pinned, the record's size, steps80's shapes compared, steps79's waits,
+  the link's tricky hosts; the rest written in the PRD's "Final review".

@@ -53,6 +53,14 @@ const until = async (fn, ms = 8000) => { const end = Date.now() + ms; while (Dat
     check(out.walks.length === saved.walks.length && walksOff.length === 0, "the game's " + out.walks.length + " walks end as saved (" + saved.walks.length + " saved; " + walksOff.length + " differ" + (walksOff.length ? ": first " + walksOff[0].dir + " from " + walksOff[0].from.map(r3) + " to " + walksOff[0].to : "") + ")");
     const pointsOff = out.points.filter((p, n) => !saved.points[n] || [2, 3, 4].some((k) => off(p[k], saved.points[n][k]))).length;
     check(out.points.length === saved.points.length && pointsOff === 0, "the ground, water and rock at " + out.points.length + " points as saved (" + pointsOff + " differ)");
+    // (the final review: the game's shapes round the falls as saved, both ways (refreshBumps' choice of shape is written
+    // in the game and in Node: this holds them equal, with world-walk.mjs on Node's side))
+    const r3s = (v) => (v === undefined || v === null ? null : Math.round(v * 1000) / 1000);
+    const same1 = (a, b) => ["x", "z", "hx", "hz", "round", "top"].every((k) => (a[k] === null || a[k] === undefined) === (b[k] === null || b[k] === undefined) && (a[k] === null || a[k] === undefined || Math.abs(a[k] - b[k]) < 0.011));
+    const mine = out.bumps.map((b) => ({ x: r3s(b.x), z: r3s(b.z), r: r3s(b.r || 0), hx: r3s(b.hx), hz: r3s(b.hz), round: r3s(b.round), top: r3s(b.top), a: b.a }));
+    const missing = saved.bumps.filter((g) => !mine.some((n) => same1(g, n)));
+    const extra = mine.filter((n) => !saved.bumps.some((g) => same1(g, n)));
+    check(saved.bumps.length > 0 && !missing.length && !extra.length, "the game's " + mine.length + " shapes round the falls as saved (" + missing.length + " saved not in the game; " + extra.length + " in the game not saved)");
     // (for -record: the whole recording on one line, which run.ps1 writes to the file)
     log("RECORD lily-falls-baseline.json " + JSON.stringify(out));
     log("DONE");

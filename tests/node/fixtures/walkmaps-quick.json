@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "maps": {
+  "lantern": {
+   "reach": 803,
+   "shapes": 136
+  },
+  "island:1": {
+   "reach": 820,
+   "shapes": 98
+  },
+  "nature": {
+   "reach": 839,
+   "shapes": 76
+  },
+  "explore:town": {
+   "reach": 875,
+   "shapes": 13
+  },
+  "explore:castle": {
+   "reach": 854,
+   "shapes": 2
+  },
+  "explore:mountains": {
+   "reach": 878,
+   "shapes": 33
+  },
+  "explore:peaks": {
+   "reach": 370,
+   "shapes": 20
+  },
+  "explore:event": {
+   "reach": 2079,
+   "shapes": 3
+  },
+  "explore:forest": {
+   "reach": 787,
+   "shapes": 196
+  },
+  "explore:lake": {
+   "reach": 671,
+   "shapes": 23
+  },
+  "explore:village": {
+   "reach": 891,
+   "shapes": 1
+  },
+  "explore:garden": {
+   "reach": 833,
+   "shapes": 109
+  },
+  "explore:farm": {
+   "reach": 341,
+   "shapes": 24
+  },
+  "explore:beach": {
+   "reach": 900,
+   "shapes": 1
+  },
+  "explore:isle": {
+   "reach": 885,
+   "shapes": 31
+  },
+  "explore:volcano": {
+   "reach": 900,
+   "shapes": 4
+  }
+ }
+}

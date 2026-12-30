@@ -28,6 +28,8 @@ const check = (ok, what) => {
     problems.push(what);
   }
 };
+// (the final review: the recorded result is the one meant: its version and its size, so a short or empty file can't pass)
+check(base.version === 2 && base.walks.length >= 400 && base.points.length >= 2700, "the recorded result: version 2, at least 400 walks and 2,700 points (" + base.version + ", " + base.walks.length + ", " + base.points.length + ")");
 
 const { goTo, walk, judge } = makeWalker(world, rules, move);
 const r3 = (v) => Math.round(v * 1000) / 1000;

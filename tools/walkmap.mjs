@@ -111,7 +111,7 @@ const jobs = {
   // as long back: never inside, never on air, and back where you started
   edges(j0, j1) {
     const bad = [];
-    for (let j = j0 - (j0 % 2); j < j1; j += 2)
+    for (let j = j0 + (j0 % 2); j < j1; j += 2) // (every other row, each in one worker's share only)
       for (let i = 0; i < nx; i += 2) {
         const a = j * nx + i;
         if (!reach[a]) continue;
@@ -151,7 +151,8 @@ if (!isMainThread) {
 } else {
   // ----- The main thread: shares out the rows, then the walk map's one pass -----
   const tBuilt = Date.now();
-  const count = Math.max(1, Math.min(cpus().length - 1, 11));
+  // (SUNRISE_WALK_WORKERS: fewer for a small square, where starting workers costs more than it saves: walkall --quick)
+  const count = Math.max(1, Math.min(cpus().length - 1, 11, Number(process.env.SUNRISE_WALK_WORKERS) || 11));
   const workers = await Promise.all(
     Array.from({ length: count }, () => new Promise((ok) => {
       const w = new Worker(fileURLToPath(import.meta.url), { workerData: { args: [name, boxText], shared } });
@@ -201,6 +202,11 @@ if (!isMainThread) {
       }
       if (size > most) [most, s0] = [size, n];
     }
+  }
+  if (s0 < 0) {
+    // (nowhere to stand at all: a map or square that tests nothing is wrong, never a pass)
+    console.log("Walk map of " + name + ": nowhere to stand in this area");
+    process.exit(1);
   }
   const flood = (seen, forward) => {
     const queue = [s0];
@@ -284,6 +290,10 @@ if (!isMainThread) {
     if (reach[n]) reached++;
   }
   console.log("Walk map of " + name + ": " + nx + " × " + nz + " squares of " + CELL + " m; you can stand on " + r1(standing * CELL * CELL) + " m², reach " + r1(reached * CELL * CELL) + " m² from the start");
+  // (how many collision shapes are in the area: a walk check that only finds places to get stuck can't see collision
+  // vanishing (you'd walk through everything, and reach more): walkall --quick compares this and the reach with a record)
+  const shapes = world.bumps.filter((b) => b.x >= x0 - 2 && b.x <= x1 + 2 && b.z >= z0 - 2 && b.z <= z1 + 2).length + world.surfaces.length;
+  console.log("Shapes in the area: " + shapes);
   console.log("\nTRAPS (you can get there but never walk back): " + traps.length);
   for (const g of traps.slice(0, 25)) console.log("  " + say(g));
   console.log("\nISLANDS (can't get there from the start; fine on a roof or a rock top, wrong on the ground): " + islands.length + (islands.length > 15 ? " (the 15 biggest)" : ""));

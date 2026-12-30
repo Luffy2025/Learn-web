@@ -1,6 +1,7 @@
 # Fast testing and direct map links: core PRD
 
-Status: Built: stages 1 and 2 (19 to 20 December 2026), stage 3 (30 December 2026); the final review next
+Status: Built: stages 1 and 2 (19 to 20 December 2026), stage 3 (30 December 2026); the final review done and fixed (30
+December 2026); waiting for the product owner's sign-off
 Track: Core
 Decision record: written with the design's approval (where the plain movement code lives; the collision-shape format)
 Asked for by: the product owner, 19 December 2026 ("the game should have a way to fast load for testing, no
@@ -47,7 +48,9 @@ graphics … and a fast way of opening any map directly")
     plain message that never shows the link's own text.
   - `at` is in the scene's metres (as `spot()` gives). You stand on the highest place you can stand there (on a cliff's
     top, not under it); inside something or in deep water: the nearest free spot.
-  - Map names in the link: the map ids (`myLand`, `islandPreview`, `explorePreview`, `naturePreview`, `bigWorld`, `home`).
+  - Map names in the link: the map ids (`myLand`, `islandPreview`, `explorePreview`, `naturePreview`, `bigWorld`). (Not
+    `home`, as first written: the task review left your home out: going in the first time makes a room, which a link
+    shouldn't do.)
 
 ### Stage 2: the world without graphics, and the walk test (its design is written before stage 2 starts)
 
@@ -80,7 +83,8 @@ graphics … and a fast way of opening any map directly")
   in the commit.
 - **R9 (Must) Game and test agree.** A test page writes the ground, walls and surfaces at about 200 points round the
   cliff; Node gives the same.
-- **R10 (Must) Time**: `npm run check` stays under 30 s in all, running the test map and one small grid per map;
+- **R10 (Must) Time**: `npm run check` stays under 30 s in all (replaced: under a minute, docs/COLLISION.md; about 36 s now with
+  every map's quick walk), running the test map and one small grid per map;
   the full grids are `npm run walk:all`, run when collision changes (TESTING.md says when).
 - **Always Must**: nothing the player sees changes; old saved worlds open; walking's time per frame and `refreshBumps`'s
   time don't grow (measured with the existing timings); every feature keeps working; new files in the import map.
@@ -110,7 +114,7 @@ graphics … and a fast way of opening any map directly")
 - R4/R5/R9: Node and the browser agree at the 200 points; the check fails if a model's collision file is out of date.
 - R6/R7: the walk test reproduces the Lily Falls grid (0 inside, 0 stuck) in under 10 s and finds the old bugs when put
   back on purpose (flat boxes on the cliff; a 1.5 m pond with no edge); the test map passes in under a second.
-- R10: `npm run check` is timed under 30 s.
+- R10: `npm run check` is timed under 30 s (replaced: under a minute, docs/COLLISION.md).
 
 ## Design
 
@@ -252,3 +256,47 @@ only, nothing players see; the final review covers it).
   rule now (51 s).
 - **Still as stage 2 left it:** `refreshBumps`' choice of shape written twice (`render/view.js` and
   `tests/node/lib/world.mjs`), held equal by the shapes check.
+
+## Final review (30 December 2026)
+
+Three fresh reviewers, every lens of docs/REVIEWS.md: code, architecture and performance (1, 2, 6); tests (3); data,
+security, UI and readiness (4, 5, 7, 8). No Blocker.
+
+**Fixed:**
+- **The quick walk couldn't see collision vanishing** (a reviewer took all collision away in a copy: every map passed,
+  as you could walk everywhere). Each quick square's ground walked and collision shapes are now compared with a record
+  (`tests/node/fixtures/walkmaps-quick.json`): more than 5 % off is wrong ("collision changed or the square moved; if
+  meant, --quick --record"); tried by changing the record (both kinds of change caught).
+- **The quick walk slowed the whole check** (each walk map started 11 workers for a 30 m square, alongside the other
+  checks): 2 workers each now (`SUNRISE_WALK_WORKERS`); the quick run 23 s, `npm run check` 36 s (it was 51 to 71).
+- **A map with nowhere to stand passed the full run**: the walk map now fails it.
+- **Every other edge row walked twice** where a worker's share started on an odd row: each row in one share only.
+- **No time limits**: each map in `walk:all` is stopped after 2 minutes (10 for the full run) and counted wrong.
+- **The judge (what went wrong at a walk's end) was never tested**: `world-rules.mjs` places a body inside a shape, on air,
+  in deep water and boxed in, and expects each word; the step height and width are pinned (24 cm, 26 cm: a wrong one
+  passed checks built from it); the slope limit bracketed at 43° and 46°.
+- **The recorded result's size** checked (version 2, at least 400 walks and 2,700 points).
+- **steps80 compares the game's shapes** round the falls with the record, both ways (it recorded them but never
+  compared them: so `refreshBumps`' choice of shape, written in the game and in Node, is held equal on both sides).
+- **steps79**: the cottage checked (it was only printed); leaving World waited for, not a fixed wait.
+- **The link's tests**: a look-alike host, a home-network address, a file, the live site, 0.0.0.0 and "localhost." refused.
+- **Docs**: R1 (not `home`), R10 (under a minute), the tasks' board and stale lines, TESTING.md's list, COLLISION.md
+  (every map at once; Lantern Cove's cliff walls gone).
+
+**Left (written down, for later):**
+- The bump grid, `groundAt` and `surfaceAt` written twice (`render/view.js` and `tests/node/lib/world.mjs`): the PRD's
+  `physics/solid.js` was never made; held equal by world-walk and steps80. view.js is about 2,240 lines (the size
+  guide's 800).
+- The game still measures walked-on surfaces when a map opens (`surfaceOf`), where Node reads `collide.json` (R5 said
+  both would read the file).
+- The vehicles' blocking repeats walking's rule (`walk.js`): one `blocks()` helper from `move.js`.
+- `surfaceAt` looks at every surface on the map each time (none now: cheap; worth filing by piece when cliffs come back).
+- Islands (ground you can't reach from the start) never fail the walk map; `collide --check` skips a model whose file is
+  missing and hashes only `shapes.js`, not its own measuring code.
+- The link: not from a phone on the home network (the product owner's decision: localhost only); a refresh, a new
+  person's first visit and an old world's upgrade by link not tested in a browser.
+- `world-walk.mjs` walks 4 ways (R6 says 8) and takes about 25 s (R6 says under 10).
+
+**Undoing it:** stage 3 is a `git revert` of its commits (the quick walk and its record, the check's entry). Stage 1: take
+`worldlink.js`'s script tag and the `openWorldLink` call in `accounts.js` out: the address is cleaned as before. Stage 2's
+physics is how the game walks now: revert it only together with view.js and walk.js (the old way is gone).

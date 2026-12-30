@@ -25,6 +25,7 @@ const back = at("?" + worldLinkQuery(good));
 check(JSON.stringify(back) === JSON.stringify(good), "the kept address reads back the same link");
 // (not your computer, or no link: nothing, as before)
 check(at("?world=myLand", "sunrise.example.com") === null, "the live site: no link");
+check(["localhost.evil.com", "192.168.1.5", "", "sunriseonline.pages.dev", "0.0.0.0", "localhost."].every((h) => at("?world=myLand", h) === null), "a look-alike host, a home network address, a file, the live site, 0.0.0.0, \"localhost.\": no link");
 check(at("?app=dashboard") === null, "no world=: no link");
 // (anything not right: a problem, and nothing kept in the address)
 for (const [search, why] of [

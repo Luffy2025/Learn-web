@@ -61,8 +61,8 @@ Rules:
 4. The walk map of a map it's on (part 2), once.
 
 **The map's own walls** (only where nothing else can do it): where a drop would leave you somewhere you can't walk out
-of, the map gives unseen walls along the edge (`land.isle.walls`). Lantern Cove's cliff top has one until the cliff has
-its own collision (the PRD's stage 1): then it goes.
+of, the map gives unseen walls along the edge (`land.isle.walls`). (Lantern Cove's cliff top had one; it went when the
+cliff got its own collision: no map sets any now, and the game still reads them if one ever needs them.)
 
 **The asset check** (`node tools/collide.mjs --check`, in `npm run check`): the collision file and table are up to date
 with every model and with the code that reads them.
@@ -76,6 +76,10 @@ own step, slope, water and shape rules). Then, in one pass:
 - **islands**: small walkable areas you can't reach from the map's start (fine on a rooftop; wrong on the ground);
 - **inside**: squares you can stand on inside a model;
 - each listed with where it is and **what's there** (the model), so the fix goes to the model or the map, not a spot.
+
+**Every map at once:** `npm run walk:all` walks every map whole (about 3½ minutes); `npm run check` walks a 30 m square
+round each map's start on every change and compares each square's ground and collision shapes with a record (docs/TESTING.md,
+"Every map at once").
 
 ## 3. Walking, only at the edges
 
