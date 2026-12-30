@@ -107,6 +107,9 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     check(document.activeElement === plotEl(9), "→ → crosses the path into the next bed (plot 10)");
     check(farmWin().querySelectorAll('.farmPlot[tabindex="0"]').length === 1 && plotEl(9).tabIndex === 0, "…the Tab stop moves with you");
     check(/farm gold/.test(farmWin().querySelector(".farmGold .farmHidden").textContent) && /Level 1/.test(farmWin().querySelector(".farmLevel").textContent) && farmWin().querySelector('.farmXp[role="progressbar"]'), "the top bar: level, an XP bar, farm gold (read in full), gems");
+    // (the rework, stage 1: on a computer the places are a rail down the left, every place in it (More's sheet stands in it), More hidden)
+    const railNav = farmWin().querySelector(".farmNav");
+    check(getComputedStyle(railNav).flexDirection === "column" && farmWin().querySelector('[data-place="warehouse"]').offsetParent !== null && farmWin().querySelector(".farmMore").offsetParent === null && railNav.getBoundingClientRect().right <= farmWin().querySelector(".farmSlant").getBoundingClientRect().left, "on a computer: the places a rail down the left, Warehouse in it, no More");
     // (a potato planted (the server's call): its label says what it is, its stage, when it's ready)
     await worldGame.app.Server.farmAct([0], "plant", "veg.potato", "steps83-plant-1");
     farmWin().close();

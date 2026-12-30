@@ -75,7 +75,7 @@ const plotEl = (n) => farmWin().querySelector('.farmPlot[data-plot="' + n + '"]'
       }
       return bad;
     };
-    for (const wide of [390, 360]) {
+    for (const wide of [390, 360, 320]) { // (320: the rework, stage 1)
       farmWin().style.maxWidth = wide + "px";
       await wait(400);
       const plot = plotEl(0).getBoundingClientRect(); // (a turned square's box: its diamond's two diagonals)

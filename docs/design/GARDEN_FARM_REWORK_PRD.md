@@ -62,7 +62,7 @@ section of UI.md updated once the product owner agrees.
     Tasks, More: the product owner's choice); More opens a sheet with the rest (each with its own dot). The dock sits above
     the home bar (`--safe-bottom`), the sheet's pull-down never starts on it, and the keyboard reaches it in the order
     seen.
-  - **Computer and tablet** (600 px and wider, taller than 560 px): a rail down the left (icon over a word, 80 px wide,
+  - **Computer and tablet** (600 px and wider, taller than 560 px): a rail down the left (icon over a word, 88 px wide,
     a long word on two lines at most: "Sunrise coins", "Warehouse"; the event's own name, as UI.md says).
   - **Phone on its side** (560 px high or less): the rail on the left, clear of the notch (`--safe-left`).
   - Dots and counts as UI.md says today (a count in the dot where it has one, e.g. Tasks 5; spoken: "Tasks, 5 to
@@ -230,3 +230,49 @@ with a keyboard than a radial menu by the plot; dragging across plots stays).
 - Foliage and draw calls: https://www.gamedeveloper.com/programming/foliage-optimization-in-unity
 
 Tasks: GARDEN_FARM_REWORK_TASKS.md (after the PRD is approved).
+
+## Result: stage 1 (30 December 2026)
+
+Built as its contract says (the product owner's "yes build it"):
+- **The frame** (`farm.js` `make()`, `css/farm.css`'s new block at its end): a slim top bar pinned to the window's top
+  (whose farm it is, the place's name under it in `.farmWhere`, the level as a round badge with its XP as a ring
+  (`.farmLevelN`, `--xp`; "Level N" still its words, `.farmXp` still there for the screen reader), farm gold, gems,
+  acorns, the guarding dog as an icon (its words kept), the ✕ in the bar); under it `.farmBody`: the places and
+  `.farmMain` (the place's content; arriving cards at its top through one helper, `addCard`). The narrow rules follow the
+  window's own width (`@container farmwin`), so the tests' in-page narrowing reaches them.
+- **The places**: a narrow window's dock pinned to the bottom (Field, Shop, Friends, Tasks, More, 56 px, an icon over its
+  word; after the content in the keyboard's order, moved by a ResizeObserver; a swipe on it never pulls the sheet shut);
+  More's sheet (always in the window, each place once, so the tests' clicks find them; its dot adds up theirs; More
+  pressed while one is open; closed by Escape first, a tap outside it, or choosing a place; closed in a new window); a
+  wide window's rail (88 px, every place, the switch at its foot); a phone on its side: a rail of just their pictures
+  (scrolling itself), and on the Field the field at the window's full height with the top bar, tools and words in a
+  column beside it (the body and content `display: contents` so the three share the window's grid; on a very short
+  screen that column scrolls while the field and rail stay).
+- **The field first**: edge to edge on a phone, as big as the window's height lets it on a computer; the tools in one row
+  under it (an icon over a small word on a narrow window, scrolling sideways at 320 px).
+- **Quiet plots**: each mark's words in their own span; a growing plot's time shows only on the plot you're on (pointed
+  at, focused or tapped) unless "Show times on plots" is on (a switch with a clock, `role="switch"`, kept on the device
+  as `sunrise-farm-times`, off to start; this visit's choice if the device can't keep it); a plot with nothing else to say
+  shows nothing; ripe is a small gold sparkle with a soft glow ("Ripe" kept in its text); prices, padlocks, Pick, Picked,
+  Spotted, gifts, problems' icons and the rare, precious and special signs always show. The line under the field already
+  said what's next ("ripe in …", "Ripe now: …"), and a held tool already showed the plot as the finger went down: kept.
+
+**Stage review** (one fresh reviewer: no Blocker, 3 Major): fixed: More's sheet stayed open in a new window; the dock came
+before the content in the keyboard's order on a phone; a swipe starting on the dock could pull the sheet shut; Escape
+used up when More was hidden; focus lost on a redraw while on More or the switch; the switch's choice lost when the
+device keeps nothing; the sheet now closes on a tap outside it; the switch has a clock and its words as a title on a
+phone on its side; `role="switch"`; fallbacks for the field's sizes before it's drawn; an unused container name. Left:
+Escape doesn't hide a time shown on the plot you're on (it sits in its own mark's place, covering nothing; making Escape
+do it would change the order players and tests rely on); the screenshot helper kept out of the repo.
+
+**As built, differences:** the rail is 88 px (80 in the plan); on a phone on its side the places show just their
+pictures (their names their spoken names, as the farm's sideways layout always had), not words under them; at 568 × 320
+the test browser leaves 227 px of height, so the plots come out about 21 px across (24 at 667 px wide, steps85): stage 2
+crops the field picture's grass, which raises it. The phone overflow in the first audit was the screenshot tool, not the
+farm.
+
+**Tests:** steps123 (new: 19 checks on a phone), steps124 (new: a small phone on its side), steps83 (the rail on a
+computer), steps84 (320 px added), steps85; every farm page test (steps83 to steps124) passes (four 3D checks once failed
+with three tests sharing the computer and passed alone; steps111's "back about" also matches "back tomorrow about", a
+time-of-day slip that had nothing to do with this stage); `npm run check` 15 of 15. Screenshots at 390 × 844 (the window
+narrowed in the page), 1280 × 860 and 844 × 390, looked at by me.

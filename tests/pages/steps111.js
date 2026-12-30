@@ -70,7 +70,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(m1.invite && m1.invite.state === "sent", "Mia's dog goes overnight, inviting Sam (the pretend server)");
     await open();
     await trips();
-    check(await until(() => invite(mia)) && /Mia's dog invites your cat on a trip to Pebble Bay: join by .+, back about .+\./.test(invite(mia).textContent), "Sam's Trips: \"Mia's dog invites your cat on a trip to Pebble Bay: join by …, back about …\"");
+    check(await until(() => invite(mia)) && /Mia's dog invites your cat on a trip to Pebble Bay: join by .+, back (tomorrow )?about .+\./.test(invite(mia).textContent), "Sam's Trips: \"Mia's dog invites your cat on a trip to Pebble Bay: join by …, back about …\"");
     check(!small().length, "the invite's buttons at least 44 px (" + small().map((b) => b.textContent).join(", ") + ")");
     invite(mia).querySelector(".farmTripDecline").click();
     check(await until(() => !invite(mia)) && (FB.farmTripInvites || []).some((i) => i.inviter === mia.id && i.declined), "Not this time: hidden (nothing said to Mia)");

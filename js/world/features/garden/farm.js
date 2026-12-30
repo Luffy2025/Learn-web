@@ -68,6 +68,14 @@ const el = (tag, cls, text) => {
   return e;
 };
 
+// (the rework, stage 1: a card that arrives (a gift, a trip home, news, a welcome back, a level up) goes at the top of the
+// place's content, under the top bar)
+function addCard(card) {
+  const main = dialog && dialog.querySelector(".farmMain");
+  if (main) main.prepend(card);
+  else if (dialog) dialog.querySelector(".farmTop").after(card);
+}
+
 function make() {
   const d = el("dialog", "worldFarm");
   d.id = "worldFarm";
@@ -76,7 +84,11 @@ function make() {
   const title = el("h3", "farmTitle");
   title.id = "worldFarmTitle";
   title.append(ctx.icon("sprout"), document.createTextNode(" Your farm"));
-  head.append(title, el("div", "farmStats"));
+  // (the rework, stage 1: whose farm it is, and the place you're on under it (its own element: .farmTitle stays exactly
+  // "Your farm"); the numbers; the ✕ in the bar, so it stays in reach when the window scrolls)
+  const heading = el("div", "farmHeading");
+  heading.append(title, el("p", "farmWhere"));
+  head.append(heading, el("div", "farmStats"));
   // (the slanted field (stage 2c, R1a): its picture, the plants standing on it, the plots' grid turned onto its soil, and
   // the marks on top; the line under it says the plot you're on)
   const land = el("div", "farmSlant noSheetPull");
@@ -133,7 +145,7 @@ function make() {
   field.addEventListener("pointercancel", dragEnd);
   const picker = el("div", "farmPicker");
   picker.hidden = true;
-  const nav = el("div", "farmNav");
+  const nav = el("div", "farmNav noSheetPull"); // (the rework: a swipe that starts on the dock or More's sheet never pulls the sheet shut)
   nav.setAttribute("role", "group");
   nav.setAttribute("aria-label", "The farm's places");
   const box = el("div", "farmPanel");
@@ -164,7 +176,35 @@ function make() {
   // (stage 5a1: the ranch's view (ranch-window.js))
   const ranch = el("div", "farmRanch noSheetPull");
   ranch.hidden = true;
-  d.append(closeX(d), head, nav, note, tools, picker, bedSwitch, land, bed, bedWords, ranch, about, box, said);
+  // (the rework, stage 1: the places (a rail beside the content on a wide window, a dock under it on a narrow one: css)
+  // and the place's content: cards that arrive at its top, then the switch, the field, its tools, the line and the panel)
+  const main = el("div", "farmMain");
+  main.append(note, bedSwitch, land, bed, bedWords, ranch, tools, picker, about, box, said);
+  const body = el("div", "farmBody");
+  body.append(nav, main);
+  head.append(closeX(d));
+  d.append(head, body);
+  // (the keyboard order follows what's seen: a narrow window's dock comes after the content (under it); the rail before it)
+  const short = window.matchMedia("(max-height: 560px)");
+  const placeNav = () => {
+    const dock = d.clientWidth > 0 && d.clientWidth < 600 && !short.matches;
+    if (dock && body.firstElementChild === nav) body.append(nav);
+    else if (!dock && body.firstElementChild !== nav) body.prepend(nav);
+  };
+  const watch = new ResizeObserver(placeNav);
+  watch.observe(d);
+  short.addEventListener("change", placeNav);
+  d.addEventListener("close", () => (watch.disconnect(), short.removeEventListener("change", placeNav)));
+  // (a tap outside More's sheet closes it, as the app's other sheets)
+  d.addEventListener("pointerdown", (event) => {
+    if (!moreOpen) return;
+    const t = /** @type {Element} */ (event.target);
+    if (t.closest && (t.closest(".farmMoreSheet") || t.closest(".farmMore"))) return;
+    moreOpen = false;
+    nav.classList.remove("moreOpen");
+    const m = nav.querySelector(".farmMore");
+    if (m) m.setAttribute("aria-expanded", "false");
+  });
   // (keys: T tend all, H harvest all; Escape puts down what you're holding before it closes the window)
   d.addEventListener("keydown", (event) => {
     if (event.target.closest && event.target.closest("input, textarea, select")) return;
@@ -175,7 +215,19 @@ function make() {
     if (event.key === "h" || event.key === "H") (event.preventDefault(), harvestAll());
   });
   d.addEventListener("cancel", (event) => {
-    // (Escape: the seed picker closes first, then what you're holding goes down, then the window closes)
+    // (Escape: More's sheet closes first, then the seed picker, then what you're holding goes down, then the window closes)
+    if (moreOpen) {
+      moreOpen = false;
+      nav.classList.remove("moreOpen");
+      const m = /** @type {HTMLElement} */ (nav.querySelector(".farmMore"));
+      if (m) m.setAttribute("aria-expanded", "false");
+      // (only when More's sheet was there to see (a narrow window): else on down the Escape order)
+      if (m && m.offsetParent !== null) {
+        event.preventDefault();
+        m.focus();
+        return;
+      }
+    }
     if (!picker.hidden) {
       event.preventDefault();
       picker.hidden = true;
@@ -326,7 +378,10 @@ function drawStats(box) {
     return;
   }
   const lv = G.levelOf(Number(d.farm.xp), s.rows.levels);
-  const level = el("span", "farmLevel", "Level " + lv.level);
+  // (the rework, stage 1: the level in a round badge, its XP as a ring round it (--xp); "Level N" still its words)
+  const level = el("span", "farmLevel");
+  level.append(el("span", "farmHidden", "Level "), el("b", "farmLevelN", String(lv.level)));
+  level.style.setProperty("--xp", String(lv.toNext ? Math.min(100, (100 * lv.into) / lv.toNext) : 100));
   const bar = el("span", "farmXp");
   bar.setAttribute("role", "progressbar");
   bar.setAttribute("aria-label", "XP to level " + (lv.level + 1));
@@ -359,7 +414,8 @@ function drawStats(box) {
 }
 function sign(cls, icon, words) {
   const m = el("span", "farmSign " + cls);
-  m.append(ctx.icon(icon), el("span", "", words));
+  m.title = words;
+  m.append(ctx.icon(icon), el("span", "farmSignWords", words)); // (on a narrow window just the icon shows: its words stay, for the screen reader)
   return m;
 }
 
@@ -585,7 +641,9 @@ function drawField(field) {
     if (!words && !icon && !info.gift) continue;
     const s = G.spotOf(info.plot);
     const at = G.slantAt(s.x + 0.27, s.z + 0.27, G.FIELD.soil); // (toward the plot's front corner: clear of its plant's middle)
-    const m = el("span", "farmMark " + info.state + (info.needs && info.needs.length ? " needs" : "") + (info.picked ? " picked" : "") + (info.golden ? " golden" : info.rare ? " rare" : info.precious ? " precious" : info.special ? " special" : "") + (info.gift ? " gift" : ""));
+    const bare = info.state === "growing" && !icon && !info.rare && !info.precious && !info.special && !info.gift; // (just a time)
+    const plainRipe = info.state === "ripe" && !info.pick && !info.picked && !info.spotted;
+    const m = el("span", "farmMark " + info.state + (bare ? " bare" : "") + (plainRipe ? " plainRipe" : "") + (info.plot === onPlot ? " onPlot" : "") + (info.needs && info.needs.length ? " needs" : "") + (info.picked ? " picked" : "") + (info.golden ? " golden" : info.rare ? " rare" : info.precious ? " precious" : info.special ? " special" : "") + (info.gift ? " gift" : ""));
     m.dataset.plot = String(info.plot);
     m.style.left = pct(at.u);
     m.style.top = pct(at.v);
@@ -595,7 +653,10 @@ function drawField(field) {
     else if (info.precious) m.append(ctx.icon("star")); // (stage 4d: precious)
     else if (info.special) m.append(ctx.icon("flower")); // (stage S2: a special plant)
     if (info.gift) m.append(ctx.icon("gift")); // (a friend's special plant: a gift to take, during a visit only)
-    if (words) m.append(document.createTextNode(words));
+    // (the rework, stage 1: the words in their own span: a growing plot's time shows on the plot you're on, or on every plot by
+    // the switch; "Ripe" kept in its text (the plot's own name says it to a screen reader) and shown as the sparkle alone;
+    // Pick, prices and the rest always shown)
+    if (words) m.append(el("span", "farmMarkWords" + (info.state === "growing" ? " time" : ""), words));
     marks.append(m);
   }
   // (this drawing's weeds and bugs: seen now; a farm's first drawing pops none)
@@ -723,6 +784,8 @@ function setOn(n) {
   onPlot = n;
   if (!dialog) return;
   for (const b of dialog.querySelectorAll(".farmPlot")) b.classList.toggle("on", Number(/** @type {HTMLElement} */ (b).dataset.plot) === n);
+  // (the rework, stage 1: the plot you're on shows its time on the field (times on the other plots by the player's switch))
+  for (const m of dialog.querySelectorAll(".farmMark")) m.classList.toggle("onPlot", Number(/** @type {HTMLElement} */ (m).dataset.plot) === n);
   markHelped();
   about();
 }
@@ -1415,7 +1478,7 @@ function guardOne(n, info) {
   });
   card.append(ctx.icon("shield"), el("b", "", " Guard the " + where + ": how many hours?"), el("span", "farmAbout", " " + G.GUARD_TOOL_WORDS), less, count, more, go, no);
   show();
-  dialog.querySelector(".farmTop").after(card);
+  addCard(card);
   go.focus();
 }
 // (fast fertiliser (stage 4a): one crop at a time, never by dragging, always asked first with what it does: the new ripe
@@ -1683,7 +1746,7 @@ export function levelUp(levels) {
     card = el("div", "farmLevelUp");
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", "Level up");
-    dialog.querySelector(".farmTop").after(card);
+    addCard(card);
   }
   card.textContent = "";
   const gold = levels.reduce((n, l) => n + Number(l.gold), 0);
@@ -1733,7 +1796,7 @@ function welcomeCard(d) {
     if (plot) /** @type {HTMLElement} */ (plot).focus();
   });
   card.append(b);
-  dialog.querySelector(".farmTop").after(card);
+  addCard(card);
 }
 
 // ----- Gifts from Sunrise (stage A, update 59): opened with your farm (in World too, with no window open: kept till now);
@@ -1751,7 +1814,7 @@ function giftCard() {
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", "A gift from Sunrise");
     card.dataset.words = "";
-    dialog.querySelector(".farmTop").after(card);
+    addCard(card);
   }
   const all = (card.dataset.words ? card.dataset.words.split("\n") : []).concat(got.gifts);
   card.dataset.words = all.join("\n");
@@ -1821,7 +1884,7 @@ function showNewsCard(words, opts) {
     if (back) /** @type {HTMLElement} */ (back).focus();
   });
   card.append(ok);
-  dialog.querySelector(".farmTop").after(card);
+  addCard(card);
   sayInFarm(words);
 }
 function showTripCard(words, souvenirs, rare, together) {
@@ -1831,7 +1894,7 @@ function showTripCard(words, souvenirs, rare, together) {
     card = el("div", "farmTripCard farmSunriseGift");
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", "Your pet's trip");
-    dialog.querySelector(".farmTop").after(card);
+    addCard(card);
   }
   card.textContent = "";
   card.append(ctx.icon("map"), el("span", "", " " + words));
@@ -1901,6 +1964,7 @@ function showPanel(name) {
   if (name === "shop") setShopTab(tab || null);
   if (name === "tasks" && tab) setTasksTab(tab); // (stage 7a: "tasks:achievements", Build's trophy tiles)
   panel = name && name !== "field" ? name : null;
+  moreOpen = false; // (a place chosen: More's sheet closes)
   if (panel === "book") forgetBook(); // (read again each time it's opened: harvests since)
   if (panel === "testing") forgetAdmin(); // (stage A: opened again: Me chosen, as at first)
   if (panel === "trips") forgetTrips(), tab && setTripsTab(tab), at && albumAt(at); // (stage 6a1: opened again: the album read again; 6b1: at a place)
@@ -1910,17 +1974,18 @@ function showPanel(name) {
   if (panel && held) hold(null);
   draw();
   // (a link naming the Shop's tab: focus on that tab; else the place pressed)
-  const now = (tab && dialog.querySelector('.farmShopTab[aria-pressed="true"]')) || dialog.querySelector('.farmNav [aria-pressed="true"]');
+  const pressed = [...dialog.querySelectorAll('.farmNav [aria-pressed="true"]')].find((b) => /** @type {HTMLElement} */ (b).offsetParent !== null); // (the one you can see: More on a narrow window)
+  const now = (tab && dialog.querySelector('.farmShopTab[aria-pressed="true"]')) || pressed;
   if (now) /** @type {HTMLElement} */ (now).focus();
 }
 function drawNav(nav) {
   // (focus kept across a redraw (stage S1: a window drawn again after 3D starts): the same place's button)
   const was = /** @type {HTMLElement} */ (document.activeElement);
-  const had = was && nav.contains(was) ? was.dataset.place || (was.classList.contains("farmBack") ? "back" : null) : null;
+  const had = was && nav.contains(was) ? was.dataset.place || (was.classList.contains("farmBack") ? "back" : was.classList.contains("farmTimesInput") ? "times" : null) : null;
   nav.textContent = "";
   if (had) queueMicrotask(() => {
     if (nav.contains(document.activeElement)) return;
-    const again = nav.querySelector(had === "back" ? ".farmBack" : '[data-place="' + had + '"]');
+    const again = nav.querySelector(had === "back" ? ".farmBack" : had === "times" ? ".farmTimesInput" : '[data-place="' + had + '"]');
     if (again && document.activeElement === document.body) /** @type {HTMLElement} */ (again).focus();
   });
   // (a friend's farm: just the way back to yours)
@@ -1934,6 +1999,17 @@ function drawNav(nav) {
     nav.append(back);
     return;
   }
+  // (the rework, stage 1: on a narrow window the dock shows Field, Shop, Friends, Tasks and More (the product owner's five);
+  // More's sheet holds the rest, always in the window (each place once: a test's click finds it), shown as a sheet over
+  // the dock when More is pressed; on a wide window (css) the sheet's places stand in the rail with the others and More
+  // hides. The switch for times on the plots is at the sheet's foot (the rail's foot on a wide window))
+  const docked = [];
+  const sheet = el("div", "farmMoreSheet");
+  sheet.id = "farmMoreSheet";
+  sheet.setAttribute("role", "group");
+  sheet.setAttribute("aria-label", "More places");
+  let inSheet = 0;
+  let sheetPressed = false;
   for (const [key, icon, word] of PLACES) {
     let words = word;
     // (the Crop book once update 44's there: its rare seed gifts in the farm's answer say so)
@@ -1975,8 +2051,68 @@ function drawNav(nav) {
       b.setAttribute("aria-label", "Trips: " + [offers ? offers + (offers === 1 ? " swap offer" : " swap offers") : "", invites ? invites + (invites === 1 ? " trip invite" : " trip invites") : ""].filter(Boolean).join(" and "));
     }
     b.addEventListener("click", () => showPanel(offers && panel !== "trips" ? "trips:swaps" : key));
-    nav.append(b);
+    if (DOCK.includes(key)) docked.push(b);
+    else {
+      sheet.append(b);
+      const dot = b.querySelector(".farmDot");
+      inSheet += dot ? Number(dot.textContent) || 0 : 0;
+      if ((panel || "field") === key) sheetPressed = true;
+    }
   }
+  const more = el("button", "farmPlace farmMore");
+  more.type = "button";
+  more.dataset.place = "more"; // (its focus kept across a redraw, as the places')
+  more.setAttribute("aria-expanded", String(moreOpen));
+  more.setAttribute("aria-controls", sheet.id);
+  more.setAttribute("aria-pressed", String(sheetPressed));
+  more.setAttribute("aria-label", inSheet ? "More: " + inSheet + " to see" : "More places");
+  more.title = "More places";
+  more.append(ctx.icon("ellipsis"), el("span", "", "More"));
+  if (inSheet) more.append(el("span", "farmDot", String(inSheet)));
+  more.addEventListener("click", () => {
+    moreOpen = !moreOpen;
+    nav.classList.toggle("moreOpen", moreOpen);
+    more.setAttribute("aria-expanded", String(moreOpen));
+    if (moreOpen) {
+      const first = /** @type {HTMLElement} */ (sheet.querySelector("button"));
+      if (first) first.focus();
+    }
+  });
+  // (the switch: times on every plot, or only on the plot you point at or tap (the product owner's choice: off to start))
+  const times = el("label", "farmTimesSwitch");
+  times.title = "Show times on plots";
+  const box = /** @type {HTMLInputElement} */ (el("input", "farmTimesInput"));
+  box.type = "checkbox";
+  box.setAttribute("role", "switch");
+  box.checked = timesOn();
+  box.addEventListener("change", () => {
+    timesNow = box.checked;
+    try {
+      localStorage.setItem(TIMES_KEY, box.checked ? "on" : "off");
+    } catch (e) {
+      // (a browser that keeps nothing: on for now only (timesNow))
+    }
+    if (dialog) dialog.classList.toggle("showTimes", box.checked);
+  });
+  times.append(box, ctx.icon("clock"), el("span", "", "Show times on plots"));
+  sheet.append(times);
+  nav.classList.toggle("moreOpen", moreOpen);
+  docked.sort((x, y) => DOCK.indexOf(x.dataset.place) - DOCK.indexOf(y.dataset.place)); // (the dock's own order: Field, Shop, Friends, Tasks)
+  nav.append(...docked, more, sheet);
+}
+// (the rework, stage 1: the dock's five on a narrow window; times on the plots, kept on this device)
+const DOCK = ["field", "shop", "friends", "tasks"];
+const TIMES_KEY = "sunrise-farm-times";
+let moreOpen = false;
+let timesNow = null; // (the switch's last choice this visit: what counts if the device can't keep it)
+function timesOn() {
+  try {
+    const kept = localStorage.getItem(TIMES_KEY);
+    if (kept === "on" || kept === "off") return kept === "on";
+  } catch (e) {
+    // (nothing kept: this visit's choice)
+  }
+  return Boolean(timesNow);
 }
 
 // (the timers' redraw: the field's times and stages and the top bar, only while the field shows)
@@ -2017,6 +2153,11 @@ function draw() {
   }
   const title = dialog.querySelector(".farmTitle");
   title.lastChild.textContent = seeing ? " " + seeing.name + "'s farm" : " Your farm";
+  // (the rework, stage 1: the place you're on, under whose farm it is; times on the plots by the player's own switch)
+  const where = dialog.querySelector(".farmWhere");
+  const placeWord = (PLACES.find(([k]) => k === (panel || "field")) || [])[2] || "";
+  if (where) where.textContent = seeing ? "" : panel === "event" && farm.data.event ? farm.data.event.name : placeWord;
+  dialog.classList.toggle("showTimes", timesOn());
   field.setAttribute("aria-label", (seeing ? seeing.name + "'s field" : "Your field") + ": 4 plots across and 6 deep, seen slantwise: the arrow keys go along its rows (down to the right) and its columns (down to the left)");
   drawStats(stats);
   drawNav(nav);
@@ -2188,6 +2329,7 @@ export function openFarm(context) {
     helpNext.clear();
     forgetFriends();
     forgetShop();
+    moreOpen = false; // (the rework, stage 1: More's sheet closed in a new window)
     setTasksTab("today"); // (stage 7a: a new window opens Tasks at Today)
     forgetAdmin();
     dialog = make();

@@ -843,7 +843,9 @@ export function troughCard(dialog, ctx, say, redraw) {
     c = el("div", "farmTroughCard");
     c.setAttribute("role", "group");
     c.setAttribute("aria-label", "Grass for the trough");
-    dialog.querySelector(".farmTop").after(c);
+    const main = dialog.querySelector(".farmMain"); // (the rework: at the top of the place's content)
+    if (main) main.prepend(c);
+    else dialog.querySelector(".farmTop").after(c);
   }
   c.textContent = "";
   c.append(ctx.icon("leaf"), el("span", "", " " + have + " grass in your warehouse."));

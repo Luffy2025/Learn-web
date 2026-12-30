@@ -16,7 +16,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 ## The board
 | Stage | Tasks | Status |
 |---|---|---|
-| 1: the screens | T1.1 ☐ · T1.2 ☐ · T1.3 ☐ · T1.4 ☐ · T1.5 ☐ · T1.6 ☐ | ☐ |
+| 1: the screens | T1.1 ☑ · T1.2 ☑ · T1.3 ☑ · T1.4 ☑ · T1.5 ☑ · T1.6 ☑ | built and reviewed: waiting for the product owner's sign-off |
 
 ## Stage 1: the screens (the task review taken in)
 
@@ -109,3 +109,6 @@ and focused for its places; the Big bed, Ranch, notes and the Dashboard's farm i
 dark theme; the grids "as many as fit"; Escape's order. Order: the frame and places first, then the field's fit.
 
 ## Log
+- 30 Dec 2026 · T1.1–T1.6 · the frame, places (dock, More, rail), the field first, the top bar, quiet plots, the other
+  places in the frame · steps123 and steps124 new; steps83, 84 added to; every farm page test passes; `npm run check` ·
+  the stage review (3 Major) fixed · the PRD's "Result: stage 1".
