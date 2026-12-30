@@ -324,5 +324,65 @@ check(M.middle(c, M.pointsOf(c, { mode: "face", items: new Set([1]) })).every((v
   console.log("on a 1,681-point grid: loop cut " + (t1 - t0) + " ms, again from the same shape " + (t2 - t1) + " ms, subdivide 10 faces " + (t3 - t2) + " ms");
 }
 
+// ----- Stage 3b: bevel (every result whole, no open edges made, nothing turned over) -----
+{
+  const F = (items) => ({ mode: "face", items: new Set(items) });
+  const E = (keys) => ({ mode: "edge", items: new Set(keys) });
+  const P = (items) => ({ mode: "point", items: new Set(items) });
+  const n = (r) => (r.mesh ? [M.count(r.mesh).points, M.count(r.mesh).faces].join("/") : r.why);
+  const closed = (m) => M.halfEdges(m).list.every((h) => h.twin >= 0);
+  const ok = (r) => r && r.mesh && M.whole(r.mesh).ok && closed(r.mesh);
+  const c = cube();
+  const one = M.bevel(c, E(["2,3"]), { width: 0.1 });
+  check(ok(one) && n(one) === "10/7" && one.sel.items.size === 1 && one.mesh.faces.filter((f) => f.length === 5).length === 2, "one cube edge bevelled, 1 step: 10 points, 7 faces, the two end faces gaining a corner each (" + n(one) + ")");
+  const one3 = M.bevel(c, E(["2,3"]), { width: 0.1, steps: 3 });
+  check(ok(one3) && n(one3) === "14/9" && one3.mesh.faces.filter((f) => f.length === 7).length === 2, "…3 steps: a strip of 3, the end faces gaining the curve (7 corners each) (" + n(one3) + ")");
+  const ring = M.bevel(c, E(["2,3", "3,7", "6,7", "2,6"]), { width: 0.1 });
+  check(ok(ring) && n(ring) === "12/10" && ok(M.bevel(c, E(["2,3", "3,7", "6,7", "2,6"]), { width: 0.1, steps: 2 })), "a chain of four edges round the top: the strips join at the corners (12 points, 10 faces), with 2 steps too");
+  const corner = M.bevel(c, E(["2,3", "3,7", "0,3"]), { width: 0.1 });
+  check(ok(corner) && n(corner) === "13/10" && corner.mesh.faces.some((f) => f.length === 3), "a corner where three bevelled edges meet: closed by one face (a triangle) (" + n(corner) + ")");
+  check(ok(M.bevel(c, E(["2,3", "3,7", "0,3"]), { width: 0.1, steps: 3 })), "…with 3 steps: one curved face round the strips' ends");
+  const all = M.bevel(c, F([0, 1, 2, 3, 4, 5]), { width: 0.1 });
+  check(ok(all) && n(all) === "24/26", "every edge of a cube (faces mode): 24 points, 26 faces, as Blender's");
+  // (a band through points where four edges meet: a cube cut round its middle, the cut's ring bevelled)
+  const banded = M.loopCut(c, E(["0,4"]), {}).mesh;
+  const band = M.bevel(banded, E([...M.loopCut(c, E(["0,4"]), {}).sel.items]), { width: 0.05 });
+  check(ok(band), "a band of edges through four-edged points bevelled whole (" + n(band) + ")");
+  check(/Too wide/.test(M.bevel(c, E(["2,3"]), { width: 1 }).why || "") && /Too wide/.test(M.bevel(c, E(["2,3", "3,7", "6,7", "2,6"]), { width: 0.6 }).why || "") && ok(M.bevel(c, E(["2,3", "3,7", "6,7", "2,6"]), { width: 0.45 })), "too wide refused (an edge slid from both ends past half; past its length)");
+  const box = M.remove(c, F([top3()])).mesh;
+  function top3() { return 3; }
+  const rimKey = M.edgesOf(box).map(([a, b]) => M.edgeKey(a, b)).find((k) => { const [a, b] = k.split(",").map(Number); const h = M.halfEdges(box); return h.at(a, b) === undefined || h.at(b, a) === undefined; });
+  check(/can't be bevelled/.test(M.bevel(box, E([rimKey]), { width: 0.1 }).why || ""), "an open edge refused");
+  const pyramid = M.fromFaces([[0, 1, 0], [-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [1, 2, 3, 4]]);
+  check(/can't be bevelled/.test(M.bevel(pyramid, E(["0,1"]), { width: 0.1 }).why || ""), "an edge ending at a point where four edges meet (not straight through) refused");
+  const pt = M.bevel(c, P([6]), { width: 0.2 });
+  check(ok(pt) && n(pt) === "10/7" && pt.mesh.faces.some((f) => f.length === 3), "a cube's corner point bevelled: a triangle where it was (10 points, 7 faces)");
+  check(/Too wide/.test(M.bevel(c, P([6, 7]), { width: 0.6 }).why || "") && ok(M.bevel(c, P([6, 7]), { width: 0.4 })), "two points on one edge: each at most half of it");
+  check(JSON.stringify(M.bevel(c, E(["2,3"]), { width: 0.2, steps: 2 }).mesh) === JSON.stringify(M.bevel(c, E(["2,3"]), { width: 0.2, steps: 2 }).mesh), "redoing with the same numbers gives the same shape");
+  check(/points this model/.test(M.bevel(c, F([0, 1, 2, 3, 4, 5]), { width: 0.1, room: { points: 23, triangles: 999 } }).why || ""), "bevel past the limits refused");
+  check(M.startAmount(c, E(["2,3"]), "bevel") === 0.1, "bevel starts at a tenth of the shortest edge touching what's picked");
+  // (the review's: a cylinder's whole rim evenly (the cap in as far as the side comes down); a true quarter circle on a
+  // box's edge; a point where five edges meet refused; times)
+  const cy16 = cylinder(16);
+  const rimEdges = cy16.faces[17].map((v, i, f) => M.edgeKey(v, f[(i + 1) % f.length]));
+  const rr = M.bevel(cy16, E(rimEdges), { width: 0.05 });
+  const capFace = rr.mesh && rr.mesh.faces.find((f) => f.length === 16 && f.every((v) => Math.abs(rr.mesh.points[v][1] - 0.5) < 1e-9));
+  const R1 = capFace && Math.hypot(rr.mesh.points[capFace[0]][0], rr.mesh.points[capFace[0]][2]);
+  const sideTop = rr.mesh && Math.max(...rr.mesh.points.filter((p) => Math.abs(Math.hypot(p[0], p[2]) - 0.5) < 1e-6).map((p) => p[1]));
+  check(ok(rr) && capFace && Math.abs(R1 - (0.5 - 0.05 / Math.cos(Math.PI / 16))) < 1e-6 && Math.abs(sideTop - 0.45) < 1e-6, "a 16-sided cylinder's whole rim bevelled 5 cm: the side comes down 5 cm and the cap comes in 5 cm from each edge (" + (capFace ? R1.toFixed(4) : "no cap") + ")");
+  check(ok(M.bevel(cy16, E(rimEdges), { width: 0.1 })), "…and 10 cm is fine (it was \"too wide\" at half a rim edge)");
+  const arc = M.bevel(c, E(["2,3"]), { width: 0.1, steps: 2 });
+  const corner23 = [0.5, 0.5, -0.5]; // (point 2's corner: the edge 2–3 runs along x at y 0.5, z −0.5)
+  const centre = [0, 0.4, -0.4];
+  const mids = arc.mesh.points.filter((p) => Math.abs(Math.hypot(p[1] - centre[1], p[2] - centre[2]) - 0.1) < 1e-9 && p[1] > 0.4 + 1e-9 && p[2] < -0.4 - 1e-9);
+  check(ok(arc) && mids.length === 2, "2 steps on a box's edge: the middle points on a quarter circle of the width's radius");
+  void corner23;
+  const pent = M.fromFaces([[0, 1, 0]].concat([0, 1, 2, 3, 4].map((i) => [Math.cos((i * 2 * Math.PI) / 5), 0, Math.sin((i * 2 * Math.PI) / 5)])), [0, 1, 2, 3, 4].map((i) => [0, 1 + ((i + 1) % 5), 1 + i]).concat([[1, 2, 3, 4, 5]]));
+  check(M.whole(pent).ok && /can't be bevelled/.test(M.bevel(pent, E(["0,1"]), { width: 0.1 }).why || ""), "an edge ending where five edges meet refused");
+  const t0 = Date.now();
+  const allBig = M.bevel(cylinder(28), F([...Array(30).keys()]), { width: 0.02, steps: 3 });
+  console.log("bevel every edge of a 28-sided cylinder, 3 steps: " + (Date.now() - t0) + " ms (" + (allBig.mesh ? M.count(allBig.mesh).points + " points" : allBig.why) + ")");
+}
+
 console.log((failed ? "Model mesh: " + failed + " failed, " : "Model mesh: ") + passed + " checks passed");
 if (failed) process.exit(1);

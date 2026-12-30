@@ -542,6 +542,13 @@ export function fill(mesh, sel, opts = {}) {
 }
 export function startAmount(mesh, sel, tool) {
   const round = (x) => Math.max(0.01, Math.round(x * 1000) / 1000);
+  if (tool === "bevel") {
+    // (a tenth of the shortest edge touching what's picked)
+    const pts = pointsOf(mesh, sel);
+    let shortest = Infinity;
+    for (const [x, y] of edgesOf(mesh)) if (pts.has(x) || pts.has(y)) shortest = Math.min(shortest, length(sub(mesh.points[x], mesh.points[y])));
+    return Number.isFinite(shortest) ? Math.max(0.002, Math.round((shortest / 10) * 1000) / 1000) : 0.05; // (small parts: 2 mm at least)
+  }
   if (tool === "inset") {
     const faces = facesOf(mesh, sel);
     let shortest = Infinity;
@@ -577,11 +584,11 @@ function shortEdges(mesh) {
   for (const [a, b] of edgesOf(mesh)) if (length(sub(mesh.points[a], mesh.points[b])) < 0.002) n++;
   return n;
 }
-function sound(before, next, sel, room, why, turned) {
+function sound(before, next, sel, room, why, turned, turnedWhy) {
   const over = fits(next, room);
   if (over) return { why: over };
   if (!whole(next).ok || Math.abs(openLength(next) - remembered(before, "open", openLength)) > 1e-6) return { why };
-  for (const [newFace, oldFace] of turned) if (dot(faceArea(next, next.faces[newFace]), faceArea(before, before.faces[oldFace])) <= 0) return { why };
+  for (const [newFace, oldFace] of turned) if (dot(faceArea(next, next.faces[newFace]), faceArea(before, before.faces[oldFace])) <= 0) return { why: turnedWhy || why };
   if (shortEdges(next) > remembered(before, "short", shortEdges)) return { why: "That would make pieces too small to keep (under 2 mm)." };
   return { mesh: next, sel };
 }
@@ -765,4 +772,233 @@ export function subdivide(mesh, sel, opts = {}) {
   gainPoints(faces, made, new Set([...items]));
   if (faces.some((f) => f.length > MOST_CORNERS)) return { why: "That would make a face with too many corners (up to " + MOST_CORNERS + ")." };
   return sound(mesh, { points, faces }, { mode: "face", items }, opts.room, why, turned);
+}
+
+// ----- Stage 3b: bevel (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, "The contract: stage 3", 3b). Edges: each picked edge
+// (faces mode: the picked faces' edges) becomes a strip of `steps` faces, `width` measured along the edges beside it,
+// the steps on a curve between the strip's sides (a quadratic curve through the old corner's pull: more steps,
+// rounder). Built for points where three edges meet (one, two or three of them bevelled) and for two bevelled edges
+// passing straight through a point where four meet; anything else refused. Points: each picked point's corner cut off.
+//   bevel(mesh, sel, { width, steps, room })
+export function bevel(mesh, sel, opts = {}) {
+  const width = Math.max(0, Number(opts.width) || 0);
+  const steps = Math.max(1, Math.min(6, Math.round(Number(opts.steps) || 1)));
+  if (!(width > 0)) return { why: "Give the bevel a width." };
+  if (sel.mode === "point") return bevelPoints(mesh, sel, width, opts.room);
+  const why = "These edges can't be bevelled here.";
+  const picked = sel.mode === "face" ? convert(mesh, sel, "edge").items : sel.items;
+  if (!picked.size) return { why: "Pick edges (or points) to bevel." };
+  const he = halfEdges(mesh);
+  const bev = new Set(picked);
+  const isBev = (a, b) => bev.has(edgeKey(a, b));
+  // (each point's outgoing half-edges in turn round it; null if it's on the open edge)
+  const around = (v) => {
+    const start = he.list.findIndex((h) => h.from === v);
+    if (start < 0) return null;
+    const out = [];
+    let h = start;
+    for (let k = 0; k < 64; k++) {
+      out.push(h);
+      const t = he.list[he.list[h].prev].twin; // (the next edge round: the twin of the edge coming into v in this face)
+      if (t === -1) return null;
+      h = t;
+      if (h === start) return out;
+    }
+    return null;
+  };
+  for (const k of bev) {
+    const [a, b] = k.split(",").map(Number);
+    if (he.at(a, b) === undefined || he.at(b, a) === undefined) return { why };
+  }
+  const ends = new Set([...bev].flatMap((k) => k.split(",").map(Number)));
+  const points = mesh.points.map((p) => p.slice());
+  const slid = new Map(); // ("v>y": a point slid from v along its edge to y)
+  const slides = []; // ([v, y, how far]: for "too wide")
+  const corner = new Map(); // ("v|face": a point in a face where both its edges at v are bevelled)
+  const rep = new Map(); // ("v|face" → the point (or the list of points) that takes v's place in that face)
+  const dir = (v, y) => unit(sub(mesh.points[y], mesh.points[v]));
+  const slide = (v, y) => {
+    const k = v + ">" + y;
+    if (!slid.has(k)) {
+      points.push(add3(mesh.points[v], times(dir(v, y), width)));
+      slid.set(k, points.length - 1);
+      slides.push([v, y, width]);
+    }
+    return slid.get(k);
+  };
+  const curves = new Map();
+  const curve = (v, p, q) => {
+    // (the points between p and q round v's old corner, made once and shared by the strips that end there)
+    if (p === q) return [p];
+    const k = v + ":" + Math.min(p, q) + "-" + Math.max(p, q);
+    if (!curves.has(k)) {
+      const [A, B] = p < q ? [p, q] : [q, p];
+      const list = [A];
+      // (a circular arc from A to B, its ends' directions meeting at v's old corner: a rational quadratic curve with
+      // weight sin(half the angle at v): a quarter circle on a box's square edge, straight where the faces are flat)
+      const ca = unit(sub(points[A], mesh.points[v]));
+      const cb = unit(sub(points[B], mesh.points[v]));
+      const wgt = Math.sin(Math.acos(Math.max(-1, Math.min(1, dot(ca, cb)))) / 2);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const [a0, a1, a2] = [(1 - t) * (1 - t), 2 * t * (1 - t) * wgt, t * t];
+        points.push(times(add3(add3(times(points[A], a0), times(mesh.points[v], a1)), times(points[B], a2)), 1 / (a0 + a1 + a2)));
+        list.push(points.length - 1);
+      }
+      list.push(B);
+      curves.set(k, list);
+    }
+    const list = curves.get(k);
+    return p < q ? list : list.slice().reverse();
+  };
+  const cornerFaces = [];
+  for (const v of ends) {
+    const ring = around(v);
+    if (!ring) return { why };
+    const outs = ring.map((h) => he.list[h]);
+    const flags = outs.map((h) => isBev(v, h.to));
+    const k = flags.filter(Boolean).length;
+    const straight = outs.length === 4 && k === 2 && flags[0] === flags[2];
+    if (!(outs.length === 3 || straight)) return { why };
+    // (each face round v: its own edge out of v is outs[i]; its other edge at v is the next one round)
+    outs.forEach((h, i) => {
+      const n = outs[(i + 1) % outs.length];
+      const bA = flags[i];
+      const bB = flags[(i + 1) % outs.length];
+      let p;
+      if (bA && bB) {
+        // (the point `width` from both bevelled edges (a box's square corner or a cylinder's shallow one alike), and how
+        // far along each edge that reaches, for "too wide")
+        const d1 = dir(v, h.to);
+        const d2 = dir(v, n.to);
+        const sin = length(cross(d1, d2));
+        if (sin < 0.05) return { why };
+        points.push(add3(mesh.points[v], times(add3(d1, d2), width / sin)));
+        p = points.length - 1;
+        corner.set(v + "|" + h.face, p);
+        const reach = (width * (1 + dot(d1, d2))) / sin;
+        slides.push([v, h.to, reach], [v, n.to, reach]);
+      } else if (bA) p = slide(v, n.to);
+      else if (bB) p = slide(v, h.to);
+      else p = null; // (the end face of a single bevelled edge: filled in below)
+      rep.set(v + "|" + h.face, p);
+    });
+    if (k === 1) {
+      // (one bevelled edge: the face at its end gains the strip's end curve, in the order that face runs round v)
+      const i = flags.indexOf(true);
+      const F = outs[i].face;
+      const G = outs[(i + outs.length - 1) % outs.length].face;
+      const endFace = outs.find((h) => h.face !== F && h.face !== G).face;
+      const pF = rep.get(v + "|" + F);
+      const pG = rep.get(v + "|" + G);
+      const f = mesh.faces[endFace];
+      const c = f.indexOf(v);
+      const before = f[(c + f.length - 1) % f.length];
+      const seq = curve(v, pF, pG);
+      rep.set(v + "|" + endFace, slid.get(v + ">" + before) === seq[0] ? seq : seq.slice().reverse());
+    }
+    if (k === 3) cornerFaces.push({ v, outs });
+  }
+  // ("too wide": a point slid along an edge from both ends needs room for both, else the edge's length less 2 mm)
+  const along = new Map();
+  for (const [v, y, d] of slides) along.set(v + ">" + y, Math.max(along.get(v + ">" + y) || 0, d));
+  for (const [key, d] of along) {
+    const [v, y] = key.split(">").map(Number);
+    const L = length(sub(mesh.points[y], mesh.points[v]));
+    const other = along.get(y + ">" + v) || 0;
+    if (d + other > L - 0.002) return { why: "Too wide for these edges." };
+  }
+  // (the faces, each corner at a bevelled point replaced)
+  const faces = mesh.faces.map((f, i) => f.flatMap((v) => (ends.has(v) ? [].concat(rep.get(v + "|" + i)) : [v])));
+  const turned = mesh.faces.map((_, i) => [i, i]);
+  const items = new Set();
+  // (each bevelled edge's strip: from its first face's side to its second's, at both ends)
+  for (const key of bev) {
+    const [a, b] = key.split(",").map(Number);
+    const F = he.list[he.at(a, b)].face; // (has a→b)
+    const G = he.list[he.at(b, a)].face; // (has b→a)
+    const Pa = curve(a, rep.get(a + "|" + F), rep.get(a + "|" + G));
+    const Pb = curve(b, rep.get(b + "|" + F), rep.get(b + "|" + G));
+    for (let i = 0; i < steps; i++) {
+      items.add(faces.length);
+      faces.push([Pb[i], Pa[i], Pa[i + 1], Pb[i + 1]]);
+    }
+  }
+  // (a corner where three bevelled edges meet: one face round the three strips' ends, facing out)
+  for (const { v, outs } of cornerFaces) {
+    // (round the corner the way its strips' ends run: each edge's curve from its second face to its first, in turn, so
+    // each piece starts where the one before ended)
+    const face = [];
+    for (let i = 0; i < outs.length; i++) {
+      const h = outs[i];
+      const G = outs[(i + outs.length - 1) % outs.length].face;
+      face.push(...curve(v, rep.get(v + "|" + G), rep.get(v + "|" + h.face)).slice(0, -1));
+    }
+    if (face.length > MOST_CORNERS) return { why };
+    items.add(faces.length);
+    faces.push(face);
+  }
+  const { mesh: next } = compact({ points, faces });
+  return sound(mesh, next, { mode: "face", items }, opts.room, why, turned, "Too wide for these edges.");
+}
+function bevelPoints(mesh, sel, width, room) {
+  const why = "These points can't be bevelled here.";
+  if (!sel.items.size) return { why: "Pick points (or edges) to bevel." };
+  const he = halfEdges(mesh);
+  const picked = new Set(sel.items);
+  const points = mesh.points.map((p) => p.slice());
+  const slid = new Map();
+  const at = (v, y) => {
+    const k = v + ">" + y;
+    if (!slid.has(k)) {
+      const L = length(sub(mesh.points[y], mesh.points[v]));
+      if (width > (picked.has(y) ? L / 2 : L) - 0.002) return -1;
+      points.push(add3(mesh.points[v], times(unit(sub(mesh.points[y], mesh.points[v])), width)));
+      slid.set(k, points.length - 1);
+    }
+    return slid.get(k);
+  };
+  const faces = mesh.faces.map((f) => f.slice());
+  const items = new Set();
+  const caps = [];
+  for (const v of picked) {
+    const start = he.list.findIndex((h) => h.from === v);
+    if (start < 0) return { why };
+    const ring = [];
+    let h = start;
+    for (let k = 0; ; k++) {
+      if (k > 64) return { why };
+      const x = he.list[h];
+      ring.push(x);
+      const t = he.list[x.prev].twin;
+      if (t === -1) return { why }; // (on the open edge)
+      h = t;
+      if (h === start) break;
+    }
+    caps.push({ v, ring });
+  }
+  for (const { v, ring } of caps) {
+    for (const x of ring) {
+      // (in this face, v's place: the point on the edge coming in, then the point on the edge going out)
+      const f = mesh.faces[x.face];
+      const prev = f[(x.corner + f.length - 1) % f.length];
+      const pIn = at(v, prev);
+      const pOut = at(v, x.to);
+      if (pIn < 0 || pOut < 0) return { why: "Too wide for these points." };
+      x.swap = [pIn, pOut];
+    }
+  }
+  const replaced = faces.map((f, i) => f.flatMap((v, c) => {
+    if (!picked.has(v)) return [v];
+    const x = caps.find((cap) => cap.v === v).ring.find((r) => r.face === i);
+    return x.swap;
+  }));
+  for (const { v, ring } of caps) {
+    // (the cap runs round the point's edges in turn: each face's new corner on its way out)
+    items.add(replaced.length);
+    replaced.push(ring.map((x) => x.swap[1]));
+    void v;
+  }
+  const { mesh: next } = compact({ points, faces: replaced });
+  return sound(mesh, next, { mode: "face", items }, room, why, mesh.faces.map((_, i) => [i, i]), "Too wide for these points.");
 }

@@ -37,7 +37,7 @@ const mm = () => window.worldModelMakerOpen;
     check(topRows <= 70, "the top bar one row (" + topRows + " px high)");
     const row = buttons.filter(inRow);
     const unreachable = row.filter((b) => (b.scrollIntoView({ block: "nearest", inline: "nearest" }), !onScreen(b)));
-    check(row.length === 7 && !unreachable.length, "the seven shape tools in their sideways row, each reachable on the screen, 44 px" + (unreachable.length ? " (not: " + unreachable.map((b) => b.dataset.edit).join(", ") + ")" : ""));
+    check(row.length === 8 && !unreachable.length, "the eight shape tools in their sideways row, each reachable on the screen, 44 px" + (unreachable.length ? " (not: " + unreachable.map((b) => b.dataset.edit).join(", ") + ")" : ""));
     const wordless = buttons.filter((b) => !b.textContent.trim() || !b.getAttribute("aria-label"));
     check(!wordless.length, "…each with its words" + (wordless.length ? " (not: " + wordless.map((b) => b.dataset.edit).join(", ") + ")" : ""));
     const small = buttons.filter((b) => parseFloat(getComputedStyle(b).fontSize) < 13);

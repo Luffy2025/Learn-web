@@ -212,6 +212,27 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
       g.setSpace("world");
       check(stepLocal.every((d) => Math.abs(d - 0.05) < 1e-6), "…with the handles set to the part's own directions too (" + stepLocal[0].toFixed(3) + ")");
       check(stepOn.every((d) => Math.abs(d - 0.05) < 1e-6) && stepOff.every((d) => Math.abs(d - 0.07) < 1e-6), "snapping on: a 7 cm drag moves the points 5 cm (" + stepOn[0].toFixed(3) + "); off: 7 cm (" + stepOff[0].toFixed(3) + ")");
+      // (stage 3b: Ctrl+B bevels the picked edge, its width and steps on the card; Shift+Ctrl+B a picked point's corner)
+      for (let k = 0; k < 40 && JSON.stringify(ed.mesh) !== start2 && !editButton("undo").disabled; k++) editButton("undo").click();
+      editButton("edge").click();
+      const eb = ed.mesh.faces[top].slice(0, 2);
+      ed.tap(...onScreen([0, 1, 2].map((k) => (ed.mesh.points[eb[0]][k] + ed.mesh.points[eb[1]][k]) / 2), cubePart), false, false);
+      const ctrlB = new KeyboardEvent("keydown", { key: "b", ctrlKey: true, bubbles: true, cancelable: true });
+      document.body.dispatchEvent(ctrlB);
+      check(ctrlB.defaultPrevented && ed.mesh.faces.length === 7 && ed.card && ed.card.tool === "bevel" && card().querySelector('[data-card="number-steps"]'), "Ctrl+B: the edge bevelled (7 faces), its card with width and steps");
+      const stepsBox = card().querySelector('[data-card="number-steps"]');
+      stepsBox.value = "3";
+      stepsBox.dispatchEvent(new Event("change"));
+      check(ed.mesh.faces.length === 9 && ed.card.values.steps === 3, "steps to 3: a rounded strip (9 faces)");
+      const widthBox = card().querySelector('[data-card="number"]');
+      widthBox.value = "5";
+      widthBox.dispatchEvent(new Event("change"));
+      check(/Too wide/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent) && ed.mesh.faces.length === 9, "a width too big: \"Too wide\", the bevel kept as it was");
+      editButton("undo").click();
+      editButton("point").click();
+      ed.tap(...onScreen(ed.mesh.points[ed.mesh.faces[top][0]], cubePart), false, false);
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "B", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+      check(ed.mesh.faces.length === 7 && ed.card && ed.card.tool === "bevel" && !card().querySelector('[data-card="number-steps"]'), "Shift+Ctrl+B: the point's corner cut off (7 faces), its card with the width only");
       for (let k = 0; k < 40 && JSON.stringify(ed.mesh) !== start2 && !editButton("undo").disabled; k++) editButton("undo").click();
       check(JSON.stringify(ed.mesh) === start2, "undo all the way: the cube as it was before the tools");
       editButton("face").click();

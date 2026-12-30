@@ -451,7 +451,7 @@ over, and no new piece shorter than 2 mm (saving rounds points to whole millimet
     length less 2 mm; past that, or a face turning over: "Too wide for these edges" (the card stays at the last width
     that worked). Its card: **Width** and **Steps**; it starts at a tenth of the shortest side edge.
 - **Bevel points**: each picked point's corner cut off: a new face where it was, its edges' new ends at **Width** along
-  each (1 step; at most half of each edge).
+  each (1 step; at most half of an edge whose other end is bevelled too, else its length less 2 mm).
 
 ### Both parts
 
@@ -521,3 +521,33 @@ the limits; the smooth angle's shading; a face with a corner in a line drawn who
 `steps81` 71 (Ctrl+R and its card, Ctrl+R in the card's box never reloading, subdivide, snapping on, off and in the part's
 own directions, the Smooth angle slider saved and hidden for other parts); `steps82` (the seven tools reachable);
 `steps122` (the loop cut card on a phone on its side, a third of the view left); steps64 and steps73; `npm run check`.
+
+## Result: stage 3b (30 December 2026)
+
+Built as its contract says:
+- **`mesh.js` `bevel`**: edges (faces mode: the picked faces' edges) become strips of 1 to 6 steps, on a circular arc
+  (a rational quadratic curve: a quarter circle on a box's square edge); at points where three edges meet with one,
+  two or three bevelled, and two bevelled edges passing straight through a four-edged point; a corner point where two
+  bevelled edges meet set `width` from both (so a cylinder's whole rim bevels evenly: the side comes down as far as the
+  cap comes in); too wide worked out from how far each point reaches along each edge, from both ends, and any face
+  turning over; everything else refused. `bevelPoints`: each picked point's corner cut off. Every result through stage
+  3a's checks (whole, no crack, none turned over, nothing under 2 mm, the room).
+- **`edit-mode.js`**: the Bevel button (it follows the pick's mode), Ctrl+B, Shift+Ctrl+B (the picked points' corners:
+  the pick as points for the tool only, undo coming back to the pick as it was); the card's width and steps (width only
+  for points).
+
+**Stage review** (one fresh reviewer: no Blocker, 1 Major): fixed: a cylinder's whole rim bevelled lopsided (the corner
+point was right only for square corners; the cap came in a fifth as far on a 28-sided cylinder, and 10 cm was "too
+wide"); the corner face and the point cap built backwards and turned by a guess (built in order now: found by the tests,
+the corner's curves chained end to start); a face turning over said "can't be bevelled" instead of "Too wide"; Shift+Ctrl+B
+changing the pick mode for good; the first bevel on a small part "too wide" (it starts at 2 mm at least); the steps on a
+parabola, not the circle the contract asks for; the points card's words. Tests added: a cylinder's rim, the quarter
+circle, a five-edged point, times (every edge of a 28-sided cylinder, 3 steps: 5 ms in Node).
+
+**Later improvement** (written down): an edge ending where four edges meet without passing straight through is refused,
+as the contract says; that rules out the walls of an inset-and-extruded well and most edges of a loop-cut or subdivided
+shape. Blender handles those with patches of small faces.
+
+**Tests:** `model-mesh.mjs` 216; `steps81` 75 (Ctrl+B, width and steps, too wide, Shift+Ctrl+B); `steps82` (the eight
+tools reachable); `steps122`; steps64 and steps73; `npm run check`.
+(steps81 twice stopped at World opening when run straight after other tests, the test browser's slow start: on its own it passed each time.)

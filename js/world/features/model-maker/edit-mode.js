@@ -4,7 +4,7 @@
 // and redo; a button with words for every tool (phones and tablets), Blender's keys on a computer. Stage 2: extrude,
 // inset, delete, merge and fill along the bottom, and after extrude or inset a card to adjust it (Blender's "adjust
 // last operation"). Stage 3a: loop cut (Ctrl+R) and subdivide, the card holding several numbers; moves stepping 5 cm
-// with Model Maker's snapping on. The mesh itself is mesh.js's (plain data); this file only shows it and turns taps
+// with Model Maker's snapping on. Stage 3b: bevel (Ctrl+B; Shift+Ctrl+B the picked points' corners). The mesh itself is mesh.js's (plain data); this file only shows it and turns taps
 // and keys into its tools.
 //   openEditMode(ctx) → { close() }
 //   ctx: { THREE, scene, camera, canvas, controls, gizmo, stage (the view's box), part (the clean part: its place and
@@ -214,6 +214,7 @@ export function openEditMode(ctx) {
     button("fill", "paint-bucket", "Fill (F)", () => runTool("fill")),
     button("loopcut", "ruler", "Loop cut (Ctrl+R)", () => runTool("loopCut")),
     button("subdivide", "grid-3x3", "Subdivide", () => runTool("subdivide")),
+    button("bevel", "spline", "Bevel (Ctrl+B)", () => runTool("bevel")),
   );
   // (typed numbers: the picked things' middle, where to move it; how much to turn it; how much bigger)
   numbers.innerHTML =
@@ -475,30 +476,35 @@ export function openEditMode(ctx) {
   // ----- Stages 2 and 3: the shaping tools; after extrude, inset, loop cut or subdivide, the adjust card (redoing the
   // tool from the shape before it). Each tool's numbers: [key, words, low, high, step, whole number] -----
   const room = () => ({ points: M.MOST_POINTS - (ctx.otherPoints || 0), triangles: M.MOST_TRIANGLES - (ctx.otherTriangles || 0) });
-  const WHAT = { extrude: "Pulled out", inset: "Inset", remove: "Deleted", merge: "Merged", fill: "Filled", loopCut: "Cut round", subdivide: "Cut smaller" };
+  const WHAT = { extrude: "Pulled out", inset: "Inset", remove: "Deleted", merge: "Merged", fill: "Filled", loopCut: "Cut round", subdivide: "Cut smaller", bevel: "Bevelled" };
   const NUMBERS = {
     extrude: (v) => [["distance", "Distance (m)", -Math.max(0.05, v.distance * 10), Math.max(0.05, v.distance * 10), 0.001, false]],
     inset: (v) => [["thickness", "Thickness (m)", 0, Math.max(0.05, v.thickness * 10), 0.001, false]],
     loopCut: () => [["cuts", "Cuts", 1, 10, 1, true], ["slide", "Slide", -0.9, 0.9, 0.05, false]],
     subdivide: () => [["cuts", "Cuts", 1, 6, 1, true]],
+    bevel: (v) => [["width", "Width (m)", 0.001, Math.max(0.05, v.width * 10), 0.001, false]].concat(v.points ? [] : [["steps", "Steps", 1, 6, 1, true]]),
   };
-  const NEXT = { extrude: " · change the distance, or drag the arrows (that ends this card)", inset: " · change the thickness", loopCut: " · change the cuts or slide them", subdivide: " · change the cuts" };
+  const NEXT = { extrude: " · change the distance, or drag the arrows (that ends this card)", inset: " · change the thickness", loopCut: " · change the cuts or slide them", subdivide: " · change the cuts", bevel: " · change the width or the steps" };
   const metres = (x) => Math.round(x * 1000) / 1000 + " m";
-  const told = (tool, v) => WHAT[tool] + (tool === "extrude" ? " " + metres(v.distance) : tool === "inset" ? " " + metres(v.thickness) : v.cuts ? " (" + v.cuts + (v.cuts === 1 ? " cut)" : " cuts)") : "") + (NEXT[tool] || "");
+  const told = (tool, v) => (tool === "bevel" && v.points ? WHAT.bevel + " " + metres(v.width) + " · change the width" : "") || WHAT[tool] + (tool === "extrude" ? " " + metres(v.distance) : tool === "inset" ? " " + metres(v.thickness) : tool === "bevel" ? " " + metres(v.width) + (v.points ? "" : ", " + v.steps + (v.steps === 1 ? " step" : " steps")) : v.cuts ? " (" + v.cuts + (v.cuts === 1 ? " cut)" : " cuts)") : "") + (NEXT[tool] || "");
   function apply(tool, from, values, each) {
     return M[tool](from.mesh, from.sel, Object.assign({ room: room(), each }, values));
   }
-  function startValues(tool) {
+  function startValues(tool, pick) {
+    const sel = pick; // (what the tool works on)
     if (tool === "extrude") return { distance: M.startAmount(mesh, sel, "extrude") };
     if (tool === "inset") return { thickness: M.startAmount(mesh, sel, "inset") };
     // (loop cut: the one picked edge, or in edges mode the edge picked last (never an old one from another mode))
     if (tool === "loopCut") return { cuts: 1, slide: 0, edge: sel.mode === "edge" && sel.items.size !== 1 && lastEdge && (!sel.items.size || sel.items.has(M.edgeKey(lastEdge[0], lastEdge[1]))) ? lastEdge : undefined };
     if (tool === "subdivide") return { cuts: 1 };
+    if (tool === "bevel") return { width: M.startAmount(mesh, sel, "bevel"), steps: 1, points: sel.mode === "point" };
     return {};
   }
-  function runTool(tool) {
-    const before = snapshot();
-    const values = startValues(tool);
+  function runTool(tool, pointsOnly) {
+    // (Shift+Ctrl+B: the picked points' corners: the pick as points for the tool only; undo comes back to the pick as it was)
+    const pickNow = pointsOnly && sel.mode !== "point" ? M.convert(mesh, sel, "point") : sel;
+    const before = { mesh, sel: { mode: pickNow.mode, items: new Set(pickNow.items) } };
+    const values = startValues(tool, pickNow);
     const got = apply(tool, before, values, false);
     if (got.why) {
       closeCard();
@@ -517,7 +523,7 @@ export function openEditMode(ctx) {
   function openCard(tool, before, values, faces) {
     card = { tool, before, values: Object.assign({}, values), each: false, faces };
     cardBox.setAttribute("role", "group");
-    cardBox.setAttribute("aria-label", "Adjust " + { extrude: "extrude", inset: "inset", loopCut: "loop cut", subdivide: "subdivide" }[tool]);
+    cardBox.setAttribute("aria-label", "Adjust " + { extrude: "extrude", inset: "inset", loopCut: "loop cut", subdivide: "subdivide", bevel: "bevel" }[tool]);
     cardBox.textContent = "";
     const mine = card;
     NUMBERS[tool](values).forEach(([key, words, lo, hi, step, whole], i) => {
@@ -566,6 +572,7 @@ export function openEditMode(ctx) {
       values[key] = spec[5] ? Math.round(value) : value;
       if (card.tool === "inset") values.thickness = Math.max(0, values.thickness);
       if (card.tool === "extrude") values.distance = Math.max(-16, Math.min(16, values.distance));
+      if (card.tool === "bevel") values.width = Math.max(0.001, Math.min(16, values.width));
       if (spec[5] || key === "slide") values[key] = Math.max(spec[2], Math.min(spec[3], values[key]));
     }
     const got = apply(card.tool, card.before, values, each);
@@ -613,6 +620,7 @@ export function openEditMode(ctx) {
     if (ctrl && (k === "+" || k === "=")) return hit(() => setSel(M.grow(mesh, sel)));
     if (ctrl && k === "-") return hit(() => setSel(M.shrink(mesh, sel)));
     if (ctrl && k === "r" && !e.shiftKey) return hit(() => (e.repeat ? null : runTool("loopCut")));
+    if (ctrl && k === "b") return hit(() => (e.repeat ? null : runTool("bevel", e.shiftKey)));
     if (ctrl) return;
     if (e.key === "Tab") {
       // (the adjust card open: Tab goes into it (its number), never Done)
