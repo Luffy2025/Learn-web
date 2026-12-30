@@ -386,3 +386,73 @@ goes into it, never Done; a card closed and another opened in one frame never mi
 step of the slider; the card named for screen readers. Left: `color: white` on pressed buttons, as stage 1's.
 
 **Left for the product owner:** trying Edit Mode on a real phone (frame time); signing off stage 1 and stage 2.
+
+**Signed off by the product owner, 30 December 2026** (stages 1 and 2).
+
+## The contract: stage 3 (written 30 December 2026)
+
+**The product owner's ask** (30 December 2026, after signing off stages 1 and 2): "keep going": stage 3, the PRD's
+last: loop cut, bevel, subdivide, grid snapping and the smooth angle per part (R5, R11). Bevel is the biggest tool
+(the tasks' T3.2, size L), so the stage is built in two parts, each tested, reviewed and pushed on its own: **3a**
+(loop cut, subdivide, snapping, the smooth angle) then **3b** (bevel). Then the PRD's full set of reviews.
+
+### 3a: loop cut, subdivide, snapping, the smooth angle
+
+- **Loop cut (Ctrl+R, a button)**: with an edge picked, a ring of new edges goes round the four-sided faces that edge
+  crosses (a ring round a cylinder's side, a band round a box), as Blender's. The ring walks from face to face across
+  each four-sided face's opposite edge, both ways, until it comes round to where it started or meets a face that isn't
+  four-sided or the shape's open edge. Where it stops at a bigger face (a cylinder's cap), that face gains the new
+  points in its outline (so the shape stays whole), up to 32 corners ("That would make a face with too many corners").
+  Its card: **Cuts** (1 to 10, evenly spaced) and **Slide** (−1 to 1: the cuts moved along the faces, 0 the middle).
+  Afterwards the new ring's edges are picked. No edge picked, or the edge's faces not four-sided: "Pick an edge across
+  four-sided faces to cut round."
+- **Subdivide (a button)**: the picked faces cut into smaller ones: a four-sided face into a grid ((cuts + 1)² faces),
+  a triangle into (cuts + 1)² triangles, a bigger face into a fan round its middle. The new points on a picked face's
+  edges are added to the unpicked faces beside it (so nothing comes apart: those faces get more corners, up to 32). Its
+  card: **Cuts** (1 to 6). Afterwards the new faces are picked.
+- **Snapping (Model Maker's existing "Snap to steps")**: while it's on, points moved with the handles go in steps of
+  5 cm from where the drag started, turn in 15° steps and size in 5 % steps (today the handles' own snap puts the
+  picked things' middle on the grid, which jumps on the first move). Typed numbers stay exact.
+- **The smooth angle**: a mesh part's Style panel gets **Smooth angle** (0° to 180°, in 5° steps): edges where faces
+  meet at more than this are sharp, the rest smooth (saved as the part's `ma`, already in the format). Only for mesh
+  parts.
+
+### 3b: bevel
+
+- **Bevel edges (Ctrl+B, a button)**: each picked edge (between two faces) becomes a strip of **Steps** faces (1 to 6;
+  more steps round it), **Width** across (its card; it starts at a tenth of the picked edges' shortest face edge). At
+  each end point: where one bevelled edge ends, the faces round it slide back along their own edges and the face at
+  the end (a box's side) gains the strip's end points; where two meet (a chain of edges round a box's top), the strips
+  join; where three or more meet (a box's corner), the corner is closed by one face round the strips' ends (with
+  more steps, one curved face; Blender makes a patch of small faces: a later improvement). Too wide (past the middle
+  of a face beside it): "Too wide for these edges" (the card stays at the last width that worked).
+- **Bevel points (Shift+Ctrl+B, a button)**: each picked point's corner cut off: a new face where it was, its edges'
+  new ends at **Width** along each one (1 step).
+- Refused: an open edge (a face on one side only), a point on the shape's open edge, picked edges sharing a face from
+  both sides in a way that would overlap: "These edges can't be bevelled here."
+
+### Both parts
+
+**The design:** `mesh.js` (plain data, Node-tested): `loopCut(mesh, sel, { cuts, slide, room })`,
+`subdivide(mesh, sel, { cuts, room })`, `bevel(mesh, sel, { width, steps, room })` (edges or points by the pick's mode),
+each `{ mesh, sel }` or `{ why }`, every result whole, inside the room and never turned over (a face's direction
+compared with the face it came from). `edit-mode.js`: the buttons (in the bottom row with the others, the row scrolling
+sideways on a phone) and keys; the adjust card's numbers per tool (a whole-number field for cuts and steps); the
+relative snapping (Model Maker tells Edit Mode whether snapping is on). `modelmaker.js`: the Smooth angle slider for
+mesh parts, and snapping passed to Edit Mode.
+
+**Tests:**
+- `model-mesh.mjs`: loop cut round a cube (12 points, 10 faces), round a cylinder's side (its caps gaining the new
+  points), 3 cuts, a slide, stopping at a triangle, refused on a cap edge and past the limits; subdivide a cube's top
+  (its four neighbours gaining points), a triangle, a cylinder's cap, cuts 2; bevel one cube edge with 1 and 3 steps
+  (the counts, the end faces gaining the strip's points), a chain of four edges round the top, a corner where three
+  meet, too wide refused, an open edge refused; bevel a cube's corner point (7 faces); every result whole and none
+  turned over; adjusting equals doing.
+- `steps81`: each new tool by its key and its card; snapping: a drag of 7 cm moves the points 5 cm, with snapping off
+  7 cm; the smooth angle slider changes which edges are sharp (the drawn normals) and is saved. `steps82` and
+  `steps122`: the new buttons reachable on a phone upright and on its side, the view still uncovered.
+- `npm run check`; steps64 and steps73 unchanged; TESTING.md's rows; each part's Result here.
+
+**Done when:** 3a: loop cut, subdivide, snapping and the smooth angle work on a phone and a computer, pushed; 3b: bevel
+on edges and points, pushed; nothing can make a broken or inside-out shape; every test passes. No database update.
+Then the PRD's full set of reviews (docs/REVIEWS.md).
