@@ -1901,8 +1901,10 @@ html[data-theme="dark"] .worldLink {
 .worldModelMaker.mmEditing .mmProps,
 .worldModelMaker.mmEditing .mmBottom,
 .worldModelMaker.mmEditing .mmTools,
-.worldModelMaker.mmEditing .mmTip {
-  display: none;
+.worldModelMaker.mmEditing .mmTip,
+.worldModelMaker.mmEditing .mmPane,
+.worldModelMaker.mmEditing[data-pane] .mmPane {
+  display: none; /* (stage 2: the side panel too: on a phone on its side it kept half the width) */
 }
 /* (while editing, the view has the whole window below the top bar: the grid one cell, the view in it) */
 .worldModelMaker.mmEditing .mmBody {
@@ -2004,11 +2006,133 @@ html[data-theme="dark"] .worldLink {
   min-height: 36px;
   font-size: 16px;
 }
+/* stage 2: the foot of the view: the typed numbers or the adjust card, the shape tools, the words; stacked */
+.mmEditBottom {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+.mmEditBottom > * {
+  pointer-events: auto;
+}
+.mmEditBottom > [hidden] {
+  display: none;
+}
+.mmEditBottom .mmEditSay,
+.mmEditBottom .mmEditNumbers {
+  position: static;
+}
+.mmEditBottom .mmEditSay {
+  align-self: stretch;
+}
+.mmEditTools {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 3px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 14px;
+  background: var(--sr-cream, rgba(255, 250, 243, 0.94));
+  box-shadow: 0 4px 12px rgba(74, 53, 102, 0.15);
+}
+.mmEditTools button,
+.mmEditCard button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sr-plum);
+  font-size: 13px;
+  font-weight: 700;
+}
+.mmEditCard button[aria-pressed="true"] {
+  background: var(--sr-lavender);
+  color: white;
+}
+.mmEditCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 2px solid var(--sr-lavender-soft);
+  border-radius: 12px;
+  background: var(--sr-cream, rgba(255, 250, 243, 0.94));
+  color: var(--sr-plum);
+  font-size: 13px;
+}
+.mmEditCard label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mmEditCard input[type="range"] {
+  width: 140px;
+  min-height: 44px;
+}
+.mmEditCard input:not([type]) {
+  width: 64px;
+  min-height: 44px;
+  font-size: 16px;
+}
 .mmEditBox {
   position: absolute;
   border: 2px dashed var(--sr-lavender);
   background: rgba(183, 156, 255, 0.15);
   pointer-events: none;
+}
+/* stage 2: on a phone the top bar is one row that scrolls sideways (it wrapped onto five rows over the view) */
+@media (max-width: 599px), (max-height: 500px) {
+  .mmEdit {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    right: 8px;
+  }
+  .mmEditGroup {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+}
+/* a phone on its side: the bottom panels side by side, the words beneath them */
+@media (max-height: 500px) {
+  .mmEditBottom {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .mmEditBottom .mmEditSay {
+    flex-basis: 100%;
+    padding: 4px 10px;
+  }
+  /* (the shape tools join the top bar's sideways row; Model Maker's own header steps aside while editing: Done is in
+     the bar) so the view keeps its room on a screen under 500 px high */
+  .mmEdit .mmEditTools {
+    flex: none;
+    max-width: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+  .worldModelMaker.mmEditing .mmTop {
+    display: none;
+  }
+  .worldModelMaker.mmEditing .mmStage {
+    height: calc(100dvh - 16px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+  }
 }
 @media (max-width: 599px) {
   .mmEdit {

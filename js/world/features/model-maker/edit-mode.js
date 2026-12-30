@@ -1,12 +1,14 @@
-// Sunrise World: Model Maker's Edit Mode (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, stage 1): one part's shape edited
+// Sunrise World: Model Maker's Edit Mode (docs/design/CORE_MODEL_EDIT_MODE_PRD.md, stages 1 and 2): one part's shape edited
 // the way Blender's Edit Mode does it: its points, edges and faces drawn on top; pick them (tap, add, box, a loop, all,
 // grow, shrink, invert); move, turn and size what's picked with Model Maker's handles or typed numbers; its own undo
-// and redo; a button with words for every tool (phones and tablets), Blender's keys on a computer. The mesh itself is
-// mesh.js's (plain data); this file only shows it and turns taps and keys into its tools.
+// and redo; a button with words for every tool (phones and tablets), Blender's keys on a computer. Stage 2: extrude,
+// inset, delete, merge and fill along the bottom, and after extrude or inset a card to adjust it (Blender's "adjust
+// last operation"). The mesh itself is mesh.js's (plain data); this file only shows it and turns taps and keys into its
+// tools.
 //   openEditMode(ctx) → { close() }
 //   ctx: { THREE, scene, camera, canvas, controls, gizmo, stage (the view's box), part (the clean part: its place and
 //     turn), mesh (to start from), geometryFor(mesh) → a BufferGeometry (modelmaker.js's), material, otherPoints (the
-//     model's other edited parts' points), onDone(mesh, changed) }
+//     model's other edited parts' points), otherTriangles (theirs), onDone(mesh, changed) }
 import * as M from "./mesh.js";
 
 const PICK_PX = 24; // (a point or an edge this near the finger or the pointer is picked)
@@ -22,6 +24,8 @@ export function openEditMode(ctx) {
   let boxOn = false;
   let lastEdge = null; // (for Loop: the edge picked last)
   let changed = false;
+  let note = ""; // (what the last tool did, or why it couldn't: said until the next step)
+  let card = null; // (the adjust card's tool: { tool, before, amount, each, faces })
   const undo = [];
   const redo = [];
 
@@ -76,11 +80,13 @@ export function openEditMode(ctx) {
     setGeometry(points, pp, pc);
     points.visible = sel.mode === "point";
     // (the picked faces, a see-through orange over them)
+    // (from the drawn triangles themselves: a many-cornered face with a dent is covered exactly, never spilled over)
     const fp = [];
-    for (const i of M.convert(mesh, sel, "face").items) {
-      const f = mesh.faces[i];
-      for (let t = 1; t < f.length - 1; t++) fp.push(...mesh.points[f[0]], ...mesh.points[f[t]], ...mesh.points[f[t + 1]]);
-    }
+    const pickedSet = M.convert(mesh, sel, "face").items;
+    const drawn = faces.geometry.attributes.position.array;
+    triFace.forEach((f, t) => {
+      if (pickedSet.has(f)) for (let k = 0; k < 9; k++) fp.push(drawn[t * 9 + k]);
+    });
     setGeometry(pickedFaces, fp, null);
     // (the handles: on the picked things' middle)
     if (pts.size) {
@@ -104,6 +110,8 @@ export function openEditMode(ctx) {
   const bytes = (m) => m.points.length * 48 + m.faces.reduce((n, f) => n + 16 + f.length * 8, 0);
   const snapshot = () => ({ mesh, sel: { mode: sel.mode, items: new Set(sel.items) } });
   function remember() {
+    closeCard();
+    note = "";
     undo.push(snapshot());
     redo.length = 0;
     let total = undo.reduce((n, s) => n + bytes(s.mesh), 0);
@@ -112,6 +120,9 @@ export function openEditMode(ctx) {
   }
   function back(from, to) {
     if (!from.length) return;
+    closeCard();
+    note = "";
+    lastEdge = null; // (the shape's points may be numbered differently now)
     to.push(snapshot());
     const s = from.pop();
     mesh = s.mesh;
@@ -131,7 +142,22 @@ export function openEditMode(ctx) {
   say.setAttribute("aria-live", "polite");
   const numbers = document.createElement("div");
   numbers.className = "mmEditNumbers";
-  ctx.stage.append(bar, say, numbers);
+  const tools = document.createElement("div"); // (stage 2: the shaping tools, one row along the bottom)
+  tools.className = "mmEditTools";
+  tools.setAttribute("role", "toolbar");
+  tools.setAttribute("aria-label", "Shape tools");
+  const cardBox = document.createElement("div");
+  cardBox.className = "mmEditCard";
+  cardBox.hidden = true;
+  const bottom = document.createElement("div"); // (stage 2: the panels at the foot of the view, stacked so none covers another)
+  bottom.className = "mmEditBottom";
+  bottom.append(numbers, cardBox, tools, say);
+  ctx.stage.append(bar, bottom);
+  // (a screen under 500 px high (a phone on its side): the shape tools go in the top bar's row, so the view keeps room)
+  const short = window.matchMedia("(max-height: 500px)");
+  const placeTools = () => (short.matches ? bar.appendChild(tools) : bottom.insertBefore(tools, say));
+  placeTools();
+  short.addEventListener("change", placeTools);
   const button = (id, icon, words, fn, pressable) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -177,6 +203,13 @@ export function openEditMode(ctx) {
     button("done", "check", "Done (Tab)", () => close()),
   );
   bar.querySelector('[data-edit="done"]').classList.add("primary");
+  tools.append(
+    button("extrude", "arrow-up", "Extrude (E)", () => runTool("extrude")),
+    button("inset", "frame", "Inset (I)", () => runTool("inset")),
+    button("delete", "trash-2", "Delete (X)", () => runTool("remove")),
+    button("merge", "minimize-2", "Merge (M)", () => runTool("merge")),
+    button("fill", "paint-bucket", "Fill (F)", () => runTool("fill")),
+  );
   // (typed numbers: the picked things' middle, where to move it; how much to turn it; how much bigger)
   numbers.innerHTML =
     '<label><span>Middle</span><input data-num="x" inputmode="decimal" aria-label="The picked things\' middle: across (m)" /><input data-num="y" inputmode="decimal" aria-label="up (m)" /><input data-num="z" inputmode="decimal" aria-label="forward (m)" /></label>' +
@@ -184,7 +217,7 @@ export function openEditMode(ctx) {
     '<label><span>Size %</span><input data-num="s" inputmode="decimal" aria-label="Size of the picked things (per cent)" value="100" /></label>';
   numbers.querySelectorAll("input").forEach((input) => input.addEventListener("change", () => typed(/** @type {HTMLInputElement} */ (input))));
 
-  const btn = (id) => /** @type {HTMLButtonElement} */ (bar.querySelector('[data-edit="' + id + '"]'));
+  const btn = (id) => /** @type {HTMLButtonElement} */ (ctx.stage.querySelector('[data-edit="' + id + '"]'));
   const field = (id) => /** @type {HTMLInputElement} */ (numbers.querySelector('[data-num="' + id + '"]'));
   function panel() {
     bar.querySelectorAll("[data-edit]").forEach(function (b) {
@@ -196,7 +229,7 @@ export function openEditMode(ctx) {
     btn("loop").disabled = sel.mode === "face" || !lastEdge;
     const pts = M.pointsOf(mesh, sel);
     const mid = M.middle(mesh, pts);
-    numbers.hidden = !pts.size;
+    numbers.hidden = !pts.size || Boolean(card); // (the adjust card takes its place while it's open)
     ["x", "y", "z"].forEach((k, i) => {
       const input = field(k);
       if (document.activeElement !== input) input.value = String(Math.round(mid[i] * 1000) / 1000);
@@ -208,11 +241,13 @@ export function openEditMode(ctx) {
     const kind = { point: ["point", "points"], edge: ["edge", "edges"], face: ["face", "faces"] }[sel.mode];
     const used = ctx.otherPoints + mesh.points.length;
     const next = boxOn ? "Drag a box over what to pick" : n ? (tool === "move" ? "Drag the arrows to move them" : tool === "turn" ? "Drag the rings to turn them" : "Drag the handles to size them") + " · or type numbers" : "Tap " + (sel.mode === "point" ? "a point" : sel.mode === "edge" ? "an edge" : "a face") + " to pick it" + (add ? " (adding)" : "");
-    say.textContent = (n ? n + " " + kind[n === 1 ? 0 : 1] + " picked" : "Nothing picked") + " · " + next + " · " + used.toLocaleString() + " of " + M.MOST_POINTS.toLocaleString() + " points";
+    say.textContent = (note || (n ? n + " " + kind[n === 1 ? 0 : 1] + " picked" : "Nothing picked") + " · " + next) + " · " + used.toLocaleString() + " of " + M.MOST_POINTS.toLocaleString() + " points";
   }
 
   // ----- Picking -----
   function setSel(next) {
+    closeCard();
+    note = "";
     sel = next;
     draw();
     panel();
@@ -232,6 +267,7 @@ export function openEditMode(ctx) {
   }
   function pickLoop() {
     if (!lastEdge || sel.mode === "face") return;
+    if (!M.edgesOf(mesh).some(([a, b]) => a === Math.min(...lastEdge) && b === Math.max(...lastEdge))) return (lastEdge = null), panel(); // (gone since)
     const loop = M.edgeLoop(mesh, lastEdge[0], lastEdge[1]);
     const items = new Set(add ? sel.items : []);
     if (sel.mode === "edge") loop.edges.forEach((e) => items.add(e));
@@ -415,6 +451,106 @@ export function openEditMode(ctx) {
     panel();
   }
 
+  // ----- Stage 2: the shaping tools; after extrude or inset, the adjust card (redoing the tool from the shape before it)
+  const room = () => ({ points: M.MOST_POINTS - (ctx.otherPoints || 0), triangles: M.MOST_TRIANGLES - (ctx.otherTriangles || 0) });
+  const WHAT = { extrude: "Pulled out", inset: "Inset", remove: "Deleted", merge: "Merged", fill: "Filled" };
+  const metres = (x) => Math.round(x * 1000) / 1000 + " m";
+  function apply(tool, from, amount, each) {
+    const opts = { room: room(), each };
+    if (tool === "extrude") opts.distance = amount;
+    if (tool === "inset") opts.thickness = amount;
+    return M[tool](from.mesh, from.sel, opts);
+  }
+  function runTool(tool) {
+    const before = snapshot();
+    const amount = tool === "extrude" || tool === "inset" ? M.startAmount(mesh, sel, tool) : 0;
+    const got = apply(tool, before, amount, false);
+    if (got.why) {
+      closeCard();
+      note = got.why;
+      return panel(); // (the typed numbers back if the card was open)
+    }
+    remember(); // (one undo step: the shape before the tool)
+    lastEdge = null; // (tools renumber the points)
+    mesh = got.mesh;
+    sel = got.sel;
+    note = WHAT[tool] + (amount ? " " + metres(amount) : "") + (tool === "extrude" ? " · change the distance, or drag the arrows (that ends this card)" : tool === "inset" ? " · change the thickness" : "");
+    if (tool === "extrude" || tool === "inset") openCard(tool, before, amount, before.sel.mode === "face" || M.convert(before.mesh, before.sel, "face").items.size > 0);
+    draw();
+    panel();
+  }
+  function openCard(tool, before, amount, faces) {
+    card = { tool, before, amount, each: false, faces };
+    const thick = tool === "inset";
+    cardBox.setAttribute("role", "group");
+    cardBox.setAttribute("aria-label", thick ? "Adjust inset" : "Adjust extrude");
+    const span = Math.max(0.05, amount * 10);
+    cardBox.textContent = "";
+    const label = document.createElement("label");
+    const name = document.createElement("span");
+    name.textContent = thick ? "Thickness (m)" : "Distance (m)";
+    const slider = document.createElement("input");
+    Object.assign(slider, { type: "range", min: String(thick ? 0 : -span), max: String(span), step: "0.001", value: String(amount) });
+    slider.dataset.card = "slider";
+    slider.setAttribute("aria-label", thick ? "Inset thickness (metres)" : "Extrude distance (metres)");
+    const number = document.createElement("input");
+    Object.assign(number, { inputMode: "decimal", value: String(amount) });
+    number.dataset.card = "number";
+    number.setAttribute("aria-label", thick ? "Inset thickness, typed (metres)" : "Extrude distance, typed (metres)");
+    label.append(name, slider, number);
+    cardBox.append(label);
+    if (faces) {
+      const each = button("each", "ungroup", "Each on its own", () => adjust(card.amount, !card.each), true);
+      cardBox.append(each);
+    }
+    let pending = null;
+    const mine = card;
+    slider.addEventListener("input", () => {
+      // (one redo a frame while the slider moves; the words not read out at every step, only when it's let go)
+      say.setAttribute("aria-live", "off");
+      if (pending === null) requestAnimationFrame(() => { const v = pending; pending = null; if (card === mine) adjust(v, card.each); });
+      pending = Number(slider.value);
+    });
+    slider.addEventListener("change", () => say.setAttribute("aria-live", "polite"));
+    number.addEventListener("change", () => adjust(Number(number.value), card ? card.each : false));
+    cardBox.hidden = false;
+    syncCard();
+  }
+  function syncCard(force) {
+    if (!card) return;
+    const slider = /** @type {HTMLInputElement} */ (cardBox.querySelector('[data-card="slider"]'));
+    const number = /** @type {HTMLInputElement} */ (cardBox.querySelector('[data-card="number"]'));
+    if (force || document.activeElement !== slider) slider.value = String(card.amount);
+    if (force || document.activeElement !== number) number.value = String(card.amount);
+    const each = cardBox.querySelector('[data-edit="each"]');
+    if (each) each.setAttribute("aria-pressed", String(card.each));
+  }
+  function adjust(amount, each) {
+    if (!card || !Number.isFinite(amount)) return syncCard();
+    const amt = card.tool === "inset" ? Math.max(0, amount) : Math.max(-16, Math.min(16, amount));
+    const got = apply(card.tool, card.before, amt, each);
+    if (got.why) {
+      // (too thick, or too far: the card stays at the last amount that worked, the slider and number put back there)
+      note = got.why;
+      syncCard(true);
+      return words();
+    }
+    mesh = got.mesh; // (the last undo step is still the shape before the tool: no new step)
+    sel = got.sel;
+    card.amount = amt;
+    card.each = each;
+    note = WHAT[card.tool] + " " + metres(amt) + (card.tool === "extrude" ? " · change the distance, or drag the arrows (that ends this card)" : " · change the thickness");
+    syncCard();
+    draw();
+    panel();
+  }
+  function closeCard() {
+    if (!card) return;
+    card = null;
+    cardBox.hidden = true;
+    cardBox.textContent = "";
+  }
+
   // ----- Keys (only while the view has them: not while typing) -----
   const keys = function (e) {
     const t = e.target;
@@ -430,13 +566,24 @@ export function openEditMode(ctx) {
     if (ctrl && (k === "+" || k === "=")) return hit(() => setSel(M.grow(mesh, sel)));
     if (ctrl && k === "-") return hit(() => setSel(M.shrink(mesh, sel)));
     if (ctrl) return;
-    if (e.key === "Tab") return hit(close);
+    if (e.key === "Tab") {
+      // (the adjust card open: Tab goes into it (its number), never Done)
+      const typedBox = card && /** @type {HTMLInputElement} */ (cardBox.querySelector('[data-card="number"]'));
+      return typedBox ? hit(() => typedBox.focus()) : hit(close);
+    }
     if (k === "1" || k === "2" || k === "3") return hit(() => setMode(["point", "edge", "face"][Number(k) - 1]));
     if (k === "a") return hit(pickAll);
     if (k === "b") return hit(() => ((boxOn = !boxOn), panel()));
     if (k === "g") return hit(() => setTool("move"));
     if (k === "r") return hit(() => setTool("turn"));
     if (k === "s") return hit(() => setTool("size"));
+    if (e.repeat && "eixmf".includes(k)) return hit(() => {}); // (a held key runs a tool once)
+    if (e.repeat && (e.key === "Delete" || e.key === "Backspace")) return hit(() => {});
+    if (k === "e") return hit(() => runTool("extrude"));
+    if (k === "i") return hit(() => runTool("inset"));
+    if (k === "x" || e.key === "Delete" || e.key === "Backspace") return hit(() => runTool("remove"));
+    if (k === "m") return hit(() => runTool("merge"));
+    if (k === "f") return hit(() => runTool("fill"));
     if (e.key === "Escape") return hit(() => setSel({ mode: sel.mode, items: new Set() }));
   };
   document.addEventListener("keydown", keys, true);
@@ -455,19 +602,20 @@ export function openEditMode(ctx) {
     gizmo.removeEventListener("objectChange", onChange);
     gizmo.detach();
     controls.enabled = true;
+    closeCard();
     scene.remove(holder);
     for (const o of [faces, edges, points, pickedFaces]) {
       if (!o.geometry.userData.shared) o.geometry.dispose();
       o.material.dispose();
     }
+    short.removeEventListener("change", placeTools);
     bar.remove();
-    say.remove();
-    numbers.remove();
+    bottom.remove();
     rect.remove();
     ctx.onDone(mesh, changed);
   }
 
   setMode("face");
   panel();
-  return { close, get mesh() { return mesh; }, get selection() { return sel; }, tap, boxPick };
+  return { close, get mesh() { return mesh; }, get selection() { return sel; }, tap, boxPick, runTool, adjust, get card() { return card && { tool: card.tool, amount: card.amount, each: card.each }; } };
 }

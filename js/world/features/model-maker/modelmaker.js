@@ -1843,6 +1843,7 @@ export function openModelMaker(host, options) {
       mesh: start,
       material: materialOf(q, pictures),
       otherPoints: others,
+      otherTriangles, // (stage 2: the tools keep within the triangles left too)
       geometryFor: (m) => geometryOfMesh(m, angle), // (made fresh each time: Edit Mode gives each one back)
       onDone(mesh, edited) {
         editing = null;

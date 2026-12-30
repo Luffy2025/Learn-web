@@ -1,6 +1,6 @@
 # Model Maker's Edit Mode (Blender-style mesh editing): core PRD
 
-Status: Building: stage 1 done and committed (21 December 2026); stages 2 and 3 paused (the product owner moved on to gardening)
+Status: Building: stage 1 done (21 December 2026); stage 2 built (30 December 2026); stage 3 next
 Track: Core (a saved data format: a model's parts, kept on the server in `custom_models`, shown to visitors)
 Decision record: docs/decisions/0009-editable-mesh-parts.md (written once the design is approved; 0008 is the sky PRD's)
 Asked for by: the product owner (21 December 2026): "I want the model maker to be kinda like Blender, with face
@@ -265,3 +265,124 @@ settled in Stage 2); an island's placed models asked for one at a time when they
 
 **Waiting on the product owner**: run `supabase/updates/update-36-model-meshes.sql` in Supabase; try Edit Mode on a
 real phone (frame time can't be measured in the test browser); approve Stage 1.
+
+## The contract: stage 2 (written 30 December 2026, its review taken in)
+
+**The product owner's ask** (30 December 2026): "Model edit mode, stage 2", after the farm. Stage 1 (picking and
+moving points, edges and faces) is built, but was never signed off; this stage adds the shaping tools.
+
+**What players get:** five tools in Edit Mode, each a button with words (and Blender's key on a computer), each one
+undoable, each refusing with a plain message instead of breaking the shape (nothing changes when it refuses):
+
+- **Extrude (E)**: picked faces are pulled out, joined to the rest by new side faces. Faces that touch along an edge
+  are one region and move together along the region's own average direction (each face's direction weighted by its
+  size); separate regions each go their own way. A region with a hole, or faces touching only at a corner, work the
+  same. A minus distance pushes them in (a hole's walls face into it). Picking every face of a closed shape (no
+  outline), or faces whose directions cancel (a cube's top and bottom as one region): "These faces close the shape:
+  move them instead." **Open edges** (a face on one side only, like a cut-open box's rim) grow a new strip outward
+  in their faces' own plane; afterwards the new open edges are picked, so E works again. Edges that aren't open, or
+  points alone (a mesh here is only faces: a loose line has nowhere to live): "Pick faces, or open edges, to
+  extrude." If what's picked in edges or points mode covers whole faces, those faces are extruded (as Blender). After
+  a face extrude, the new faces are picked, so the move handles carry on from there.
+- **Inset (I)**: picked faces get a smaller copy inside them, ringed by new faces (a window frame, a tray's rim).
+  Each outline point moves inward along the sum of its two outline edges' inward lines (each in that edge's own face),
+  made longer at a corner (by 1 over the cosine of half its angle, at most 3 times) so the rim is the same width all
+  round. Too thick, so that an inner face would turn over: "Too thick for these faces" (and the slider stops at the
+  last thickness that worked). A whole closed shape, or a region whose outline touches itself at a point, refused.
+- **Delete (X, or Delete)**: deletes what's picked in the current mode: in faces mode the faces; in edges mode the
+  faces on those edges; in points mode the faces round those points. Points left in no face go too. Never the whole
+  shape ("That's the whole shape: delete the part instead"). (Blender's "only faces" keeps loose edges; here a mesh is
+  faces only, so it isn't offered.)
+- **Merge (M)**: the picked points (in any mode: the points of what's picked) become one, at their middle; repeats
+  side by side in a face become one corner, and faces squeezed below three corners go. If the result wouldn't be a
+  whole shape (a point used twice apart in one face, an edge in three faces): "These can't be merged here."
+- **Fill (F)**: a hole whose open edges are picked (or all its points) becomes one face, made by walking round the
+  hole's open side (so it faces the same way as its neighbours), up to 32 corners ("That hole has too many corners to
+  fill"). Several holes: one face each. A chain that doesn't close, a point with more than two picked open edges, or a
+  fill that would copy an existing face: "Pick all the edges round one hole to fill it."
+
+**Adjust the last tool** (Blender's panel after a tool): after Extrude, a small card shows its **distance** (a slider
+and a number, in metres, minus to push in; kept within the part's reach) and, after faces, **Each on its own** (each
+face out along its own direction); after Inset, its **thickness** and **Each on its own**. The card keeps the shape and
+what was picked from before the tool; a change redoes the tool from there and replaces the result without a new undo
+step (one redo a frame while the slider moves). The card closes on anything else that changes the shape or the pick:
+a drag of the handles, typed numbers, another tool, undo or redo, picking, Done. Extrude starts at a tenth of the
+picked faces' size, inset at a quarter of their outline's shortest edge, so the result shows at once on a phone.
+
+**Where the buttons go:** the five tools sit in one row along the bottom of the view, above the words line, scrolling
+sideways when the screen is narrow (UI.md allows a sideways row; 44 px, words beside each icon, 13 px text). While the
+adjust card is open it takes the typed numbers' place (they come back when it closes). The card's number box has 16 px
+text and Sunrise's colours. The words say the next step ("Pulled out 0.1 m · change the distance, or drag the arrows
+(that ends this extrude's card)").
+
+**The design:**
+- `mesh.js` (plain data, Node-tested): `extrude(mesh, sel, { distance, each, room })`, `inset(mesh, sel, {
+  thickness, each, room })`, `remove(mesh, sel, { room })`, `merge(mesh, sel, { room })`, `fill(mesh, sel, { room })`.
+  Each returns `{ mesh, sel }` (the new shape and what's picked after) or `{ why }` (a refusal in plain words: never
+  `whole()`'s own words). One shared step under extrude and inset: find the regions, copy each region's points, point
+  its faces at the copies, add a side face on each outline edge wound `[a, b, b′, a′]` from the picked face's own a→b;
+  then extrude moves the copies out and inset moves them in. Points left in no face are taken out and the faces
+  renumbered. Every result checked with `whole()`, inset's for faces turning over, and against `room` (the points and
+  triangles left in the model's limits: Model Maker gives Edit Mode the other parts' triangles as well as their
+  points): failing any, the tool refuses.
+- `edit-mode.js`: the five buttons and keys; the adjust card; undo and redo as stage 1's (the card closing in
+  `remember`, `back`, picking and closing). The orange over picked faces drawn from the shape's own triangles (a
+  many-cornered face with a dent no longer spills over it).
+- `css/world.css`: the bottom row and the card; nothing else of Model Maker moves.
+
+**Tests:**
+- `tests/node/model-mesh.mjs`: each tool on known shapes: a cube's top extruded (12 points, 10 faces, the top 0.1 m
+  up); two touching faces together, and each on its own; a region with a hole; faces touching at a corner; a minus
+  extrude; a whole closed shape refused (extrude and inset); an open box's rim edges extruded, and a closed edge
+  refused; a cube's top inset (a smaller face ringed by four), two faces together and each; inset too thick refused;
+  delete in each mode, and the whole shape refused; merging a cube's edge (7 points, 6 faces), and a refused merge;
+  filling an open box's hole from its edges and from its points, two holes, an open chain refused, 33 corners refused;
+  every result whole; adjusting a number gives exactly what doing it with that number first gives; refusing past the
+  limits (points and triangles).
+- `steps81` (computer size): each tool by its key on a cube; the adjust card's distance changed, then one undo gives
+  the shape from before the tool, and redo; the card gone after a drag and after an undo; Done and save keep it.
+  `steps82` (phone): each new button reachable, 44 px, with words, each one works; the view left uncovered (between
+  the top bar and the highest bottom panel) at least a third of the screen, upright (390 × 844) and on its side
+  (844 × 390).
+- `npm run check`; steps64 and steps73 (Model Maker) unchanged.
+- TESTING.md's rows; the Result written here.
+
+**Done when:** the five tools work on a phone and a computer, each undoable and adjustable where it has a number;
+nothing can make a broken or inside-out shape; every test passes; pushed. No database update (the saved form doesn't
+change). Left for the product owner: trying it on a real phone (the test browser can't time a real phone's frames).
+
+## Result: stage 2 (30 December 2026)
+
+Built as its contract says (the product owner's "yes build it"):
+- **`mesh.js`**: `extrude` (faces by region along each region's size-weighted direction, or each on its own; open
+  edges outward in their faces' plane, the new open edges picked; edges or points covering whole faces extrude those
+  faces), `inset` (region or each; each outline point in along its two edges' inward lines, longer at corners, at most
+  3 times; too thick refused when an inner edge runs backwards or a face turns over), `remove`, `merge`, `fill`,
+  `startAmount`; each gives `{ mesh, sel }` or `{ why }`, every result whole and inside the room left (points and
+  triangles, the model's other edited parts counted: Model Maker now passes their triangles too) and within 16 m.
+- **`edit-mode.js`**: the five tools as buttons with words and keys (E, I, X / Delete / Backspace, M, F); what each did
+  or why it couldn't, in the words line; the adjust card after Extrude and Inset (a slider, a typed number, Each on its
+  own; one redo a frame; closing on a drag, typed numbers, another tool, undo or redo, picking, Done); the orange over
+  picked faces drawn from the shape's own triangles.
+- **The layout** (found by the phone tests): the panels at the foot of the view stacked so none covers another; on a
+  phone the top bar is one row that scrolls sideways (it wrapped onto five rows); on a screen under 500 px high (a
+  phone on its side) the shape tools join the top bar's row and Model Maker's own header steps aside while editing
+  (Done is in the bar), and Model Maker's side panel no longer keeps half the width while editing (it did on a phone
+  on its side since stage 1).
+
+**Tests:** `model-mesh.mjs` 175 checks (32 new: each tool on known shapes, each refusal, adjusting equals doing, the
+limits); `steps81` 60 (each tool by its key, the card, one undo after adjusting, redo, the card ended by a drag, too
+thick, the whole shape never deleted); `steps82` 22 (phone upright: every button reachable, the top bar one row, each
+shape tool pressed, the card on the screen, the view uncovered, more than a third); `steps122` 7 (new: a phone on its
+side, 820 × 297 inside the test browser: about 110 px uncovered, more than a third); steps64 and steps73 unchanged;
+`npm run check` 14 of 14. (steps81 once stopped at World opening in a full run, a slow start in the test browser; on
+its own it passed.)
+
+**Stage review** (one fresh reviewer: no Blocker, 1 Major): fixed: Loop used an edge from before a tool or undo had
+renumbered the points (it could pick a missing edge, and E then failed): cleared after every tool and undo, checked
+before use, and extrude refuses an edge that isn't there; a held key ran a tool again on every repeat; a refused tool
+left the typed numbers hidden; the slider and number put back at the last amount that worked; Tab with the card open
+goes into it, never Done; a card closed and another opened in one frame never mixed; the words not read out at every
+step of the slider; the card named for screen readers. Left: `color: white` on pressed buttons, as stage 1's.
+
+**Left for the product owner:** trying Edit Mode on a real phone (frame time); signing off stage 1 and stage 2.

@@ -114,6 +114,65 @@ const middleOf = (mesh, f) => [0, 1, 2].map((k) => f.reduce((s, v) => s + mesh.p
     pe("pointerdown", 11, fx, fy); pe("pointerdown", 12, fx + 40, fy); pe("pointerup", 12, fx + 40, fy); pe("pointerup", 11, fx, fy);
     check([...ed.selection.items].join() === before2, "two fingers on the view: nothing picked or changed");
 
+    // ----- Stage 2: the shaping tools by their keys; the adjust card; undo after adjusting; the card ends with a drag -----
+    {
+      const start2 = JSON.stringify(ed.mesh);
+      const key = (k) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+      const card = () => document.querySelector("#worldModelMaker .mmEditCard");
+      editButton("face").click();
+      ed.tap(...onScreen(middleOf(ed.mesh, ed.mesh.faces[top]), cubePart), false, false);
+      const before = JSON.stringify(ed.mesh);
+      const topY = () => Math.max(...ed.mesh.points.map((p) => p[1]));
+      const y0 = topY();
+      key("e");
+      check(ed.mesh.faces.length === 10 && ed.card && ed.card.tool === "extrude" && !card().hidden && document.querySelector("#worldModelMaker .mmEditNumbers").hidden && /Pulled out/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent), "E: the top pulled out (10 faces), the adjust card in the typed numbers' place, said in words");
+      const first = ed.card.amount;
+      const num = card().querySelector('[data-card="number"]');
+      num.value = "0.3";
+      num.dispatchEvent(new Event("change"));
+      check(Math.abs(topY() - (y0 + 0.3)) < 1e-6 && ed.mesh.faces.length === 10, "the card's distance changed to 0.3: the top 0.3 m up (was " + first + "), still one extrude");
+      editButton("undo").click();
+      check(JSON.stringify(ed.mesh) === before && !ed.card && card().hidden, "one Undo after adjusting: the shape from before the extrude, the card gone");
+      editButton("redo").click();
+      check(Math.abs(topY() - (y0 + 0.3)) < 1e-6, "Redo: the 0.3 m extrude back");
+      key("e");
+      check(ed.card && !card().hidden, "E again: a new card");
+      mm().gizmo().dispatchEvent({ type: "dragging-changed", value: true });
+      mm().gizmo().dispatchEvent({ type: "dragging-changed", value: false });
+      check(!ed.card && card().hidden, "a drag of the handles ends the card");
+      key("i");
+      check(ed.card && ed.card.tool === "inset" && ed.mesh.faces.length === 18, "I: the top inset, ringed by four (18 faces), its card");
+      const thick = card().querySelector('[data-card="number"]');
+      thick.value = "5";
+      thick.dispatchEvent(new Event("change"));
+      check(/Too thick/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent) && ed.mesh.faces.length === 18 && thick.value === String(ed.card.amount), "a thickness too big: \"Too thick\", the card back at the last that worked");
+      key("x");
+      check(ed.mesh.faces.length === 17 && !ed.card, "X: the inset face deleted (17 faces), the card gone");
+      editButton("edge").click();
+      editButton("all").click();
+      const h = (m) => { const set = new Set(m.faces.flatMap((f) => f.map((v, c) => v + ">" + f[(c + 1) % f.length]))); return [...set].filter((k) => !set.has(k.split(">").reverse().join(">"))); };
+      check(h(ed.mesh).length === 4, "a hole of four open edges where the face was");
+      key("f");
+      check(ed.mesh.faces.length === 18 && h(ed.mesh).length === 0, "F with all the edges picked: the hole filled (18 faces, none open)");
+      editButton("point").click();
+      editButton("all").click();
+      editButton("all").click();
+      const two = ed.mesh.faces[0].slice(0, 2);
+      ed.tap(...onScreen(ed.mesh.points[two[0]], cubePart), false, false);
+      ed.tap(...onScreen(ed.mesh.points[two[1]], cubePart), true, false);
+      const pts = ed.mesh.points.length;
+      key("m");
+      check(ed.selection.items.size === 0 || ed.mesh.points.length === pts - 1 || /merged/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent), "M: two points merged into one, or said why not");
+      const refused = JSON.stringify(ed.mesh);
+      editButton("all").click();
+      key("x");
+      check(JSON.stringify(ed.mesh) === refused && /whole shape/.test(document.querySelector("#worldModelMaker .mmEditSay").textContent), "X on every point: refused (\"the whole shape\"), nothing changed");
+      for (const id of ["extrude", "inset", "delete", "merge", "fill"]) check(editButton(id), "a " + id + " button");
+      for (let k = 0; k < 40 && JSON.stringify(ed.mesh) !== start2 && !editButton("undo").disabled; k++) editButton("undo").click();
+      check(JSON.stringify(ed.mesh) === start2, "undo all the way: the cube as it was before the tools");
+      editButton("face").click();
+    }
+
     // ----- A loop round a cylinder -----
     editButton("done").click();
     check(await until(() => !mm().editing() && !document.querySelector("#worldModelMaker.mmEditing") && mm().model().parts[0].s === "mesh"), "Done: the cube's a mesh part, the panels back");

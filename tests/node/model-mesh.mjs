@@ -191,5 +191,75 @@ check(M.middle(c, M.pointsOf(c, { mode: "face", items: new Set([1]) })).every((v
   console.log("on " + M.count(big).points + " points: " + [time("whole", () => M.whole(big)), time("save", () => M.encode(big)), time("read", () => M.decode(M.encode(big))), time("grow", () => M.grow(big, all)), time("shrink", () => M.shrink(big, all)), time("invert", () => M.invert(big, all)), time("loop", () => M.edgeLoop(big, 70, 71)), time("as points", () => M.convert(big, all, "point"))].join(", "));
 }
 
+// ----- Stage 2: extrude, inset, delete, merge, fill (each refuses with words, nothing changed, instead of breaking) -----
+{
+  const F = (items) => ({ mode: "face", items: new Set(items) });
+  const E = (keys) => ({ mode: "edge", items: new Set(keys) });
+  const P = (items) => ({ mode: "point", items: new Set(items) });
+  const ok = (r) => r && r.mesh && M.whole(r.mesh).ok;
+  const n = (r) => (r.mesh ? [M.count(r.mesh).points, M.count(r.mesh).faces].join("/") : r.why);
+  const top = 3; // (the cube's face at y = +0.5)
+  const openEdges = (m) => { const h = M.halfEdges(m); return M.edgesOf(m).filter(([a, b]) => h.at(a, b) === undefined || h.at(b, a) === undefined).map(([a, b]) => M.edgeKey(a, b)); };
+  // (extrude)
+  const ex = M.extrude(cube(), F([top]), { distance: 0.1 });
+  const up = ex.mesh && [...M.pointsOf(ex.mesh, ex.sel)].map((v) => ex.mesh.points[v][1]);
+  check(ok(ex) && n(ex) === "12/10" && up.length === 4 && up.every((y) => Math.abs(y - 0.6) < 1e-9) && ex.sel.mode === "face" && ex.sel.items.has(top), "a cube's top pulled out 0.1 m: 12 points, 10 faces, the new top picked (" + n(ex) + ")");
+  const two = M.extrude(cube(), F([3, 4]), { distance: 0.1 });
+  const twoEach = M.extrude(cube(), F([3, 4]), { distance: 0.1, each: true });
+  check(ok(two) && n(two) === "14/12" && ok(twoEach) && n(twoEach) === "16/14", "two touching faces: together (14 points, 12 faces) and each on its own (16, 14)");
+  const minus = M.extrude(cube(), F([top]), { distance: -0.2 });
+  check(ok(minus) && [...M.pointsOf(minus.mesh, minus.sel)].every((v) => Math.abs(minus.mesh.points[v][1] - 0.3) < 1e-9), "a minus extrude pushes the top in (whole, its walls facing into the hole)");
+  check(/close the shape/.test(M.extrude(cube(), F([0, 1, 2, 3, 4, 5]), { distance: 0.1 }).why || "") && /close the shape/.test(M.extrude(cube(), F([0, 3]), { distance: 0.1 }).why || "") === false, "every face of a closed shape refused (\"close the shape\")");
+  const g = grid(3, 3, false);
+  const ring = M.extrude(g, F([0, 1, 2, 3, 5, 6, 7, 8]), { distance: 0.1 }); // (a region with a hole: the grid less its middle square)
+  const corner = M.extrude(g, F([0, 4]), { distance: 0.1 }); // (two squares touching only at a corner: two regions)
+  check(ok(ring) && ok(corner) && n(corner) === "24/17", "a region with a hole, and faces touching only at a corner, extrude whole (" + n(ring) + ", " + n(corner) + ")");
+  const box = M.remove(cube(), F([top])).mesh;
+  const rim = M.extrude(box, E(openEdges(box)), { distance: 0.2 });
+  check(ok(rim) && n(rim) === "12/9" && rim.sel.mode === "edge" && rim.sel.items.size === 4 && openEdges(rim.mesh).every((k) => rim.sel.items.has(k)), "an open box's rim grows a strip: the new open edges picked, so E works again (" + n(rim) + ")");
+  check(/open edges/.test(M.extrude(cube(), E(["0,1"]), { distance: 0.1 }).why || "") && /open edges/.test(M.extrude(cube(), P([0]), { distance: 0.1 }).why || ""), "a closed edge, or a point alone, refused (\"Pick faces, or open edges\")");
+  check(/open edges/.test(M.extrude(cube(), E(["0,6"]), { distance: 0.1 }).why || ""), "an edge that isn't there (an old pick after the points were renumbered) refused, never a crash");
+  check(ok(M.extrude(cube(), E(["2,3", "3,7", "6,7", "2,6"]), { distance: 0.1 })) && n(M.extrude(cube(), E(["2,3", "3,7", "6,7", "2,6"]), { distance: 0.1 })) === "12/10", "edges round a whole face: that face is extruded (as Blender)");
+  // (inset)
+  const ins = M.inset(cube(), F([top]), { thickness: 0.1 });
+  const inner = ins.mesh && [...M.pointsOf(ins.mesh, ins.sel)].map((v) => ins.mesh.points[v]);
+  check(ok(ins) && n(ins) === "12/10" && inner.every((p) => Math.abs(Math.abs(p[0]) - 0.4) < 1e-9 && Math.abs(Math.abs(p[2]) - 0.4) < 1e-9 && Math.abs(p[1] - 0.5) < 1e-9), "a cube's top inset 0.1: a smaller face (0.8 wide) ringed by four (" + n(ins) + ")");
+  check(ok(M.inset(cube(), F([3, 4]), { thickness: 0.1 })) && n(M.inset(cube(), F([3, 4]), { thickness: 0.1 })) === "14/12" && n(M.inset(cube(), F([3, 4]), { thickness: 0.1, each: true })) === "16/14", "two faces inset together (14, 12) and each on its own (16, 14)");
+  check(/Too thick/.test(M.inset(cube(), F([top]), { thickness: 0.5 }).why || "") && /Too thick/.test(M.inset(cube(), F([top]), { thickness: 0.7 }).why || "") && ok(M.inset(cube(), F([top]), { thickness: 0.45 })), "inset too thick refused (0.5 and 0.7 on a 1 m face; 0.45 fine)");
+  check(/no edge to inset/.test(M.inset(cube(), F([0, 1, 2, 3, 4, 5]), { thickness: 0.1 }).why || ""), "a whole closed shape can't be inset");
+  // (delete)
+  const dF = M.remove(cube(), F([top]));
+  const dE = M.remove(cube(), E(["2,3"]));
+  const dP = M.remove(cube(), P([6]));
+  check(ok(dF) && n(dF) === "8/5" && ok(dE) && n(dE) === "8/4" && ok(dP) && n(dP) === "7/3", "delete: a face (8/5), an edge's two faces (8/4), a point's three faces and the point (7/3)");
+  check(/whole shape/.test(M.remove(cube(), P([0, 1, 2, 3, 4, 5, 6, 7])).why || "") && /Nothing picked/.test(M.remove(cube(), F([])).why || ""), "never the whole shape; nothing picked, nothing deleted");
+  // (merge)
+  const mg = M.merge(cube(), E(["2,3"]));
+  check(ok(mg) && n(mg) === "7/6" && mg.sel.mode === "point" && mg.sel.items.size === 1, "a cube's edge merged: 7 points, 6 faces, the new point picked (" + n(mg) + ")");
+  check(/merged here/.test(M.merge(cube(), P([0, 2])).why || "") && /two or more/.test(M.merge(cube(), P([0])).why || ""), "a merge that would break the shape refused; one point refused");
+  // (fill)
+  const fE = M.fill(box, E(openEdges(box)));
+  const fP = M.fill(box, P([...new Set(openEdges(box).flatMap((k) => k.split(",").map(Number)))]));
+  check(ok(fE) && n(fE) === "8/6" && ok(fP) && n(fP) === "8/6" && Math.sign(M.faceArea(fE.mesh, fE.mesh.faces[5])[1]) === 1, "an open box's hole filled from its edges and from its points, facing out (8/6)");
+  const tube = M.remove(cube(), F([2, 3])).mesh; // (two holes? no: one hole of 6 corners)
+  const both = M.remove(cube(), F([0, 1])).mesh; // (a cube without two opposite faces: two holes)
+  const fBoth = M.fill(both, E(openEdges(both)));
+  check(ok(M.fill(tube, E(openEdges(tube)))) && ok(fBoth) && n(fBoth) === "8/6" && fBoth.sel.items.size === 2, "a six-cornered hole filled; two holes picked: one face each");
+  check(/Pick all the edges/.test(M.fill(box, E(openEdges(box).slice(0, 3))).why || ""), "an open chain refused");
+  const big = cylinder(33);
+  const noCap = M.fromFaces(big.points, big.faces.slice(0, 33).concat([big.faces[34]]));
+  check(/too many corners/.test(M.fill(noCap, E(openEdges(noCap))).why || ""), "a 33-cornered hole refused");
+  const tri = M.fromFaces([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]]);
+  check(/Pick all the edges/.test(M.fill(tri, P([0, 1, 2])).why || ""), "a lone triangle's back never filled (it would copy the face)");
+  // (adjusting redoes from the shape before: the same as doing it with that number first)
+  const a1 = M.extrude(cube(), F([top]), { distance: 0.1 });
+  const a2 = M.extrude(cube(), F([top]), { distance: 0.35 });
+  check(JSON.stringify(M.extrude(cube(), F([top]), { distance: 0.35 }).mesh) === JSON.stringify(a2.mesh) && JSON.stringify(a1.mesh) !== JSON.stringify(a2.mesh), "redoing extrude with 0.35 gives exactly extruding with 0.35");
+  // (the limits: points and triangles left in the model)
+  check(/points this model/.test(M.extrude(cube(), F([top]), { distance: 0.1, room: { points: 11, triangles: 999 } }).why || "") && /triangles this model/.test(M.extrude(cube(), F([top]), { distance: 0.1, room: { points: 99, triangles: 19 } }).why || "") && ok(M.extrude(cube(), F([top]), { distance: 0.1, room: { points: 12, triangles: 20 } })), "refused past the points or triangles left (exactly at them fine)");
+  check(/too far/.test(M.extrude(cube(), F([top]), { distance: 17 }).why || ""), "too far from the part's middle refused");
+  check(M.startAmount(cube(), F([top]), "extrude") === 0.1 && M.startAmount(cube(), F([top]), "inset") === 0.25, "extrude starts at a tenth of the picked faces' size, inset at a quarter of their shortest edge");
+}
+
 console.log((failed ? "Model mesh: " + failed + " failed, " : "Model mesh: ") + passed + " checks passed");
 if (failed) process.exit(1);
