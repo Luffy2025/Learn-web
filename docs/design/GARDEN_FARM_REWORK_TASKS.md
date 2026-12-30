@@ -16,7 +16,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 ## The board
 | Stage | Tasks | Status |
 |---|---|---|
-| 1: the screens | T1.1 ☑ · T1.2 ☑ · T1.3 ☑ · T1.4 ☑ · T1.5 ☑ · T1.6 ☑ | built and reviewed: waiting for the product owner's sign-off |
+| 1: the screens | T1.1 ☑ · T1.2 ☑ · T1.3 ☑ · T1.4 ☑ · T1.5 ☑ · T1.6 ☑ | ☑ (signed off 30 Dec) |
 
 ## Stage 1: the screens (the task review taken in)
 

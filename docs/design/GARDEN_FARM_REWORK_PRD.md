@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Approved in its design (the reviews taken in; the product owner's four answers, 30 December 2026); stage 1's tasks next
+Status: Building: stage 1 (the screens) done and signed off (30 December 2026); stage 2 (the field and buildings: the benchmark first) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -276,3 +276,5 @@ computer), steps84 (320 px added), steps85; every farm page test (steps83 to ste
 with three tests sharing the computer and passed alone; steps111's "back about" also matches "back tomorrow about", a
 time-of-day slip that had nothing to do with this stage); `npm run check` 15 of 15. Screenshots at 390 × 844 (the window
 narrowed in the page), 1280 × 860 and 844 × 390, looked at by me.
+
+**Stage 1 signed off by the product owner, 30 December 2026.**
