@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) planned, its plan reviewed, waiting for the product owner
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) done (31 December 2026); 2d next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -146,10 +146,12 @@ section of UI.md updated once the product owner agrees.
 - **R8b (Must)** The paddock about twice as big, **9.6 × 7.6 m** (today 4.8 × 3.8), on every island with room for it
   beside the field; where there isn't room (the small starter island: even 1.5× finds no room there, checked with the
   island test's own placing), today's size, as now (the product owner's choice). Measured: on the meadow islands the
-  big one goes 7 to 13 m from the field, with the big bed before or after it. Never stretched: scaling the small one
+  big one goes 7 to 13 m from the field, with the big bed before or after it; the task review found every player's home
+  is the default island (the starter pieces inside 128 m of land), where it fits too (7 to 10 m off): "no room" was the
+  starter pieces alone. So nearly everyone gets the big one; the small one is for a crowded island. Never stretched: scaling the small one
   would make its fence and collision twice as tall.
-- **One big model, the rest moved** (the plan review's simpler build): only the big paddock and its hay are new models
-  (`garden.farm_paddock_big`, `garden.farm_paddock_big_hay`: the same scripts with the size as a setting; the fence the
+- **One big model, the rest moved** (the plan review's simpler build): only the big paddock is a new model
+  (`garden.farm_paddock_big`: the same script with the size as a setting; the hay moved with the trough, not a model; the fence the
   same height with more posts; its own collision box). The room is split into its three pieces (the lean-to, the hay
   barn, the second shelter: one model each, used by both sizes, still merged into one shape with the decorations), and
   each room piece and decoration is drawn moved by one table of offsets per size (`paddock-places.js`: which corner or
@@ -173,7 +175,7 @@ section of UI.md updated once the product owner agrees.
 - **The animals**: the same places (4, up to 10 with room bought: the server's rules unchanged); they wander the whole
   paddock. **The Shop** says it: "twice as big where your island has room".
 - **Costs**: the big paddock one material (one draw call), the room and decorations one merged shape as now: the ranch's
-  14 draw calls unchanged; two more models (about 350 KB and 70 KB) fetched only for a big paddock.
+  14 draw calls unchanged; one more model (about 470 KB) fetched only for a big paddock, and three small room pieces (70 to 80 KB).
 - **Checks**: the decorations' and huts' spots against the built boxes for both sizes (garden.mjs); the placing test for
   both sizes on every test island; the database's tests (tests/sql/garden.mjs); steps96/97/99 (put down, grown in place,
   asked and moved, the Ranch view's picture for each size, a friend's, 3D); collision report and the walk map.
@@ -360,3 +362,29 @@ product owner asked during the stage for the paddock twice as big: planned as st
 
 **Tests:** garden.mjs (376); steps96, 97, 99 (the ranch's draw calls 5, 11 and 10 of their 14); `npm run check` 15 of 15;
 the Ranch view's picture with every room and decoration looked at by me.
+
+## Result: stage 2c2 (31 December 2026)
+
+**The paddock twice as big where the island has room** (9.6 × 7.6 m): on the default home island (every player's) and
+the meadow islands it fits beside the field (7 to 10 m off), so nearly everyone gets it; on a crowded island, today's.
+One new model (`farm_paddock_big`, the same script at its size: the fence the same height with more posts, no post in the
+gate's gap, its trough and shelter moved out to their edge and corner, its own collision box); the room split into its
+three pieces, used by both sizes; each piece, the hay and every decoration drawn moved to its corner or edge by one table
+(`paddock-places.js` `SHIFT`, the pictures' copy written into farm_sprites.json and checked equal). The animals keep out
+of the moved huts and trough and rest in the moved shelters; the same 10 places (the product owner).
+
+**An existing paddock** grows where it stands when the big one fits there; otherwise the Ranch view asks ("Your paddock
+can be twice as big beside your field: move it there?" Move it / Keep it here: the product owner's "ask before moving"),
+"Keep it here" kept on the device, "Make it twice as big" to ask again. **Saved with the farm** (update 90:
+`farm_farms.paddock_big`, `big` in the ranch's data, `farm_paddock_size`), so the window (yours from the Dashboard, a
+friend's) shows the right paddock and the models fetched early are the right ones.
+
+**Differences from the plan:** no big hay model (the hay moved with the trough); "no room on the starter island" was the
+starter's pieces alone (the task review): the real home island has room. **Costs:** the ranch's draw calls 8 to 11 of
+14 (steps96/97/99); the big paddock 5,824 triangles, one material.
+
+**Tests:** garden.mjs (383: both sizes' spots against the built boxes, the big one's room on the default home island and
+the meadows, none on the starter's pieces alone, the tables equal); tests/sql (1,224: update 90 set, read, refused
+without a paddock, run twice); steps96 (a new paddock big; one from before grown in place; a bench beside it: asked, kept,
+asked again, moved; nobody walks in), steps97, steps99; `npm run check` 15 of 15. Its task review (6 Major) and stage
+review (1 Major: "Move it" checks the room again) taken in.

@@ -60,6 +60,7 @@ const sql86 = fs.readFileSync(new URL("../../supabase/updates/update-86-mid-autu
 const sql87 = fs.readFileSync(new URL("../../supabase/updates/update-87-mid-autumn-premium.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql88 = fs.readFileSync(new URL("../../supabase/updates/update-88-event-stall-fixes.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const sql89 = fs.readFileSync(new URL("../../supabase/updates/update-89-farm-tidy-up.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const sql90 = fs.readFileSync(new URL("../../supabase/updates/update-90-farm-big-paddock.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const G = await import("../../js/world/features/garden/grow.js"); // (stage 5a1: the ranch's settle, the page's and the model's)
 const db = new PGlite();
 let failed = 0;
@@ -190,6 +191,7 @@ let ran86 = ALL; // (update 86 (stage 7g2) likewise: Mid-Autumn's free side)
 let ran87 = ALL; // (update 87 (stage 7g3) likewise: Mid-Autumn's premium side)
 let ran88 = ALL; // (update 88 likewise: the event stall's fixes (the full review of 7f and 7g))
 let ran89 = ALL; // (update 89 (stage 7h) likewise: the farm's tidy-up)
+let ran90 = ALL; // (update 90 (the farm rework, stage 2c2) likewise: the big paddock)
 let ran70 = ALL; // (update 70 (stage F2) likewise: the animals' numbers, bugs eating, the whole reward to whoever clears first)
 const gap = (h) => db.exec("create or replace function farm_merchant_gap(owner_id uuid, visit integer) returns double precision language sql immutable as $$ select " + Number(h) + "::double precision $$");
 const roll = (r) => db.exec("create table if not exists test_roll (r double precision); delete from test_roll; insert into test_roll values (" + r + "); create or replace function farm_giant_roll() returns double precision language sql volatile as $$ select coalesce((select r from test_roll limit 1), 0.5) $$");
@@ -239,7 +241,7 @@ const after47 = async () => {
   if (ran73) await db.exec(sql73);
   if (ran74) await db.exec(sql74);
   if (ran75) await db.exec(sql75);
-  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83); if (ran84) await db.exec(sql84); if (ran85) await db.exec(sql85); if (ran86) await db.exec(sql86); if (ran87) await db.exec(sql87); if (ran88) await db.exec(sql88); if (ran89) await db.exec(sql89);
+  if (ran76) await db.exec(sql76); if (ran77) await db.exec(sql77); if (ran78) await db.exec(sql78); if (ran79) await db.exec(sql79); if (ran80) await db.exec(sql80); if (ran81) await db.exec(sql81); if (ran82) await db.exec(sql82); if (ran83) await db.exec(sql83); if (ran84) await db.exec(sql84); if (ran85) await db.exec(sql85); if (ran86) await db.exec(sql86); if (ran87) await db.exec(sql87); if (ran88) await db.exec(sql88); if (ran89) await db.exec(sql89); if (ran90) await db.exec(sql90);
 };
 const run45 = async () => {
   await db.exec(sql45);
@@ -5738,6 +5740,7 @@ check(true, "update 67 runs, and runs again");
   if (ran87) await db.exec(sql87);
   if (ran88) await db.exec(sql88);
   if (ran89) await db.exec(sql89);
+  if (ran90) await db.exec(sql90);
   const guard85 = sql85.slice(sql85.indexOf("do $$"), sql85.indexOf("end $$;") + "end $$;".length);
   const stopped85 = await db.exec(guard85.replace("'Lunar dragon fruit tree'", "'No such name'")).then(() => "", (e) => e.message);
   check(/^Run update 84 first/.test(stopped85), "update 85 without 84: stops with its message (" + stopped85 + ")");
@@ -5929,9 +5932,36 @@ check(true, "update 67 runs, and runs again");
   check(/^Run update 88 first/.test(stopped89), "update 89 without 88: stops with its message (" + stopped89 + ")");
 }
 
+// ===== Update 90: the big paddock (the farm rework, stage 2c2) =====
+{
+  await db.exec(sql90);
+  await db.exec(sql90); // (safe to run twice)
+  ran90 = true;
+  check(true, "update 90 runs, and runs again");
+  const P9 = "00000000-0000-0000-0000-000000009001";
+  await db.query("insert into profiles values ($1, 'pat90', 'Pat')", [P9]);
+  await get(P9);
+  const none = await call(P9, "select farm_paddock_size(null, true) as a");
+  check(!none.ok && /^Get the paddock first/.test(none.err), "the paddock's size before having one: refused in its own words (" + none.err + ")");
+  await db.query("update farm_farms set paddock = farm_now(), trough = 1800000, settled_at = date_trunc('second', farm_now()) where owner = $1", [P9]);
+  const ranchOf = async () => (await db.query("select farm_ranch_json($1) as r", [P9])).rows[0].r;
+  check((await ranchOf()).big === false, "a paddock starts today's size (big: false)");
+  const set = await call(P9, "select farm_paddock_size('pad-big-1', true) as a");
+  check(set.ok && set.v.ranch && set.v.ranch.big === true && (await ranchOf()).big === true, "set big: the ranch says big (the window's picture)");
+  const again = await call(P9, "select farm_paddock_size('pad-big-1', false) as a");
+  check(again.ok && again.v.ranch.big === true, "the same request again: its first answer, nothing changed");
+  const back = await call(P9, "select farm_paddock_size('pad-big-2', false) as a");
+  check(back.ok && back.v.ranch.big === false, "set back to today's size");
+  const priv = (await db.query("select has_function_privilege('authenticated', 'farm_paddock_size(text, boolean)', 'execute') as a, has_function_privilege('anon', 'farm_paddock_size(text, boolean)', 'execute') as n")).rows[0];
+  check(priv.a && !priv.n, "update 90's privileges: open to players, not to anon");
+  const guard90 = sql90.slice(sql90.indexOf("do $$"), sql90.indexOf("end $$;") + "end $$;".length);
+  const stopped90 = await db.exec(guard90.replace("'farm_event_thing_waiting'", "'no_such_function'")).then(() => "", (e) => e.message);
+  check(/^Run updates 88 and 89 first/.test(stopped90), "update 90 without 88: stops with its message (" + stopped90 + ")");
+}
+
 // ----- deleting a person deletes their farm -----
 await db.query("delete from profiles where id = $1", [S]);
 check((await db.query("select (select count(*) from farm_farms where owner = $1) + (select count(*) from farm_wallet where owner = $1) + (select count(*) from farm_plots where owner = $1) as n", [S])).rows[0].n == 0, "deleting a person deletes their farm, wallet and plots");
 
-console.log((failed ? "Farm (updates 38 to 89): " + failed + " failed, " : "Farm (updates 38 to 89): ") + passed + " checks passed");
+console.log((failed ? "Farm (updates 38 to 90): " + failed + " failed, " : "Farm (updates 38 to 90): ") + passed + " checks passed");
 if (failed) process.exit(1);

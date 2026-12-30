@@ -373,11 +373,12 @@ def lin(hex_):
     return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c) + (1.0,)
 
 
-def grass(s):
+def grass(s, half=None):
     """A patch of grass a little bigger than the field (0.25 m round it, its corners rounded), soft and uneven in the
     default island's (Meadow's) greens (SUNRISE_NATURE_ART.md: soft painterly ground, colour varying), a few of the
-    island's own tufts round its front edges."""
-    hx, hy = 4.32 / 2 + 0.25, 5.92 / 2 + 0.25
+    island's own tufts round its front edges. half: another thing's half sizes instead of the field's (the big paddock:
+    its tufts outside its fence, not through its floor)."""
+    hx, hy = (half[0] + 0.25, half[1] + 0.25) if half else (4.32 / 2 + 0.25, 5.92 / 2 + 0.25)
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -0.004))
     g = bpy.context.active_object
     g.scale = (2 * hx, 2 * hy, 1)
@@ -547,18 +548,28 @@ def render_bigbed(tmp):
 
 PADDOCK_PX = 900
 HAY_FLOOR = 0.15  # (the trough's floor: the hay model's foot, farm_ranch.py)
-PAD_HALF = (2.45, 2.0)  # (the paddock model's half sizes: grow.js RANCH.paddock, its rails a little out)
+PAD_HALF = {"small": (2.45, 2.0), "big": (4.85, 3.9)}  # (each paddock model's half sizes: paddock-places.js PADDOCK_SIZES, its rails a little out)
+PAD_MODEL = {"small": "farm_paddock.glb", "big": "farm_paddock_big.glb"}
+# (the farm rework, stage 2c2: each piece's move in the big paddock, in its walking metres (u along, v across, the gate at
+# +v; Blender's y is -v): js/world/features/garden/paddock-places.js SHIFT, the same table (written into the JSON's
+# "paddock_layout"; tests/node/garden.mjs checks they agree))
+SHIFT_BIG = {"trough": [-2.4, 0], "shelter": [2.4, -1.9], "leanto": [2.4, -1.9], "barn": [-2.4, -1.9], "shelter2": [2.4, 1.9], "flower_box": [0.48, 1.9],
+             "water_tub": [2.4, 0], "bench": [-2.4, 1.9], "bunting": [-2.4, 1.9], "scarecrow": [0, -1.9], "weathervane": [2.4, -1.9], "lanterns_red": [2.4, -1.9],
+             "paper_moons": [2.4, 1.9]}
+ROOM_PIECES = [[], ["leanto"], ["leanto", "barn"], ["leanto", "barn", "shelter2"]]
 
 
 # (stage 5b2: the paddock's decorations, back to front from the window's camera (laid over in this order))
 DECO_ORDER = ["scarecrow", "weathervane", "lanterns_red", "water_tub", "bench", "bunting", "paper_moons", "flower_box"]  # (stage 7c2b: the lanterns on the shelter, after its weathervane)
 
 
-def render_paddock(tmp):
-    """Stage 5a1: the paddock slantwise (the window's Ranch view), as the big bed's: with its hay full, half and none."""
+def render_paddock(tmp, size="small"):
+    """Stage 5a1: the paddock slantwise (the window's Ranch view), as the big bed's: with its hay full, half and none.
+    Stage 2c2: at either size; in the big one the hay, the room's pieces and the decorations moved to their spots."""
     _, right, down = view()
-    hx, hy = PAD_HALF[0] + ROOM, PAD_HALF[1] + ROOM
-    pts = [(sx * hx, sy * hy, 0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * PAD_HALF[0], sy * PAD_HALF[1], 1.1) for sx in (-1, 1) for sy in (-1, 1)]
+    half = PAD_HALF[size]
+    hx, hy = half[0] + ROOM, half[1] + ROOM
+    pts = [(sx * hx, sy * hy, 0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * half[0], sy * half[1], 1.1) for sx in (-1, 1) for sy in (-1, 1)]
     rs = [right(q) for q in pts]
     ds = [down(q) for q in pts]
     W, H = max(rs) - min(rs), max(ds) - min(ds)
@@ -567,60 +578,70 @@ def render_paddock(tmp):
     e = math.radians(EL)
     P = mid_d / math.sin(e)
     target = Vector((math.cos(a) * mid_r + math.sin(a) * P, math.sin(a) * mid_r - math.cos(a) * P, 0))
-    size = (PADDOCK_PX, round(PADDOCK_PX * H / W))
+    size_px = (PADDOCK_PX, round(PADDOCK_PX * H / W))
+    pad = PAD_MODEL[size]
+
+    def load(s, f_, piece=None, holdout=False):
+        """One model in, its collision shapes out, moved to its spot for this size (piece: its SHIFT key)."""
+        bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
+        for o in [o for o in s.objects if o.name.startswith("COL_")]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        du, dv = SHIFT_BIG.get(piece, (0, 0)) if size == "big" and piece else (0, 0)
+        for o in bpy.context.selected_objects:
+            if o.parent is None:
+                o.location.x += du
+                o.location.y -= dv
+            if holdout:
+                o.is_holdout = True
+        return list(bpy.context.selected_objects)
+
     out = {}
     for level in ("full", "half", "none"):
-        s = setup(*size)
-        for f_ in ["farm_paddock.glb"] + ([] if level == "none" else ["farm_paddock_hay.glb"]):
-            bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
-            for o in [o for o in s.objects if o.name.startswith("COL_")]:
-                bpy.data.objects.remove(o, do_unlink=True)
-            if f_ == "farm_paddock_hay.glb" and level == "half":
-                for o in bpy.context.selected_objects:
+        s = setup(*size_px)
+        load(s, pad)
+        if level != "none":
+            hay = load(s, "farm_paddock_hay.glb", "trough")
+            if level == "half":
+                for o in hay:
                     o.scale.z *= 0.5
                     o.location.z += HAY_FLOOR * 0.5  # (shrunk about the trough's floor, not the ground)
-        grass(s)
+        grass(s, half if size == "big" else None)
         camera(s, target, W)
         light(s)
         out[level] = rendered(s, tmp)
     # (stage 5a2: each room level alone, the same camera, the paddock and its hay held out (so the fence in front still
-    # hides what's behind it): laid over the hay's picture in the window)
+    # hides what's behind it): laid over the hay's picture in the window; stage 2c2: from its pieces)
     rooms = {}
     for n in (1, 2, 3):
-        s = setup(*size)
-        for f_ in ("farm_paddock.glb", "farm_paddock_hay.glb", "farm_paddock_room%d.glb" % n):
-            bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
-            for o in [o for o in s.objects if o.name.startswith("COL_")]:
-                bpy.data.objects.remove(o, do_unlink=True)
-            if "room" not in f_:
-                for o in bpy.context.selected_objects:
-                    o.is_holdout = True
+        s = setup(*size_px)
+        load(s, pad, holdout=True)
+        load(s, "farm_paddock_hay.glb", "trough", holdout=True)
+        for piece in ROOM_PIECES[n]:
+            load(s, "farm_paddock_%s.glb" % piece, piece)
         camera(s, target, W)
         light(s)
         rooms[n] = rendered(s, tmp)
     # (stage 5b2: each decoration alone, the same camera, the paddock and its hay held out (laid over the room's in the
-    # window, back to front); rendered again with every room held out too, which must come out the same: no hut hides
-    # it from this camera (the task review's m7))
+    # window, back to front); rendered again with every room piece held out too, which must come out the same: no hut
+    # hides it from this camera (the task review's m7))
     decos = {}
     for key in DECO_ORDER:
         pics = []
         for with_rooms in (False, True):
-            s = setup(*size)
-            files = ["farm_paddock.glb", "farm_paddock_hay.glb"] + (["farm_paddock_room3.glb"] if with_rooms else []) + ["farm_paddock_deco_%s.glb" % key]
-            for f_ in files:
-                bpy.ops.import_scene.gltf(filepath=os.path.join(SUNRISE, f_))
-                for o in [o for o in s.objects if o.name.startswith("COL_")]:
-                    bpy.data.objects.remove(o, do_unlink=True)
-                if "deco" not in f_:
-                    for o in bpy.context.selected_objects:
-                        o.is_holdout = True
+            s = setup(*size_px)
+            load(s, pad, holdout=True)
+            load(s, "farm_paddock_hay.glb", "trough", holdout=True)
+            if with_rooms:
+                for piece in ROOM_PIECES[3]:
+                    load(s, "farm_paddock_%s.glb" % piece, piece, holdout=True)
+            load(s, "farm_paddock_deco_%s.glb" % key, key)
             camera(s, target, W)
             light(s)
             pics.append(rendered(s, tmp))
         hidden = int((np.abs(pics[0][..., 3] - pics[1][..., 3]) > 0.5).sum())
-        print("SUNRISE-SPRITE decoration", key, "pixels", int((pics[0][..., 3] > 0.5).sum()), "hidden by the room", hidden)
+        print("SUNRISE-SPRITE decoration", size, key, "pixels", int((pics[0][..., 3] > 0.5).sum()), "hidden by the room", hidden)
         if hidden > 12:
-            raise SystemExit("SUNRISE-SPRITE ERROR: a hut hides the %s from the window's camera (%d pixels)" % (key, hidden))
+            raise SystemExit("SUNRISE-SPRITE ERROR: a hut hides the %s from the window's camera (%s paddock, %d pixels)" % (key, size, hidden))
         decos[key] = pics[0]
     return out, {"az": AZ, "el": EL, "w": round(W, 5), "h": round(H, 5)}, rooms, decos
 
@@ -895,26 +916,30 @@ def main():
         name = "farm_" + gid.split(".")[1] + "_slant.webp"
         save_webp(name, px)
         bigbed["giants"][gid] = name
-    # (stage 5a1: the paddock's pictures: its hay full, half and none)
-    pad_px, pad_view, room_px, deco_px = render_paddock(tmp)
-    paddock = dict(pad_view, files={}, rooms={}, decos={}, deco_order=DECO_ORDER)
-    for level, px in pad_px.items():
-        name = "farm_paddock_" + level + ".webp"
-        save_webp(name, px)
-        paddock["files"][level] = name
-    for n, px in room_px.items():
-        name = "farm_paddock_room%d.webp" % n
-        save_webp(name, px)
-        paddock["rooms"][str(n)] = name
-    paddock["deco_boxes"] = {}
-    for key, px in deco_px.items():
-        name = "farm_paddock_deco_%s.webp" % key
-        save_webp(name, px)
-        paddock["decos"][key] = name
-        # (where it shows in the picture, in pixels: the Merchant tab's card shows that part)
-        ys, xs = np.nonzero(px[..., 3] > 0.5)
-        paddock["deco_boxes"][key] = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
-        paddock["px"] = [int(px.shape[1]), int(px.shape[0])]
+    # (stage 5a1: the paddock's pictures: its hay full, half and none; stage 2c2: the big paddock's too)
+    pads = {}
+    for size, prefix in (("small", "farm_paddock_"), ("big", "farm_paddock_big_")):
+        pad_px, pad_view, room_px, deco_px = render_paddock(tmp, size)
+        paddock = dict(pad_view, files={}, rooms={}, decos={}, deco_order=DECO_ORDER)
+        for level, px in pad_px.items():
+            name = prefix + level + ".webp"
+            save_webp(name, px)
+            paddock["files"][level] = name
+        for n, px in room_px.items():
+            name = prefix + "room%d.webp" % n
+            save_webp(name, px)
+            paddock["rooms"][str(n)] = name
+        paddock["deco_boxes"] = {}
+        for key, px in deco_px.items():
+            name = prefix + "deco_%s.webp" % key
+            save_webp(name, px)
+            paddock["decos"][key] = name
+            # (where it shows in the picture, in pixels: the Merchant tab's card shows that part)
+            ys, xs = np.nonzero(px[..., 3] > 0.5)
+            paddock["deco_boxes"][key] = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+            paddock["px"] = [int(px.shape[1]), int(px.shape[0])]
+        pads[size] = paddock
+    paddock = pads["small"]
     # (stage 5a2: the bubble atlas)
     bub = bubble_atlas(goods)
     bubbles = {"file": "farm_bubbles.webp", "px": save_webp("farm_bubbles.webp", bub), "slot": BUBBLE_PX, "slots": {g: i for i, g in enumerate(BUBBLES)}}
@@ -925,7 +950,8 @@ def main():
         with open(old_js, encoding="utf-8") as f:
             old_map = json.load(f)
         keep2, keepd = old_map.get("sheet2"), old_map.get("field_decos")  # (stage 7c2b: the field decorations' pieces too: their own run)
-    out = {"file": sheet_name, "cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock, "bubbles": bubbles}
+    out = {"file": sheet_name, "cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock,
+           "paddock_big": pads["big"], "paddock_layout": SHIFT_BIG, "bubbles": bubbles}
     if keep2:
         out["sheet2"] = keep2
     if keepd:

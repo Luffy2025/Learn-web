@@ -63,7 +63,7 @@ export function ranchShop(box, ctx, kit) {
     row.dataset.item = "paddock";
     const about = el("span", "farmItemAbout");
     const first = kinds.slice(0, 2);
-    about.append(el("b", "", "The paddock"), document.createTextNode(" · beside your field, for " + first.map((k) => G.animalsWord(k)).join(" and ") + ": they turn the grass you grow into " + first.map((k) => k.good_name.toLowerCase()).join(" and ") + ". Room for " + G.RANCH.room + "; more live in a meadow."));
+    about.append(el("b", "", "The paddock"), document.createTextNode(" · beside your field, for " + first.map((k) => G.animalsWord(k)).join(" and ") + ": they turn the grass you grow into " + first.map((k) => k.good_name.toLowerCase()).join(" and ") + ". Room for " + G.RANCH.room + "; more live in a meadow. Twice as big where your island has room."));
     const pics = el("span", "farmGiantPics");
     for (const k of first) pics.append(animal(k));
     row.append(pics, about);
@@ -282,7 +282,8 @@ export function merchantShop(box, ctx, kit) {
   };
   // (its picture: that part of the window's picture of it in the paddock)
   const decoPic = (id) => {
-    const look = ctx.field && ctx.field() && ctx.field().paddock;
+    const r = ctx.state && ctx.state().data && ctx.state().data.ranch;
+    const look = ctx.field && ctx.field() && ((r && r.big && ctx.field().paddock_big) || ctx.field().paddock);
     const boxOf = look && look.deco_boxes && look.deco_boxes[id];
     const p = el("span", "farmPic farmDecoPic");
     p.setAttribute("aria-hidden", "true");
@@ -532,7 +533,9 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     return a.goods ? ctx.G.goodsWords(k, a.goods) + " ready" : "Grown: " + (a.place === "meadow" ? "grazing in the meadow" : "nothing ready yet");
   };
   // (drawn again only when what it shows changes; stage 5c3: each cloud's state too)
-  const sig = JSON.stringify([seeing && seeing.id, hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null, a.coat || null, ((data.ranch && data.ranch.coats) || []).join(), Boolean(a.brushed || a.brushed_by), a.brushed_by || null, a.boosted || 0, G.cloudState(a, kindOf(ctx, a.kind), now.now), Boolean(a.clouded)]), seeing && seeing.data.ranch_me, seeing ? Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0) : null]);
+  // (the farm rework, stage 2c2: your paddock can be twice as big beside your field (World's answer; none on the Dashboard))
+  const bigger = !seeing && ctx.paddockBigger ? ctx.paddockBigger() : null;
+  const sig = JSON.stringify([seeing && seeing.id, bigger, Boolean(data.ranch && data.ranch.big), hay, trough, waiting, grass, st.trough_out, now.room, naming, swapping, data.merchant && data.merchant.here, data.giant_since, now.decos.map((d) => d.id), st.animals.map((a) => [a.id, a.name, a.favourite, a.place, status(a), a.look || null, a.coat || null, ((data.ranch && data.ranch.coats) || []).join(), Boolean(a.brushed || a.brushed_by), a.brushed_by || null, a.boosted || 0, G.cloudState(a, kindOf(ctx, a.kind), now.now), Boolean(a.clouded)]), seeing && seeing.data.ranch_me, seeing ? Number(ctx.state().data.items["veg.grass"] || 0) + Number(ctx.state().data.items["veg.long_grass"] || 0) : null]);
   if (sig === drawn && box.childElementCount) return;
   drawn = sig;
   // (drawn again (the window's timer, an answer): focus kept on the same button, else its card's first, never lost to the
@@ -542,7 +545,8 @@ export function ranchView(box, ctx, say, redraw, seeing) {
   const had = was && box.contains(was) ? { key: was.dataset.rkey || null, card: inCard ? inCard.dataset.rcard : null } : null;
   box.textContent = "";
   // (the paddock's picture, its hay by the trough's grass: full (a day or more), half, none)
-  const look = ctx.field().paddock;
+  // (stage 2c2: the big paddock's picture when that farm's paddock is the big one (update 90's `big`))
+  const look = (data.ranch && data.ranch.big && ctx.field().paddock_big) || ctx.field().paddock;
   if (look) {
     // (stage 5a2: the room bought laid over it, from the same camera)
     const wrap = el("div", "farmPaddockView");
@@ -573,6 +577,30 @@ export function ranchView(box, ctx, say, redraw, seeing) {
       wrap.append(over);
     }
     box.append(wrap);
+  }
+  // (stage 2c2: making it the big one: asked before it's moved (the product owner); after "Keep it here", asked for again)
+  if (bigger === "offer") {
+    const ask = el("div", "farmPaddockBigger");
+    ask.append(el("p", "farmAbout", "Your paddock can be twice as big beside your field: move it there? Your animals, room and decorations go with it."));
+    const move = button("Move it", "bigger:move", "farmPaddockMove", async () => {
+      const ok = await ctx.paddockMove();
+      say(ok ? "Your paddock is twice as big now, beside your field." : "It couldn't move just now: try again in a moment.");
+      redraw();
+    });
+    const keep = button("Keep it here", "bigger:keep", "farmPaddockKeep", () => {
+      ctx.paddockKeep();
+      say("Your paddock stays where it is. You can make it bigger here any time.");
+      redraw();
+    });
+    ask.append(move, keep);
+    box.append(ask);
+  } else if (bigger === "kept") {
+    box.append(button("Make it twice as big", "bigger:ask", "farmPaddockAsk", async () => {
+      say("Looking for room beside your field…");
+      await ctx.paddockAsk();
+      if (ctx.paddockBigger() !== "offer") say("No room beside your field for a bigger one yet.");
+      redraw();
+    }));
   }
   // (stage 5b2: the decorations had, in words (never empty slots))
   if (now.decos.length) box.append(el("p", "farmAbout farmDecoList", "Decorations: " + listWords(now.decos.map((d) => d.one)) + "."));

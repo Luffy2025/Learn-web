@@ -123,11 +123,50 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await until(() => R().entry, 20000), "…put down on your island");
     let pf = worldShown.footOf(R().entry);
     check(Math.hypot(pf.x - ff.x, pf.z - ff.z) < 15, "…beside the field (" + Math.hypot(pf.x - ff.x, pf.z - ff.z).toFixed(1) + " m from it)");
-    check(await until(() => (FB.chunks || []).some((c) => c.world === worldGame.world.id && (c.data.objects || []).some((o) => o.a === "garden.farm_paddock" && o.ref === "r")), 8000), "…saved with your island (ref r)");
+    check(await until(() => (FB.chunks || []).some((c) => c.world === worldGame.world.id && (c.data.objects || []).some((o) => o.a === "garden.farm_paddock_big" && o.ref === "r" && o.w === 9.6)), 8000), "…saved with your island (ref r): the big one (9.6 m: the farm rework's stage 2c2, room for it here)");
+    check(await until(() => R().size === "big" && me.ranch.big === true && (FB.calls || []).some((c) => c[0] === "farmPaddockSize" && c[1] === true), 8000), "…the farm told it's the big one (update 90), drawn big (" + R().size + ")");
+    // (the farm rework, stage 2c2: a paddock from before (today's size) grows where it stands when the big one fits there)
+    {
+      const sh = worldShown;
+      const big = R().entry;
+      const at = { x: big.x, z: big.z, r: big.r || 0 };
+      sh.remove(big);
+      sh.add({ a: "garden.farm_paddock", x: at.x, z: at.z, r: at.r, w: 4.8, ref: "r" });
+      sh.finishChange();
+      me.ranch.big = false;
+      check(await until(() => R().entry && R().entry.a === "garden.farm_paddock"), "a paddock from before: today's size");
+      R().ensure();
+      check(await until(() => R().entry && R().entry.a === "garden.farm_paddock_big" && Math.abs(R().entry.x - at.x) < 1e-6 && Math.abs(R().entry.z - at.z) < 1e-6, 10000) && await until(() => me.ranch.big === true), "…grown where it stands: the big one, the same middle (" + JSON.stringify(R().entry && [R().entry.a, R().entry.x, R().entry.z]) + "), the farm told");
+      // (where it stands the big one doesn't fit (a bench put down beside it): asked before it's moved)
+      const now = R().entry;
+      await sh.ensure("garden.bench");
+      sh.remove(now);
+      sh.add({ a: "garden.farm_paddock", x: at.x, z: at.z, r: at.r, w: 4.8, ref: "r" });
+      sh.add({ a: "garden.bench", x: at.x + Math.cos(at.r) * 3.6, z: at.z - Math.sin(at.r) * 3.6, r: at.r });
+      sh.finishChange();
+      check((sh.entries || []).some((e) => e.a === "garden.bench"), "…a bench put down beside it");
+      localStorage.removeItem("sunrise-paddock-keep");
+      R().ensure();
+      check(await until(() => R().bigger === "offer", 10000), "…no room where it stands (a bench beside it): it fits elsewhere, so it's offered, not moved (" + R().bigger + ")");
+      check(R().entry.a === "garden.farm_paddock" && Math.abs(R().entry.x - at.x) < 1e-6, "…nothing moved without asking");
+      check(await showRanch(), "the Ranch view");
+      const ask = () => farmWin().querySelector(".farmPaddockBigger");
+      check(await until(() => ask()) && /twice as big beside your field: move it there\?/.test(ask().textContent) && ask().querySelector(".farmPaddockMove") && ask().querySelector(".farmPaddockKeep"), "the Ranch view asks: \"" + (ask() ? ask().querySelector("p").textContent : "") + "\"");
+      ask().querySelector(".farmPaddockKeep").click();
+      check(await until(() => !ask() && farmWin().querySelector(".farmPaddockAsk")) && localStorage.getItem("sunrise-paddock-keep") === "1" && R().entry.a === "garden.farm_paddock", "Keep it here: kept on this device, the paddock where it was; Make it twice as big offered");
+      farmWin().querySelector(".farmPaddockAsk").click();
+      check(await until(() => ask(), 10000), "Make it twice as big: asked again");
+      ask().querySelector(".farmPaddockMove").click();
+      check(await until(() => R().entry && R().entry.a === "garden.farm_paddock_big" && (Math.abs(R().entry.x - at.x) > 0.5 || Math.abs(R().entry.z - at.z) > 0.5), 10000) && (sh.entries || []).some((e) => e.a === "garden.bench") && (sh.entries || []).filter((e) => /^garden\.farm_paddock(_big)?$/.test(e.a) && e.ref === "r").length === 1, "Move it: the big one beside the field, somewhere else; the bench kept; one paddock");
+      await shopTab("ranch");
+    }
     check(garden().isFarmBed(R().entry), "Build: it's your farm's (moved and turned, never copied or deleted)");
     check(await until(() => heads().includes("Grass") && panel().querySelector(".farmGrassItem") && panel().querySelector(".farmBaleItem")), "the Ranch tab now: grass seeds and a bale");
     {
-      // (at the ground, inside each side: not free (its collision from the ground to above a jump))
+      // (at the ground, inside each side: not free (its collision from the ground to above a jump)); stage 2c2: where it
+      // is now (moved to make it bigger above)
+      pf = worldShown.footOf(R().entry);
+      await until(() => !worldWalk.free(pf.x, pf.z), 5000);
       const inside = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b]) => { const lu = a * (pf.hx - 0.3), lv = b * (pf.hz - 0.3); return { x: pf.x + lu * Math.cos(pf.r) + lv * Math.sin(pf.r), z: pf.z - lu * Math.sin(pf.r) + lv * Math.cos(pf.r) }; });
       check(!worldWalk.free(pf.x, pf.z) && inside.every((p) => !worldWalk.free(p.x, p.z)), "nobody walks into it, from any side");
     }
@@ -185,7 +224,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(await showRanch(), "Field / Ranch: the Ranch view (" + tabs().map((t) => t.textContent).join(" / ") + ")");
     check(/Ranch: 8 ready/.test(ranchTab().textContent) && farmWin().querySelector(".farmSlant").hidden && farmWin().querySelector(".farmTools").hidden, "…\"Ranch: 8 ready\"; the field and its tools hidden");
     const pic = () => view().querySelector(".farmPaddockPic");
-    check(pic() && /farm_paddock_(full|half)\.webp/.test(pic().src), "the paddock's picture with its hay (" + (pic() ? pic().dataset.hay : "") + ")");
+    check(pic() && /farm_paddock_big_(full|half)\.webp/.test(pic().src), "the paddock's picture with its hay (" + (pic() ? pic().dataset.hay : "") + ")");
     check(/^Grass for about (\d+ (hours|days)|a day)\.$/.test(view().querySelector(".farmTroughWords").textContent), "the trough's words (" + view().querySelector(".farmTroughWords").textContent + ")");
     check(cards().length === 5 && heads(view()).includes("In the paddock: 4 of 4") && heads(view()).includes("In the meadow: 1"), "a card for each: 4 in the paddock, 1 in the meadow");
     const first = cards()[0];

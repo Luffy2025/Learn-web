@@ -149,7 +149,7 @@ const farmWin = () => document.getElementById("worldFarm");
     Object.assign(me.ranch, { trough: 40 * U, settled_at: sec(), trough_out: null });
     check(await showRanch(), "the Ranch view");
     const over = view().querySelector(".farmPaddockRoom");
-    check(over && over.dataset.room === "3" && /farm_paddock_room3\.webp/.test(over.src) && view().querySelector(".farmPaddockPic"), "the room laid over the paddock's picture (room 3)");
+    check(over && over.dataset.room === "3" && /farm_paddock_(big_)?room3\.webp/.test(over.src) && view().querySelector(".farmPaddockPic"), "the room laid over the paddock's picture (room 3)");
     check(heads(view()).includes("In the paddock: 10 of 10") && heads(view()).includes("In the meadow: 1"), "In the paddock: 10 of 10; the meadow: 1");
     const meadowCard = () => [...view().querySelectorAll(".farmAnimalCard")].find((c) => c.querySelector(".farmSwapIn"));
     check(meadowCard() && meadowCard().querySelectorAll("button.farmSwap").length === 0, "the meadow's card: one Swap in (no button for each in the paddock)");
@@ -192,7 +192,7 @@ const farmWin = () => document.getElementById("worldFarm");
     check(R().slots.length === 10 && R().slots.every(([k, s]) => s === order[k]), "each bubble its good's slot in the sheet (" + R().slots.map(([k, s]) => k + " " + s).join(", ") + ")");
     const hs = R().heights;
     check(hs.cow > hs.pig && hs.alpaca > hs.cow && hs.chicken < hs.sheep, "each kind's own height for its bubble (" + Object.entries(hs).map(([k, h]) => k + " " + h.toFixed(2)).join(", ") + ")");
-    check(await until(() => R().merged && /farm_paddock_room3$/.test(R().merged.sig) && R().merged.parts === 1), "the room's model drawn with the hay, one shape (" + JSON.stringify(R().merged) + ")"); // (stage 5b2: merged with the decorations had; none yet)
+    check(await until(() => R().merged && /farm_paddock_shelter2$/.test(R().merged.sig) && R().merged.parts === 1), "the room's model drawn with the hay, one shape (" + JSON.stringify(R().merged) + ")"); // (stage 5b2: merged with the decorations had; none yet)
     document.documentElement.classList.add("calmMotion");
     const pos = () => R().animals.map((a) => a.u.toFixed(3) + "," + a.v.toFixed(3)).join("|");
     const p1 = pos();

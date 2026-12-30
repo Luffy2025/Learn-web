@@ -557,6 +557,44 @@ for (const [name, isle] of islands) {
   const thenBed = padFirst && put(padFirst.things, BED, "garden.farm_bigbed");
   check(alone && thenPad && thenBed, name + ": room for the paddock beside the field, with the big bed put down before it or after (" + [alone, thenPad, thenBed].map((x) => (x ? Math.hypot(x.at.x - spot.x, x.at.z - spot.z).toFixed(1) + " m" : "none")).join(", ") + ")");
 }
+// (the farm rework, stage 2c2: the big paddock (9.6 × 7.6 m) beside the field on the default home island (the starter's
+// pieces in the island round it, no island plan: every player's home) and on the meadow islands, the big bed before it or
+// not; on the starter's pieces alone there's no room for it: today's paddock there)
+{
+  const PP = await import("../../js/world/features/garden/paddock-places.js");
+  const homes = [["the default home island", (() => {
+    const land = makePersonalLand(homePieces(), seedOf("farm-7"), null, [], null);
+    const pieces = [];
+    for (let cz = land.bounds[1]; cz < land.bounds[3]; cz++)
+      for (let cx = land.bounds[0]; cx < land.bounds[2]; cx++) {
+        const own = starterPieces().find((c) => c.cx === cx && c.cz === cz);
+        pieces.push({ cx, cz, data: land.isHome(cx, cz) && own ? land.adopt(cx, cz, own.data) : land.chunk(cx, cz).data });
+      }
+    return islandOf(pieces, (i, j) => land.height(i + 0.5, j + 0.5));
+  })()]].concat(islands.slice(1));
+  const BIGP = PP.PADDOCK_SIZES.big;
+  const room = (isle, size, withBed) => {
+    const spot = fieldSpot(isle);
+    if (!spot) return null;
+    const moved = new Set(spot.aside);
+    let things = isle.things.filter((t) => !moved.has(t)).concat([{ a: "garden.farm_field", foot: { x: spot.x, z: spot.z, hx: 4.32 / 2, hz: 5.92 / 2, r: spot.r } }]);
+    const around = (sz) => Object.assign({}, isle, { things, home: { x: spot.x, z: spot.z, r: spot.r }, size: sz });
+    if (withBed) {
+      const b = fieldSpot(around({ w: 3.36, d: 3.36 }));
+      if (!b) return null;
+      const gone = new Set(b.aside);
+      things = things.filter((t) => !gone.has(t)).concat([{ a: "garden.farm_bigbed", foot: { x: b.x, z: b.z, hx: 1.68, hz: 1.68, r: b.r } }]);
+    }
+    const at = fieldSpot(around({ w: size.w, d: size.d }));
+    return at && at.aside.every((t) => MOVABLE.test(t.a)) && fits(around({ w: size.w, d: size.d }), at.x, at.z, at.r) !== null ? Math.hypot(at.x - spot.x, at.z - spot.z) : null;
+  };
+  for (const [name, isle] of homes) {
+    const alone = room(isle, BIGP, false);
+    const after = room(isle, BIGP, true);
+    check(alone !== null && after !== null && alone <= 15 && after <= 15, name + ": room for the big paddock beside the field, the big bed down first or not (" + [alone, after].map((d) => (d === null ? "none" : d.toFixed(1) + " m")).join(", ") + ")");
+  }
+  check(room(islands[0][1], BIGP, false) === null && room(islands[0][1], PP.PADDOCK_SIZES.small, false) !== null, "the starter's pieces alone: no room for the big paddock, today's goes down");
+}
 const starterIsle = islands[0][1];
 check(fits(starterIsle, 16, 20, 0) === null && fits(starterIsle, 16, 10.4, 0) === null && fits(starterIsle, 3, 3, 0) === null, "not on the path, the cottage or the sea");
 const bumpy = Object.assign({}, starterIsle, { heightAt: (i, j) => (starterIsle.heightAt(i, j) === null ? null : (i % 2) * 0.2) });
@@ -827,59 +865,66 @@ check(G.readyIn(130 * 60000) === "in 2 h 10 min" && G.readyIn(5 * 60000) === "in
   // cow's nose 0.47 m ahead of its middle), the rest spots still reached with all six; the others beyond every animal's
   // reach or over its head (the task review's M3))
   const C = JSON.parse(fs.readFileSync(new URL("../../assets/world/collide.json", import.meta.url), "utf8")).models;
-  const pad = C["garden.farm_paddock"].box;
-  const frame = { k: 4.8 / (pad[3] - pad[0]), cx: (pad[0] + pad[3]) / 2, cz: (pad[2] + pad[5]) / 2 };
   const ids = Object.keys(P.DECO_MODEL);
   check(ids.length === all.length + M.EVENT_PADDOCK_DECOS.length && all.concat(M.EVENT_PADDOCK_DECOS).every((d) => P.DECO_MODEL[d.id] && C[P.DECO_MODEL[d.id]]), "every decoration (7c2b: and the event's) has its model and built box (collide.json)");
-  const box = (id) => P.inPaddock(C[P.DECO_MODEL[id]].box, frame);
-  const inside = P.inPaddock(pad, frame);
-  const hx = (inside.u1 - inside.u0) / 2;
-  const hz = (inside.v1 - inside.v0) / 2;
-  const limU = hx - 0.45;
-  const limV = hz - 0.45;
-  const overlaps = (a, b, m = 0) => a.u0 < b.u1 + m && b.u0 < a.u1 + m && a.v0 < b.v1 + m && b.v0 < a.v1 + m;
-  const rect = (o) => ({ u0: o.u - o.hu, u1: o.u + o.hu, v0: o.v - o.hv, v1: o.v + o.hv });
+  // (the farm rework, stage 2c2: for both sizes, each piece moved by its SHIFT; the pictures' table the game's)
   const problems = [];
-  for (const id of ids) {
-    const b = box(id);
-    if (b.u0 < inside.u0 || b.u1 > inside.u1 || b.v0 < inside.v0 || b.v1 > inside.v1) problems.push(id + " outside the paddock");
+  for (const size of ["small", "big"]) {
+    const pad = C[P.PADDOCK_SIZES[size].model].box;
+    const frame = { k: P.PADDOCK_SIZES[size].w / (pad[3] - pad[0]), cx: (pad[0] + pad[3]) / 2, cz: (pad[2] + pad[5]) / 2 };
+    const shifted = (b, piece) => { const [du, dv] = P.shiftOf(size, piece); return Object.assign({}, b, { u0: b.u0 + du, u1: b.u1 + du, v0: b.v0 + dv, v1: b.v1 + dv }); };
+    const box = (id) => shifted(P.inPaddock(C[P.DECO_MODEL[id]].box, frame), id);
+    const inside = P.inPaddock(pad, frame);
+    const hx = (inside.u1 - inside.u0) / 2;
+    const hz = (inside.v1 - inside.v0) / 2;
+    const limU = hx - 0.45;
+    const limV = hz - 0.45;
+    const overlaps = (a, b, m = 0) => a.u0 < b.u1 + m && b.u0 < a.u1 + m && a.v0 < b.v1 + m && b.v0 < a.v1 + m;
+    const rect = (o) => ({ u0: o.u - o.hu, u1: o.u + o.hu, v0: o.v - o.hv, v1: o.v + o.hv });
+    for (const id of ids) {
+      const b = box(id);
+      if (b.u0 < inside.u0 || b.u1 > inside.u1 || b.v0 < inside.v0 || b.v1 > inside.v1) problems.push(size + ": " + id + " outside the paddock");
+      for (let room = 0; room <= 3; room++) {
+        const huts = P.KEEP_OUT(room, [], {}, frame, size).map(rect);
+        if (b.y0 < 0.85 && huts.some((h) => overlaps(b, h))) problems.push(size + ": " + id + " on a hut or the trough at room step " + room);
+        if (b.y0 < 0.85 && P.RESTS(room, size).some((r) => r.u > b.u0 - 0.35 && r.u < b.u1 + 0.35 && r.v > b.v0 - 0.35 && r.v < b.v1 + 0.35)) problems.push(size + ": " + id + " on a rest spot at room step " + room);
+      }
+      // (room 1's lean-to: its own box)
+      if (b.y0 < 0.85 && overlaps(b, shifted(P.inPaddock(C["garden.farm_paddock_leanto"].box, frame), "leanto"))) problems.push(size + ": " + id + " on the lean-to");
+      if (b.y0 < 1.0 && b.v1 > hz - 0.4 && b.u0 < 0.45 && b.u1 > -0.45) problems.push(size + ": " + id + " in the gate's gap");
+      for (const other of ids) if (other !== id && overlaps(b, box(other)) && b.y0 < box(other).y1 && box(other).y0 < b.y1) problems.push(size + ": " + id + " overlaps " + other);
+      if (!P.DECO_GROUND.includes(id)) {
+        for (const k of ["chicken", "duck", "sheep", "cow", "pig", "alpaca"]) {
+          const a = C["garden.animal_" + k].box;
+          const reach = Math.max(Math.abs(a[2]), Math.abs(a[5]), Math.abs(a[0]), Math.abs(a[3]));
+          const height = a[4];
+          const touches = b.u0 < limU + reach && b.u1 > -limU - reach && b.v0 < limV + reach && b.v1 > -limV - reach;
+          if (touches && b.y0 < height) problems.push(size + ": " + id + " within a " + k + "'s reach (not kept out)");
+        }
+      }
+    }
+    const noseMax = Math.max(...["chicken", "duck", "sheep", "cow", "pig", "alpaca"].map((k) => Math.max(...C["garden.animal_" + k].box.map(Math.abs).filter((_, i) => i !== 1 && i !== 4))));
+    if (size === "small") check(P.DECO_MARGIN + 0.12 >= noseMax - 0.05, "a ground decoration kept out by enough that an animal at most brushes it (" + (P.DECO_MARGIN + 0.12).toFixed(2) + " against a nose " + noseMax.toFixed(2) + " m ahead)");
+    // (the rest spots still reached: from the open grid inside the walk, as many points reach each rest with all six as
+    // at least half of those without)
+    const boxes = Object.fromEntries(ids.map((id) => [P.DECO_MODEL[id], C[P.DECO_MODEL[id]].box]));
     for (let room = 0; room <= 3; room++) {
-      const huts = P.KEEP_OUT(room, [], {}, frame).map(rect);
-      if (b.y0 < 0.85 && huts.some((h) => overlaps(b, h))) problems.push(id + " on a hut or the trough at room step " + room);
-      if (b.y0 < 0.85 && P.RESTS(room).some((r) => r.u > b.u0 - 0.35 && r.u < b.u1 + 0.35 && r.v > b.v0 - 0.35 && r.v < b.v1 + 0.35)) problems.push(id + " on a rest spot at room step " + room);
-    }
-    // (room 1's lean-to: its own box)
-    if (b.y0 < 0.85 && overlaps(b, P.inPaddock(C["garden.farm_paddock_room1"].box, frame))) problems.push(id + " on the lean-to");
-    if (b.y0 < 1.0 && b.v1 > hz - 0.4 && b.u0 < 0.45 && b.u1 > -0.45) problems.push(id + " in the gate's gap");
-    for (const other of ids) if (other !== id && overlaps(b, box(other)) && b.y0 < box(other).y1 && box(other).y0 < b.y1) problems.push(id + " overlaps " + other);
-    if (!P.DECO_GROUND.includes(id)) {
-      for (const k of ["chicken", "duck", "sheep", "cow", "pig", "alpaca"]) {
-        const a = C["garden.animal_" + k].box;
-        const reach = Math.max(Math.abs(a[2]), Math.abs(a[5]), Math.abs(a[0]), Math.abs(a[3]));
-        const height = a[4];
-        const touches = b.u0 < limU + reach && b.u1 > -limU - reach && b.v0 < limV + reach && b.v1 > -limV - reach;
-        if (touches && b.y0 < height) problems.push(id + " within a " + k + "'s reach (not kept out)");
+      const none = P.KEEP_OUT(room, [], boxes, frame, size);
+      const six = P.KEEP_OUT(room, ids, boxes, frame, size);
+      for (const r of P.RESTS(room, size)) {
+        let before = 0;
+        let after = 0;
+        for (let u = -limU; u <= limU + 1e-9; u += 0.25) for (let v = -limV; v <= limV + 1e-9; v += 0.25) {
+          if (P.clearAt(none, u, v) && P.clearWalk(none, u, v, r.u, r.v)) before++;
+          if (P.clearAt(six, u, v) && P.clearWalk(six, u, v, r.u, r.v)) after++;
+        }
+        if (after < before / 2 || !after) problems.push(size + ": the rest at " + r.u + ", " + r.v + " (room step " + room + "): reached from " + after + " points with all six, " + before + " without");
       }
     }
   }
-  const noseMax = Math.max(...["chicken", "duck", "sheep", "cow", "pig", "alpaca"].map((k) => Math.max(...C["garden.animal_" + k].box.map(Math.abs).filter((_, i) => i !== 1 && i !== 4))));
-  check(P.DECO_MARGIN + 0.12 >= noseMax - 0.05, "a ground decoration kept out by enough that an animal at most brushes it (" + (P.DECO_MARGIN + 0.12).toFixed(2) + " against a nose " + noseMax.toFixed(2) + " m ahead)");
-  // (the rest spots still reached: from the open grid inside the walk, as many points reach each rest with all six as
-  // at least half of those without)
-  const boxes = Object.fromEntries(ids.map((id) => [P.DECO_MODEL[id], C[P.DECO_MODEL[id]].box]));
-  for (let room = 0; room <= 3; room++) {
-    const none = P.KEEP_OUT(room, [], boxes, frame);
-    const six = P.KEEP_OUT(room, ids, boxes, frame);
-    for (const r of P.RESTS(room)) {
-      let before = 0;
-      let after = 0;
-      for (let u = -limU; u <= limU + 1e-9; u += 0.25) for (let v = -limV; v <= limV + 1e-9; v += 0.25) {
-        if (P.clearAt(none, u, v) && P.clearWalk(none, u, v, r.u, r.v)) before++;
-        if (P.clearAt(six, u, v) && P.clearWalk(six, u, v, r.u, r.v)) after++;
-      }
-      if (after < before / 2 || !after) problems.push("the rest at " + r.u + ", " + r.v + " (room step " + room + "): reached from " + after + " points with all six, " + before + " without");
-    }
-  }
+  const layout = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8")).paddock_layout;
+  check(layout && JSON.stringify(Object.fromEntries(Object.entries(layout).sort())) === JSON.stringify(Object.fromEntries(Object.entries(P.SHIFT.big).sort())), "the big paddock's layout: the pictures' table (farm_sprites.py) is the game's (paddock-places.js)");
+  check(P.ROOM_PIECES.every((ps) => ps.every((x) => P.PIECE_MODEL[x] && C[P.PIECE_MODEL[x]])) && C[P.PADDOCK_SIZES.big.model] && JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items.some((i) => i.id === P.PADDOCK_SIZES.big.model && i.w === 9.6 && i.tray === false), "the big paddock and the room's pieces: built, with their boxes, registered (w 9.6, never in Build's tray)");
   check(!problems.length, "the decorations' spots clear for every room step" + (problems.length ? ": " + problems.join("; ") : ""));
   // (each decoration at most 250 triangles (the hay's layer draws them all with the room in its 2,000))
   const tris = (file) => {

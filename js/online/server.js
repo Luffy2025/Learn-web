@@ -846,6 +846,10 @@ const Server = {
   async farmBuyPaddock(request) {
     return answer(await this.client.rpc("farm_buy_paddock", { req: request || null }));
   },
+  // (update 90: the farm rework's stage 2c2: whether your paddock is the big one, set when it's put down or grown)
+  async farmPaddockSize(big, request) {
+    return answer(await this.client.rpc("farm_paddock_size", { req: request || null, big: Boolean(big) }));
+  },
   // (update 50: room in the paddock: the next step, the meadow's oldest moved into its new places)
   async farmBuyRoom(request) {
     return answer(await this.client.rpc("farm_buy_room", { req: request || null }));

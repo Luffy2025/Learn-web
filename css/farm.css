@@ -1216,6 +1216,8 @@ html.calmMotion #worldFarm * {
   color: #755c54; /* (its own muted brown, both themes: 5.7:1 on the trough's green, 6.2:1 on white (the cards stay light)) */
 }
 #worldFarm .farmTrough button,
+#worldFarm .farmPaddockBigger button,
+#worldFarm .farmPaddockAsk,
 #worldFarm .farmCollectAll,
 #worldFarm .farmSwapPick button,
 #worldFarm .farmAnimalButtons button,
@@ -1226,6 +1228,25 @@ html.calmMotion #worldFarm * {
   font-size: 14px;
 }
 #worldFarm .farmCollectAll {
+  margin: 0 0 8px;
+}
+/* (the farm rework, stage 2c2: your paddock can be twice as big: asked before it's moved, as the trough's box) */
+#worldFarm .farmPaddockBigger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #f4f9ea;
+  border: 2px solid #cfe3b0;
+}
+#worldFarm .farmPaddockBigger p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+#worldFarm .farmPaddockAsk {
   margin: 0 0 8px;
 }
 #worldFarm .farmAnimals {

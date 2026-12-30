@@ -374,34 +374,58 @@ def hut(sh, R, cx, cy, w, d, h, open_to):
     slab(sh, HAY, (cx, cy, 0.03), (w * 0.85, d * 0.8, 0.03), shade_top=0.95)
 
 
-def room(n):
-    k.empty_scene()
-    pic, R = room_pic()
+def room_parts(sh, R, parts):
+    """The room's pieces at the small paddock's spots (the big paddock's are them moved: paddock-places.js SHIFT):
+    "leanto" (a bigger shelter: a lean-to on the left of the paddock's shelter, back right, its own roof sloping down),
+    "barn" (a hay barn in the back left corner: open at the front, two hay bales and one on them), "shelter2" (a second
+    shelter in the front right corner, open toward the middle)."""
     WOOD, DARK, ROOF, HAY = R[:4]
-    mat = shaded_material("room_own", pic, clip=False)
-    name = "farm_paddock_room%d" % n
-    sh = Sheet(name)
     hx, hy = W / 2, D / 2
-    # (1: a bigger shelter: a lean-to on the left of the paddock's shelter (back right), its own roof sloping down)
-    sx0 = hx - 0.75 - 1.2
-    sy0 = hy - 0.62
-    for s in (-1, 1):
-        slab(sh, WOOD, (sx0 + s * 0.45, sy0 + 0.42, 0.33), (0.08, 0.08, 0.66))
-    slab(sh, WOOD, (sx0, sy0 + 0.45, 0.33), (1.0, 0.05, 0.66))
-    slab(sh, ROOF, (sx0, sy0 + 0.05, 0.72), (1.1, 0.95, 0.04), rx=0.28)
-    slab(sh, HAY, (sx0, sy0, 0.03), (0.9, 0.7, 0.03), shade_top=0.95)
-    if n >= 2:
-        # (2: a hay barn in the back left corner: open at the front, two hay bales inside)
+    if "leanto" in parts:
+        sx0 = hx - 0.75 - 1.2
+        sy0 = hy - 0.62
+        for s in (-1, 1):
+            slab(sh, WOOD, (sx0 + s * 0.45, sy0 + 0.42, 0.33), (0.08, 0.08, 0.66))
+        slab(sh, WOOD, (sx0, sy0 + 0.45, 0.33), (1.0, 0.05, 0.66))
+        slab(sh, ROOF, (sx0, sy0 + 0.05, 0.72), (1.1, 0.95, 0.04), rx=0.28)
+        slab(sh, HAY, (sx0, sy0, 0.03), (0.9, 0.7, 0.03), shade_top=0.95)
+    if "barn" in parts:
         bx, by = -hx + 0.62, hy - 0.55
         hut(sh, R, bx, by, 0.95, 0.75, 0.72, (0, -1))
         for i, (dx, dz) in enumerate(((-0.2, 0.11), (0.2, 0.11), (0.0, 0.33))):
             slab(sh, HAY, (bx + dx, by + 0.05, dz), (0.38, 0.3, 0.22), shade_top=1.0, shade_side=0.85)
-    if n >= 3:
-        # (3: a second shelter in the front right corner, open toward the middle)
+    if "shelter2" in parts:
         hut(sh, R, hx - 0.6, -hy + 0.55, 0.9, 0.7, 0.66, (-1, 0))
+
+
+ROOM_STEPS = [None, ["leanto"], ["leanto", "barn"], ["leanto", "barn", "shelter2"]]
+
+
+def room(n):
+    """farm_paddock_room<n>: every piece up to step n, as one model (pages from before stage 2c2 draw these)."""
+    k.empty_scene()
+    pic, R = room_pic()
+    mat = shaded_material("room_own", pic, clip=False)
+    name = "farm_paddock_room%d" % n
+    sh = Sheet(name)
+    room_parts(sh, R, ROOM_STEPS[n])
     sh.done(mat)
     k.collide_none()
     k.finish(name, opts, budget=1200, smooth_angle=30, keep_origin=True)
+
+
+def room_piece(part):
+    """Stage 2c2: farm_paddock_<part>: one piece of the room alone (the game draws the step's pieces, each at its
+    paddock's spot)."""
+    k.empty_scene()
+    pic, R = room_pic()
+    mat = shaded_material("room_own", pic, clip=False)
+    name = "farm_paddock_" + part
+    sh = Sheet(name)
+    room_parts(sh, R, [part])
+    sh.done(mat)
+    k.collide_none()
+    k.finish(name, opts, budget=600, smooth_angle=30, keep_origin=True)
 
 
 # ---------------------------------------------------------------------------
@@ -615,6 +639,8 @@ fleece()
 room(1)
 room(2)
 room(3)
+for part_ in ("leanto", "barn", "shelter2"):
+    room_piece(part_)
 for key_, make_ in DECOS:
     decoration(key_, make_)
 long_grass()

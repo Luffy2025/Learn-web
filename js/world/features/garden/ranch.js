@@ -12,24 +12,28 @@
 // pets only. Never a sad animal: an empty trough changes nothing you see.
 //   const ranch = makeRanch(the)  (the: index.js's parts: game, w, island, onHome, shownFarm, islandOf, fieldEntry,
 //     calm, roomKnown, held, say, sounds, bubbles, overField)
-//   → { entry, isPaddock, ensure(), room(), checkRoom(), forgetRoom(), filled(), draw(), start(assets), stop(), tick(dt),
+//   → { entry, isPaddock, ensure(), room(), bigger(), moveBigger(), keepHere(), askAgain(), checkRoom(), forgetRoom(), filled(), draw(), start(assets), stop(), tick(dt),
 //     under(nx, ny), close(), state }
 import * as G from "./grow.js";
 import { THREE } from "../../render/engine3d.js";
 import { drawGarden } from "./draw.js";
-import { KEEP_OUT as keepOut, RESTS, clearAt, clearWalk, DECO_MODEL } from "./paddock-places.js";
+import { KEEP_OUT as keepOut, RESTS as rests, clearAt, clearWalk, DECO_MODEL, PADDOCK_SIZES, sizeOf, shiftOf, ROOM_PIECES, PIECE_MODEL } from "./paddock-places.js";
 
 export const PADDOCK = "garden.farm_paddock";
+export const BIG_PADDOCK = PADDOCK_SIZES.big.model; // (the farm rework, stage 2c2: twice as big, where the island has room)
+const KEEP_KEY = "sunrise-paddock-keep"; // (the device: "Keep it here" said to moving the paddock to make it bigger)
 const HAY = "garden.farm_paddock_hay";
 const ANIMAL = { chicken: "garden.animal_chicken", duck: "garden.animal_duck", sheep: "garden.animal_sheep", cow: "garden.animal_cow", pig: "garden.animal_pig", alpaca: "garden.animal_alpaca" };
-// (stage 5a2: the room's model by the steps bought (each every part up to it: tools/blender/models/farm_ranch2.py))
-const ROOM_MODEL = [null, "garden.farm_paddock_room1", "garden.farm_paddock_room2", "garden.farm_paddock_room3"];
-// (the paddock's models, its hay's, its room's and decorations', and its animals': fetched ahead, while the island loads)
+// (stage 5a2: the room by the steps bought; the farm rework, stage 2c2: its pieces, each its own model drawn at its spot
+// for the paddock's size (paddock-places.js: ROOM_PIECES, SHIFT))
+const roomModels = (step) => (ROOM_PIECES[step] || []).map((p) => PIECE_MODEL[p]);
+// (the paddock's models, its hay's, its room's and decorations', and its animals': fetched ahead, while the island loads;
+// the big paddock's when the farm says it's big (update 90))
 export function paddockModels(rows, data) {
   const r = data.ranch;
   if (!r) return [];
   const animals = (r.animals || []).filter((a) => a.place === "paddock" && (rows.kinds || []).some((k) => k.kind === a.kind)).map((a) => ANIMAL[a.kind]);
-  return [PADDOCK, HAY, ROOM_MODEL[G.roomStep(r.room)], ...(r.decorations || []).map((d) => DECO_MODEL[d]), ...animals].filter(Boolean);
+  return [r.big ? BIG_PADDOCK : PADDOCK, HAY, ...roomModels(G.roomStep(r.room)), ...(r.decorations || []).map((d) => DECO_MODEL[d]), ...animals].filter(Boolean);
 }
 const FLOOR = 0.03; // (the paddock's earth over the ground)
 const YOUNG = 0.65; // (a young animal's size)
@@ -42,7 +46,14 @@ const BUBBLE = 0.2; // (metres across)
 // (stage 5b2: models' parts merged into one template (draw.js draws a plant's own `template`): the parts sharing the
 // first's material and attributes baked into one indexed shape (positions, normals, uvs, colours); a part that doesn't
 // match kept as its own part, said in the console; `shapes`: the ones made here, to let go)
-export function mergeTemplates(ts) {
+export function mergeTemplates(ts, moves) {
+  // (stage 2c2: `moves`, optional: each template moved [x, z] in its own metres first (its parts and its box))
+  if (moves) ts = ts.map((t, i) => {
+    const [dx, dz] = moves[i] || [0, 0];
+    if (!dx && !dz) return t;
+    const m = new THREE.Matrix4().makeTranslation(dx, 0, dz);
+    return Object.assign({}, t, { parts: t.parts.map((p) => Object.assign({}, p, { matrix: m.clone().multiply(p.matrix) })), box: t.box.clone().translate(new THREE.Vector3(dx, 0, dz)) });
+  });
   const parts = ts.flatMap((t) => t.parts);
   const first = parts[0];
   const names = Object.keys(first.geometry.attributes).sort();
@@ -90,17 +101,20 @@ const request = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now
 export function makeRanch(the) {
   const game = () => the.game();
   const shown = () => game() && game().shown;
-  const isPaddock = (o) => o.a === PADDOCK && o.ref === "r";
+  const isPaddock = (o) => (o.a === PADDOCK || o.a === BIG_PADDOCK) && o.ref === "r";
   const entry = () => {
     const s = shown();
     return (s && (s.entries || []).find(isPaddock)) || null;
   };
   const anywhere = (s) => Boolean(entry()) || Boolean(s.allChunks && s.allChunks().some((c) => c.data && Array.isArray(c.data.objects) && c.data.objects.some(isPaddock)));
   const hasPaddock = (fm) => Boolean(fm && fm.ready && fm.data && fm.data.ranch);
-  function islandBeside(s, field) {
+  // (the island as the search sees it, anchored on the field, for a paddock of this size (stage 2c2); `without`: an
+  // island thing held out of the way (the paddock itself, when looking for room to make it bigger))
+  function islandBeside(s, field, size = PADDOCK_SIZES.small, without = null) {
     const island = the.islandOf(s);
     const f = s.footOf(field);
-    return Object.assign(island, { home: { x: f.x + s.half, z: f.z + s.half, r: field.r || 0 }, size: { w: G.RANCH.paddock.w, d: G.RANCH.paddock.d } });
+    if (without) island.things = island.things.filter((t) => t.e !== without);
+    return Object.assign(island, { home: { x: f.x + s.half, z: f.z + s.half, r: field.r || 0 }, size: { w: size.w, d: size.d } });
   }
 
   // ----- Room for it (the Shop asks before selling it), and putting it down once it's yours -----
@@ -149,56 +163,161 @@ export function makeRanch(the) {
     const still_ = () => me === the.island() && shown() === s && the.onHome() && game().mode !== "build";
     const marked = (s.entries || []).filter(isPaddock);
     if (marked.length > 1) {
-      for (const e of marked.slice(1)) s.change(e, { ref: null });
+      // (one paddock: the big one kept if there is one (stage 2c2: an older page's small one beside it removed), any other
+      // only unmarked)
+      const keep = marked.find((x) => x.a === BIG_PADDOCK) || marked[0];
+      for (const e of marked.filter((x) => x !== keep)) (keep.a === BIG_PADDOCK && e.a === PADDOCK ? s.remove(e) : s.change(e, { ref: null }));
       s.finishChange();
       game().save.soon();
     }
-    if (anywhere(s)) return void (fm.noPaddockRoom = false);
+    if (anywhere(s)) {
+      fm.noPaddockRoom = false;
+      return void (await grow(s, fm, field, still_));
+    }
     const [{ findFieldSpot, fits }] = await Promise.all([import("../../land/farm-field.js"), s.ensure(PADDOCK)]);
     if (!still_() || anywhere(s)) return;
-    const spot = await findFieldSpot(islandBeside(s, field));
-    if (!still_() || anywhere(s)) return;
-    const aside = spot && fits(islandBeside(s, field), spot.x, spot.z, spot.r);
-    fm.noPaddockRoom = !aside;
-    if (!aside) return;
-    const P = G.RANCH.paddock;
-    // (whoever stands where it goes is moved out first: in front of it (the gate's side: the model's +z), else behind or
-    // to a side; if you can't be moved (sitting, nowhere to stand), it waits and tries again: never put down round you)
+    // (stage 2c2: the big one where the island has room for it, else today's)
+    for (const size of [PADDOCK_SIZES.big, PADDOCK_SIZES.small]) {
+      const isle = islandBeside(s, field, size);
+      const spot = await findFieldSpot(isle);
+      if (!still_() || anywhere(s)) return;
+      const aside = spot && fits(isle, spot.x, spot.z, spot.r);
+      if (!aside) continue;
+      fm.noPaddockRoom = false;
+      return void (await placeAt(s, fm, spot, aside, size, null, still_));
+    }
+    fm.noPaddockRoom = true;
+  }
+  // (put down at `spot`, this size, the island's own nature in its way moved aside, `old` (a paddock it takes the place of)
+  // removed; whoever stands where it goes moved out first (in front of it: the gate's side, the model's +z; else behind or
+  // to a side; if you can't be moved (sitting, nowhere to stand), it waits and tries again: never put down round you); the
+  // old one put back if the new one can't go down; Build's tray animals' homes under it moved clear (never removed))
+  async function placeAt(s, fm, spot, aside, size, old, still_) {
+    if (size === PADDOCK_SIZES.big) await s.ensure(BIG_PADDOCK);
+    if (!still_()) return false;
     const box = { x: spot.x - s.half, z: spot.z - s.half, r: spot.r };
     const you = game().me && game().me.spot && game().me.spot();
     if (you) {
       const p = into(box, you.x, you.z);
-      if (Math.abs(p.u) < P.w / 2 + 0.5 && Math.abs(p.v) < P.d / 2 + 0.5) {
-        const away = [[p.u, P.d / 2 + 1.2], [p.u, -(P.d / 2 + 1.2)], [P.w / 2 + 1.2, p.v], [-(P.w / 2 + 1.2), p.v]];
+      if (Math.abs(p.u) < size.w / 2 + 0.5 && Math.abs(p.v) < size.d / 2 + 0.5) {
+        const away = [[p.u, size.d / 2 + 1.2], [p.u, -(size.d / 2 + 1.2)], [size.w / 2 + 1.2, p.v], [-(size.w / 2 + 1.2), p.v]];
         const moved_ = away.some(([u, v]) => {
           const out = outOf(box, u, v);
           return game().me.goTo(out.x, out.z, box.r);
         });
-        if (!moved_) return void setTimeout(() => still_() && ensure(), 3000);
+        if (!moved_) return void setTimeout(() => still_() && ensure(), 3000), false;
       }
     }
     const moved = [];
     let added = false;
     s.hold(true);
     try {
+      if (old) s.remove(old);
       for (const t of aside) if (s.remove(t.e)) moved.push(t.e);
-      added = s.add({ a: PADDOCK, x: spot.x, z: spot.z, r: spot.r, w: P.w, ref: "r" });
-      if (!added) for (const e of moved) s.add(e);
-      // (Build's own tray animals whose homes are under it: their homes moved clear of it (never removed))
+      added = s.add({ a: size.model, x: spot.x, z: spot.z, r: spot.r, w: size.w, ref: "r" });
+      if (!added) {
+        for (const e of moved) s.add(e);
+        if (old) s.add(old);
+      }
       if (added)
         for (const e of (s.entries || []).filter((x) => /^animal\./.test(x.a))) {
           const p = into({ x: spot.x, z: spot.z, r: spot.r }, e.x, e.z);
-          if (Math.abs(p.u) > P.w / 2 + 0.3 || Math.abs(p.v) > P.d / 2 + 0.3) continue;
-          const out = outOf({ x: spot.x, z: spot.z, r: spot.r }, p.u, (p.v < 0 ? -1 : 1) * (P.d / 2 + 0.8));
+          if (Math.abs(p.u) > size.w / 2 + 0.3 || Math.abs(p.v) > size.d / 2 + 0.3) continue;
+          const out = outOf({ x: spot.x, z: spot.z, r: spot.r }, p.u, (p.v < 0 ? -1 : 1) * (size.d / 2 + 0.8));
           s.change(e, { x: out.x, z: out.z });
         }
     } finally {
       s.hold(false);
       s.finishChange();
     }
-    fm.noPaddockRoom = !added;
-    if (added) game().save.soon();
+    grown = null; // (put down: nothing to offer; not (you couldn't be moved, it didn't fit): looked for again)
+    if (added) {
+      game().save.soon();
+      syncSize(fm);
+    }
     draw();
+    return added;
+  }
+  // ----- Stage 2c2: making today's paddock the big one (the product owner: ask before moving it) -----
+  // (where it stands, if the big one fits there: changed in place (only nature moved aside); else, if it fits elsewhere
+  // beside the field, the Ranch view asks (`grown.offer`), a "Keep it here" kept on the device; looked for once a visit)
+  let grown = null; // ({ key, offer: spot and aside | null }): this visit's answer
+  let sizeSynced = "";
+  const kept = () => { try { return localStorage.getItem(KEEP_KEY) === "1"; } catch (problem) { return false; } };
+  async function grow(s, fm, field, still_) {
+    const e = entry();
+    if (!e) return;
+    const marked = (s.entries || []).filter(isPaddock);
+    // (an older page's small one put down beside a big one: the small one goes)
+    if (marked.some((x) => x.a === BIG_PADDOCK) && marked.some((x) => x.a === PADDOCK)) {
+      for (const x of marked.filter((m) => m.a === PADDOCK)) s.remove(x);
+      s.finishChange();
+      game().save.soon();
+    }
+    syncSize(fm);
+    if (entry().a === BIG_PADDOCK) return;
+    const key = (game().world ? game().world.id : "") + ":" + (s.entries || []).length;
+    if (grown && grown.key === key) return;
+    grown = { key, offer: null };
+    const { findFieldSpot, fits } = await import("../../land/farm-field.js");
+    if (!still_()) return;
+    const big = PADDOCK_SIZES.big;
+    const isle = islandBeside(s, field, big, e);
+    const here = fits(isle, e.x, e.z, e.r || 0);
+    if (here && here.every((t) => /^nature\./.test(t.a))) return void (await placeAt(s, fm, { x: e.x, z: e.z, r: e.r || 0 }, here, big, e, still_));
+    if (kept()) return;
+    const spot = await findFieldSpot(isle);
+    if (!still_()) return;
+    const aside = spot && fits(isle, spot.x, spot.z, spot.r);
+    if (aside) {
+      grown.offer = { spot, aside };
+      if (the.roomKnown) the.roomKnown();
+    }
+  }
+  // (the farm's saved size (update 90) made the island's, at home, once a visit; an older server (no `big`): nothing)
+  function syncSize(fm) {
+    const e = entry();
+    const r = fm && fm.data && fm.data.ranch;
+    if (!e || !r || r.big === undefined || !the.onHome()) return;
+    const big = e.a === BIG_PADDOCK;
+    if (Boolean(r.big) === big || sizeSynced === e.a) return;
+    sizeSynced = e.a; // (the farm's own `big` from the server's answer (w.call takes it in), never set here first)
+    the.w().call("farmPaddockSize", big, request()).catch(() => (sizeSynced = ""));
+  }
+  // (the Ranch view's question: Move it (put down there, the old one taken up) or Keep it here (remembered on the device))
+  async function moveBigger() {
+    const s = shown();
+    const fm = the.w().farm;
+    const e = entry();
+    const offer = grown && grown.offer;
+    if (!s || !e || !offer || e.a === BIG_PADDOCK) return false;
+    const me = the.island();
+    const still_ = () => me === the.island() && shown() === s && the.onHome() && game().mode !== "build";
+    grown.offer = null;
+    // (the room asked about checked again now (the stage review: something may have been put there since), else
+    // looked for again)
+    const field = the.fieldEntry();
+    if (!field) return false;
+    const { findFieldSpot, fits } = await import("../../land/farm-field.js");
+    const isle = islandBeside(s, field, PADDOCK_SIZES.big, e);
+    let spot = offer.spot;
+    let aside = fits(isle, spot.x, spot.z, spot.r);
+    if (!aside) {
+      spot = await findFieldSpot(isle);
+      aside = spot && fits(isle, spot.x, spot.z, spot.r);
+    }
+    if (!aside || !still_()) return void (grown = null), false;
+    return placeAt(s, fm, spot, aside, PADDOCK_SIZES.big, e, still_);
+  }
+  function keepHere(keep = true) {
+    try {
+      if (keep) localStorage.setItem(KEEP_KEY, "1");
+      else localStorage.removeItem(KEEP_KEY);
+    } catch (problem) {
+      /* (no storage: asked again next visit) */
+    }
+    if (grown) grown.offer = null;
+    if (!keep) grown = null;
   }
 
   // ----- The hay (at the trough's level) and the animals -----
@@ -217,8 +336,9 @@ export function makeRanch(the) {
   let keepSig = "";
   const decoBoxes = {};
   let frameNow = null;
-  let padBox = null;
-  let padAsked = false;
+  let sizeNow = "small"; // (stage 2c2: the drawn paddock's size: its layout)
+  const padBoxes = {}; // (each paddock model's box, by id: measured once each)
+  const padAsked = new Set();
   let merged = null; // ({ sig, id, template })
   let merging = "";
   let mergedN = 0;
@@ -271,23 +391,27 @@ export function makeRanch(the) {
     const sy = Math.round(level * 10) / 10;
     // (stage 5b2: at the paddock's own origin and scale, as the paddock's drawn (the room too); till its model's box is
     // known, by its box's middle)
+    sizeNow = sizeOf(e.a);
     const frame = paddockFrame(e, foot);
     const at = frame ? { x: frame.x, z: frame.z, k: frame.k } : { x: foot.x, z: foot.z, k: 1 };
-    const hay = level > 0 ? [{ id: "hay", model: HAY, x: at.x, y: foot.y0 + HAY_FLOOR * (frame ? frame.k : k) * (1 - sy), z: at.z, turn: foot.r, size: at.k, sy, still: true }] : [];
+    // (stage 2c2: the hay at the trough, moved with it in the big paddock (turned and scaled as the paddock is))
+    const [hu, hv] = shiftOf(sizeNow, "trough");
+    const hayAt = { x: at.x + (hu * Math.cos(foot.r) + hv * Math.sin(foot.r)) * at.k, z: at.z + (-hu * Math.sin(foot.r) + hv * Math.cos(foot.r)) * at.k };
+    const hay = level > 0 ? [{ id: "hay", model: HAY, x: hayAt.x, y: foot.y0 + HAY_FLOOR * (frame ? frame.k : k) * (1 - sy), z: hayAt.z, turn: foot.r, size: at.k, sy, still: true }] : [];
     // (stage 5a2: the room bought, drawn with the hay; stage 5b2: merged with the decorations had into one model (one draw
     // call, its one material), at the paddock's own origin and scale, as the paddock's drawn (the task review's m1))
     const step = roomStep(fm);
     decosNow = (r.decorations || []).filter((d) => DECO_MODEL[d]);
-    const room = frame && roomTemplate(step, decosNow);
+    const room = frame && roomTemplate(step, decosNow, sizeNow);
     // (the keep-outs changed (a decoration bought, the models' boxes loaded): an animal heading into one chooses again)
-    const outSig = step + "|" + decosNow.join() + "|" + Object.keys(decoBoxes).length + "|" + (frameNow ? frameNow.k.toFixed(4) : "");
+    const outSig = step + "|" + sizeNow + "|" + decosNow.join() + "|" + Object.keys(decoBoxes).length + "|" + (frameNow ? frameNow.k.toFixed(4) : "");
     if (outSig !== keepSig) {
       keepSig = outSig;
       const out = KEEP_OUT(step);
       if (herd) for (const a of herd.animals) if (!clearAt(out, a.tu, a.tv)) (a.tu = a.u), (a.tv = a.v), (a.rest = 0);
     }
     if (room) hay.push({ id: "room", model: room.id, template: room.template, x: frame.x, y: foot.y0, z: frame.z, turn: foot.r, size: frame.k, sy: 1, still: true });
-    const sig = footKeyNow + "|" + (level > 0 ? sy : 0) + "|" + k.toFixed(2) + "|" + step + "|" + (room ? room.id : "") + "|" + (frame ? frame.k.toFixed(4) : "");
+    const sig = footKeyNow + "|" + e.a + "|" + (level > 0 ? sy : 0) + "|" + k.toFixed(2) + "|" + step + "|" + (room ? room.id : "") + "|" + (frame ? frame.k.toFixed(4) : "");
     if (sig !== haySig) {
       haySig = sig;
       hayFoot = foot;
@@ -301,11 +425,13 @@ export function makeRanch(the) {
   // (the paddock's frame as drawn: its scale and origin, from its model's box (footOf gives its box's middle); the
   // decorations' keep-out boxes in it; null till its model's loaded, then drawn again)
   function paddockFrame(e, f) {
+    const padBox = padBoxes[e.a];
     if (!padBox) {
-      if (assets && !padAsked) {
-        padAsked = true;
-        assets.template(e.a).then((t) => ((padBox = t.box.clone()), (haySig = ""), draw()), () => (padAsked = false));
+      if (assets && !padAsked.has(e.a)) {
+        padAsked.add(e.a);
+        assets.template(e.a).then((t) => ((padBoxes[e.a] = t.box.clone()), (haySig = ""), draw()), () => padAsked.delete(e.a));
       }
+      frameNow = null;
       return null;
     }
     const k = f.hx / ((padBox.max.x - padBox.min.x) / 2) || 1;
@@ -317,9 +443,13 @@ export function makeRanch(the) {
   // (the room's model and the decorations had, merged into one template: one shape for every part sharing the room's
   // material and attributes (a part that doesn't, drawn on its own, said in the console); a new id each (draw.js keeps
   // boxes by id); the one before drawn till this one's ready)
-  function roomTemplate(step, decos) {
-    const ids = [ROOM_MODEL[step]].concat(decos.map((d) => DECO_MODEL[d])).filter(Boolean);
-    const sig = ids.join("+");
+  function roomTemplate(step, decos, size) {
+    // (stage 2c2: the room's pieces and the decorations, each moved to its spot for the paddock's size (SHIFT: u along
+    // the model's x, v its z))
+    const pieces = (ROOM_PIECES[step] || []).map((p) => [PIECE_MODEL[p], p]).concat(decos.map((d) => [DECO_MODEL[d], d])).filter((x) => x[0]);
+    const ids = pieces.map((x) => x[0]);
+    const moves = pieces.map((x) => shiftOf(size, x[1]));
+    const sig = ids.length ? size + ":" + ids.join("+") : "";
     if (!sig) return null;
     if (merged && merged.sig === sig) return merged;
     if (merging !== sig && assets) {
@@ -328,7 +458,7 @@ export function makeRanch(the) {
         if (merging !== sig || !assets) return;
         for (let i = 0; i < ids.length; i++) if (ts[i].box) decoBoxes[ids[i]] = [ts[i].box.min.x, ts[i].box.min.y, ts[i].box.min.z, ts[i].box.max.x, ts[i].box.max.y, ts[i].box.max.z];
         if (merged) oldShapes.push(...merged.template.shapes);
-        merged = Object.assign({ sig, id: "ranch.room:" + ++mergedN }, { template: mergeTemplates(ts) });
+        merged = Object.assign({ sig, id: "ranch.room:" + ++mergedN }, { template: mergeTemplates(ts, moves) });
         haySig = "";
         draw();
       }, () => (merging = ""));
@@ -502,7 +632,8 @@ export function makeRanch(the) {
   }
   // (what the animals keep out of: the trough, the huts by the room bought, and (stage 5b2) each decoration on the ground
   // the farm shown has, by its built box in the paddock's frame (paddock-places.js))
-  const KEEP_OUT = (room) => keepOut(room, decosNow, decoBoxes, frameNow);
+  const KEEP_OUT = (room) => keepOut(room, decosNow, decoBoxes, frameNow, sizeNow);
+  const RESTS = (room) => rests(room, sizeNow);
   // (a spot in the paddock clear of what's in it, reached by a clear walk from `from` (when given): a and b from 0 to 1,
   // else at random)
   function spotIn(limU, limV, room, a, b, from) {
@@ -912,9 +1043,22 @@ export function makeRanch(the) {
       if (room === undefined && !checking) checkRoom();
       return room === undefined ? "checking" : room;
     },
+    // (stage 2c2: making the paddock the big one: "big" (it is), "offer" (it fits elsewhere beside the field: the Ranch
+    // view asks), "kept" (Keep it here said on this device; it can still be asked for), or null (no room, or not home))
+    bigger: () => {
+      const e = entry();
+      if (!e || !the.onHome()) return null;
+      if (e.a === BIG_PADDOCK) return "big";
+      if (grown && grown.offer) return "offer";
+      return kept() ? "kept" : null;
+    },
+    moveBigger,
+    keepHere,
+    askAgain: () => (keepHere(false), (placing || Promise.resolve()).then(() => ensure())),
     forgetRoom() {
       room = undefined;
       roomKey = "";
+      grown = null; // (stage 2c2: room for a bigger paddock looked for again too (Build moved things))
     },
     draw,
     start(a) {
@@ -1007,6 +1151,7 @@ export function makeRanch(the) {
         decorations: decosNow.slice(),
         merged: merged ? { sig: merged.sig, parts: merged.template.parts.length } : null,
         keepOut: hasPaddock(the.shownFarm()) ? KEEP_OUT(roomStep(the.shownFarm())).length : 0,
+        size: entry() ? sizeOf(entry().a) : null, // (stage 2c2: the paddock's size drawn)
       };
     },
   };

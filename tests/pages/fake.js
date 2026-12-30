@@ -132,6 +132,7 @@ const FAKE_FARM = {
   // { paddock (ms), trough, settled_at, trough_out, animals: [{ id, kind, name, favourite, grown_at, place, progress,
   // goods }] } or null; settled with grow.js's ranchSettle, as update 49's farm_ranch_settle -----
   ranchOff: () => Boolean(FB.farmRanchOff || FAKE_FARM.specialOff()),
+  paddockSizeOff: () => Boolean(FB.farmPaddockSizeOff || FAKE_FARM.ranchOff()), // (update 90: the big paddock's flag and call)
   ranchCheck() {
     if (FAKE_FARM.ranchOff()) throw new Error("Could not find the function public.farm_buy_paddock in the schema cache");
   },
@@ -706,13 +707,13 @@ const FAKE_FARM = {
   placesOf: (f) => FAKE_FARM.G.roomOf(FAKE_FARM.ranch2Off() ? 0 : (f.ranch && f.ranch.room) || 0),
   settle(f) {
     if (!f.ranch || FAKE_FARM.ranchOff()) return;
-    const kept = { paddock: f.ranch.paddock, room: f.ranch.room || 0 }; // (the settle's state has no paddock or room: kept)
+    const kept = { paddock: f.ranch.paddock, room: f.ranch.room || 0, big: Boolean(f.ranch.big) }; // (the settle's state has no paddock, room or size (update 90): kept)
     if (!FAKE_FARM.mosquitoOff()) for (const a of f.ranch.animals) if (a.half === undefined) Object.assign(a, { half: 0, mosquito_at: null, mosquito_pulled: null, clouded: false }); // (update 61's columns)
     f.ranch = Object.assign(kept, FAKE_FARM.G.ranchSettle(f.ranch, FAKE_FARM.G.kindRates({ kinds: FAKE_FARM.rows.ranch.kinds }), FAKE_FARM.now() / 1000));
   },
   // (update 57: each animal's waiting brush (`brushed`; who only to the owner, "A friend" when they've blocked them) and the
   // goods made after one (`boosted`); before it (FB.farmBrushOff) neither)
-  ranchJson: (f, owner, viewer) => (FAKE_FARM.ranchOff() ? undefined : f.ranch ? JSON.parse(JSON.stringify({ paddock: new Date(f.ranch.paddock).toISOString(), trough: f.ranch.trough, settled_at: f.ranch.settled_at, trough_out: f.ranch.trough_out, room: FAKE_FARM.placesOf(f), ...(FAKE_FARM.premiumOff() ? {} : { coats: (f.unlocks || []).filter((u) => (FAKE_FARM.rows.coats || []).some((c) => c.id === u)).sort() }), animals: f.ranch.animals.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.id - b.id).map((a) => (FAKE_FARM.brushOff() ? Object.fromEntries(Object.entries(a).filter(([k]) => !["brushed_by", "boosted", "brushed"].includes(k))) : Object.assign({}, a, { brushed: Boolean(a.brushed_by), brushed_by: a.brushed_by && (viewer || FB.me.id) === (owner || FB.me.id) ? (FAKE_FARM.blockedBetween(owner || FB.me.id, a.brushed_by) ? "A friend" : FAKE_FARM.name(a.brushed_by)) : null, boosted: a.boosted || 0 }, FAKE_FARM.mosquitoOff() ? {} : { mosquito_at: a.mosquito_at === undefined ? null : a.mosquito_at, mosquito_pulled: a.mosquito_pulled === undefined ? null : a.mosquito_pulled, mosquito_by: a.mosquito_friend && (viewer || FB.me.id) === (owner || FB.me.id) ? (FAKE_FARM.blockedBetween(owner || FB.me.id, a.mosquito_friend) ? "A friend" : FAKE_FARM.name(a.mosquito_friend)) : null, mosquito_mine: Boolean(a.mosquito_friend && a.mosquito_friend === (viewer || FB.me.id)), clouded: Boolean(a.clouded), half: a.half || 0 }))).map((a) => (delete a.mosquito_friend, delete a.mosquito_pay, a)), decorations: FAKE_FARM.decosOff() ? undefined : FAKE_FARM.decoRows().map((d) => d.id).filter((id) => (f.decos || []).includes(id)), brushes: FAKE_FARM.brushOff() ? undefined : true })) : null),
+  ranchJson: (f, owner, viewer) => (FAKE_FARM.ranchOff() ? undefined : f.ranch ? JSON.parse(JSON.stringify({ paddock: new Date(f.ranch.paddock).toISOString(), trough: f.ranch.trough, settled_at: f.ranch.settled_at, trough_out: f.ranch.trough_out, room: FAKE_FARM.placesOf(f), ...(FAKE_FARM.premiumOff() ? {} : { coats: (f.unlocks || []).filter((u) => (FAKE_FARM.rows.coats || []).some((c) => c.id === u)).sort() }), animals: f.ranch.animals.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.id - b.id).map((a) => (FAKE_FARM.brushOff() ? Object.fromEntries(Object.entries(a).filter(([k]) => !["brushed_by", "boosted", "brushed"].includes(k))) : Object.assign({}, a, { brushed: Boolean(a.brushed_by), brushed_by: a.brushed_by && (viewer || FB.me.id) === (owner || FB.me.id) ? (FAKE_FARM.blockedBetween(owner || FB.me.id, a.brushed_by) ? "A friend" : FAKE_FARM.name(a.brushed_by)) : null, boosted: a.boosted || 0 }, FAKE_FARM.mosquitoOff() ? {} : { mosquito_at: a.mosquito_at === undefined ? null : a.mosquito_at, mosquito_pulled: a.mosquito_pulled === undefined ? null : a.mosquito_pulled, mosquito_by: a.mosquito_friend && (viewer || FB.me.id) === (owner || FB.me.id) ? (FAKE_FARM.blockedBetween(owner || FB.me.id, a.mosquito_friend) ? "A friend" : FAKE_FARM.name(a.mosquito_friend)) : null, mosquito_mine: Boolean(a.mosquito_friend && a.mosquito_friend === (viewer || FB.me.id)), clouded: Boolean(a.clouded), half: a.half || 0 }))).map((a) => (delete a.mosquito_friend, delete a.mosquito_pay, a)), decorations: FAKE_FARM.decosOff() ? undefined : FAKE_FARM.decoRows().map((d) => d.id).filter((id) => (f.decos || []).includes(id)), brushes: FAKE_FARM.brushOff() ? undefined : true, big: FAKE_FARM.paddockSizeOff() ? undefined : Boolean(f.ranch.big) })) : null),
   brushOff: () => Boolean(FB.farmBrushOff || FAKE_FARM.looksOff()),
   // (update 58 (stage 5c2): FB.farmTrickRewardsOff before it (implied by the older switches): tricks that reward both,
   // their times on the plot (p.tricks: [{ n, at, pulled (ms), kind, friend, pay }]), a held crop slowed)
@@ -2374,6 +2375,18 @@ Object.assign(Server, {
     FAKE_FARM.pay(f, "gold", -P.price, "The paddock");
     f.ranch = { paddock: FAKE_FARM.now(), trough: P.start * FAKE_FARM.G.RANCH.unit, settled_at: Math.floor(FAKE_FARM.now() / 1000), trough_out: null, animals: [] };
     FAKE_FARM.merchantOpen(f); // (update 51: the merchant's first day counted, its first visit fixed)
+    return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
+  },
+  // (update 90: whether your paddock is the big one: set by the page when it puts the paddock down or grows it)
+  async farmPaddockSize(big, req) {
+    if (FAKE_FARM.paddockSizeOff()) throw new Error("Could not find the function public.farm_paddock_size(big, req) in the schema cache");
+    FB.calls = (FB.calls || []).concat([["farmPaddockSize", Boolean(big)]]);
+    await FAKE_FARM.load();
+    const f = FAKE_FARM.farm();
+    const old = FAKE_FARM.answered(f, req);
+    if (old) return old;
+    if (!f.ranch) throw new Error("Get the paddock first: it comes from the Shop's Ranch tab.");
+    f.ranch.big = Boolean(big);
     return FAKE_FARM.answer(f, req, FAKE_FARM.json(f));
   },
   async farmBuyAnimal(kind, req) {

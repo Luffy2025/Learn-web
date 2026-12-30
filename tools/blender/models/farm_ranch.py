@@ -79,28 +79,35 @@ def r_(rect):
     return fk.inset(rect, 2)
 
 
-def paddock():
+BIG = (9.6, 7.6)  # (stage 2c2: the big paddock, where the island has room: paddock-places.js PADDOCK_SIZES)
+
+
+def paddock(name="farm_paddock", W=W, D=D, budget=4000):
     """The paddock in the farm rework's storybook look (stage 2c): the same size, fence, gate, trough and shelter's place,
     its wood rounded and painted (grain, worn edges), packed earth with small stones, soft straw, and the shelter a
     storybook hut: plank walls, a rounded roof of soft red tiles, a ridge cap (the weathervane stands on it, 1.05 m up),
-    its front open up to the roof (the animals walk in) and a little window in its side. One material, paddock_own."""
+    its front open up to the roof (the animals walk in) and a little window in its side. One material, paddock_own.
+    Stage 2c2: at either size (W x D): the big one's trough and shelter at the same edge and corner, moved out with them;
+    the fence the same height, a post about every 0.96 m; its floor in more pieces and more straw (the same density)."""
     k.empty_scene()
     rng = random.Random(71)
     mat = shaded_material("paddock_own", paddock_picture())
     mat.use_backface_culling = True
-    sh = Sheet("farm_paddock")
+    sh = Sheet(name)
     hx, hy = W / 2, D / 2
+    big = W > 6
     # (the floor: packed earth, a hair over the ground, its edge fading down to it)
     def floor(x, y):
         e = min(hx - 0.05 - abs(x), hy - 0.05 - abs(y))
         return 0.004 + 0.026 * min(1.0, max(0.0, e) / 0.15) + 0.003 * math.sin(3 * x + 2 * y)
     fx0, fy0, fx1, fy1 = -hx + 0.05, -hy + 0.05, hx - 0.05, hy - 0.05
-    for i in range(4):  # (in 4 x 4 pieces, each the whole earth band: its clods kept their size)
-        for j in range(4):
-            fk.surface(sh, fx0 + (fx1 - fx0) * i / 4, fy0 + (fy1 - fy0) * j / 4, fx0 + (fx1 - fx0) * (i + 1) / 4, fy0 + (fy1 - fy0) * (j + 1) / 4,
+    nf = 8 if big else 4
+    for i in range(nf):  # (in 4 x 4 pieces (8 x 8 in the big one), each the whole earth band: its clods kept their size)
+        for j in range(nf):
+            fk.surface(sh, fx0 + (fx1 - fx0) * i / nf, fy0 + (fy1 - fy0) * j / nf, fx0 + (fx1 - fx0) * (i + 1) / nf, fy0 + (fy1 - fy0) * (j + 1) / nf,
                        floor, r_(P_EARTH), nx=3, ny=3, shade=(1.0, 0.8))
     # (clumps of loose straw strewn about: a few thin strands each, lying every which way)
-    for i in range(12):
+    for i in range(28 if big else 12):
         x, y = rng.uniform(-hx + 0.4, hx - 0.4), rng.uniform(-hy + 0.4, hy - 0.4)
         for j in range(3):
             a = rng.uniform(0, math.pi)
@@ -116,12 +123,13 @@ def paddock():
 
     def posts(x0, y0, x1, y1, n):
         return [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n + 1)]
-    sides = [((-hx, -hy), (hx, -hy), 5), ((hx, -hy), (hx, hy), 4), ((hx, hy), (-hx, hy), 5), ((-hx, hy), (-hx, -hy), 4)]
+    nx, ny = round(W / 0.96), round(D / 0.96)  # (5 and 4 in the small one, 10 and 8 in the big)
+    sides = [((-hx, -hy), (hx, -hy), nx), ((hx, -hy), (hx, hy), ny), ((hx, hy), (-hx, hy), nx), ((-hx, hy), (-hx, -hy), ny)]
     placed = set()
     for (x0, y0), (x1, y1), n in sides:
         for x, y in posts(x0, y0, x1, y1, n):
             key = (round(x, 2), round(y, 2))
-            if key in placed:
+            if key in placed or (abs(y + hy) < 1e-6 and abs(x) < gate / 2 - 0.01):  # (none in the gate's gap)
                 continue
             placed.add(key)
             fk.beam(sh, (x, y, 0.0), (x + rng.uniform(-0.012, 0.012), y + rng.uniform(-0.012, 0.012), 0.9), POST, POST, r_(P_WOOD), seed=len(placed), **post)
@@ -149,16 +157,15 @@ def paddock():
     for sy in (-1, 1):
         fk.beam(sh, (tx - 0.155, ty + sy * 0.525, 0.24), (tx + 0.155, ty + sy * 0.525, 0.24), 0.05, 0.2, r_(P_DARK), **box)
         fk.beam(sh, (tx - 0.15, ty + sy * 0.45, 0.05), (tx + 0.15, ty + sy * 0.45, 0.05), 0.06, 0.1, r_(P_WOOD), **box)
-    shelter(sh)
+    shelter(sh, W / 2 - 0.75, D / 2 - 0.62)
     sh.done(mat)
     # (its collision, by hand: one box over it from the ground to head height)
     k.collide_box((W, D + 0.2, 1.7), at=(0, -0.1, 0))
-    k.finish("farm_paddock", opts, budget=4000, smooth_angle=40, keep_origin=True)
+    k.finish(name, opts, budget=budget, smooth_angle=40, keep_origin=True)
 
 
-# (the shelter: farm_ranch2.py's weathervane stands on its ridge (1.05 m up) and the red lanterns hang just in front of its
-# roof's front edge (0.53 m in front of its middle): both kept)
-SH_X, SH_Y = W / 2 - 0.75, D / 2 - 0.62
+# (the shelter, in the paddock's back right corner (W / 2 - 0.75, D / 2 - 0.62): farm_ranch2.py's weathervane stands on
+# its ridge (1.05 m up) and the red lanterns hang just in front of its roof's front edge (0.53 m in front of its middle))
 SH_HALF = (0.57, 0.42)       # (its walls, half across and half deep (the back wall at +0.42))
 ROOF_HALF = (0.68, 0.53)     # (its roof, half across and half deep)
 WALL_H = 0.75
@@ -172,8 +179,7 @@ def roof_z(dx):
     return EAVE + (RIDGE - EAVE) * (1 - f ** 1.6)
 
 
-def shelter(sh):
-    x0, y0 = SH_X, SH_Y
+def shelter(sh, x0, y0):
     wx, wy = SH_HALF
     plank = dict(r=0.3, segs=2, corner=2, shade=(1.0, 0.72), wobble=0.004)
     # (plank walls: three planks up the back and each side; posts at its corners)
@@ -339,6 +345,7 @@ def egg(duck_egg=False):
 
 
 paddock()
+paddock("farm_paddock_big", *BIG, budget=6000)
 hay()
 duck()
 grass()

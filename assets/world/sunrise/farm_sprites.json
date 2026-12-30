@@ -1195,6 +1195,150 @@
    669
   ]
  },
+ "paddock_big": {
+  "az": 45.0,
+  "el": 42.0,
+  "w": 13.2229,
+  "h": 9.38142,
+  "files": {
+   "full": "farm_paddock_big_full.webp",
+   "half": "farm_paddock_big_half.webp",
+   "none": "farm_paddock_big_none.webp"
+  },
+  "rooms": {
+   "1": "farm_paddock_big_room1.webp",
+   "2": "farm_paddock_big_room2.webp",
+   "3": "farm_paddock_big_room3.webp"
+  },
+  "decos": {
+   "scarecrow": "farm_paddock_big_deco_scarecrow.webp",
+   "weathervane": "farm_paddock_big_deco_weathervane.webp",
+   "lanterns_red": "farm_paddock_big_deco_lanterns_red.webp",
+   "water_tub": "farm_paddock_big_deco_water_tub.webp",
+   "bench": "farm_paddock_big_deco_bench.webp",
+   "bunting": "farm_paddock_big_deco_bunting.webp",
+   "paper_moons": "farm_paddock_big_deco_paper_moons.webp",
+   "flower_box": "farm_paddock_big_deco_flower_box.webp"
+  },
+  "deco_order": [
+   "scarecrow",
+   "weathervane",
+   "lanterns_red",
+   "water_tub",
+   "bench",
+   "bunting",
+   "paper_moons",
+   "flower_box"
+  ],
+  "deco_boxes": {
+   "scarecrow": [
+    560,
+    152,
+    587,
+    194
+   ],
+   "weathervane": [
+    791,
+    291,
+    807,
+    315
+   ],
+   "lanterns_red": [
+    759,
+    327,
+    783,
+    348
+   ],
+   "water_tub": [
+    645,
+    468,
+    678,
+    497
+   ],
+   "bench": [
+    58,
+    262,
+    97,
+    305
+   ],
+   "bunting": [
+    37,
+    263,
+    127,
+    325
+   ],
+   "paper_moons": [
+    443,
+    526,
+    495,
+    575
+   ],
+   "flower_box": [
+    317,
+    450,
+    346,
+    476
+   ]
+  },
+  "px": [
+   900,
+   639
+  ]
+ },
+ "paddock_layout": {
+  "trough": [
+   -2.4,
+   0
+  ],
+  "shelter": [
+   2.4,
+   -1.9
+  ],
+  "leanto": [
+   2.4,
+   -1.9
+  ],
+  "barn": [
+   -2.4,
+   -1.9
+  ],
+  "shelter2": [
+   2.4,
+   1.9
+  ],
+  "flower_box": [
+   0.48,
+   1.9
+  ],
+  "water_tub": [
+   2.4,
+   0
+  ],
+  "bench": [
+   -2.4,
+   1.9
+  ],
+  "bunting": [
+   -2.4,
+   1.9
+  ],
+  "scarecrow": [
+   0,
+   -1.9
+  ],
+  "weathervane": [
+   2.4,
+   -1.9
+  ],
+  "lanterns_red": [
+   2.4,
+   -1.9
+  ],
+  "paper_moons": [
+   2.4,
+   1.9
+  ]
+ },
  "bubbles": {
   "file": "farm_bubbles.webp",
   "px": [

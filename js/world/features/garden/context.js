@@ -105,6 +105,8 @@ export function createFarm(services, hooks = {}) {
   // farm_sprites.py); none (no connection…): the coloured rounds stay)
   let spritesComing = null; // (asked twice at once: one fetch)
   w.loadSprites = () => (spritesComing = spritesComing || fetchSprites().finally(() => (spritesComing = null)));
+  // (a paddock's pictures (farm_sprites.json's "paddock" or "paddock_big"): their addresses, the rooms' and decorations')
+  const padLook = (p) => Object.assign(Object.fromEntries(Object.entries(p.files).map(([k, f]) => [k, sprites.base + f + VERSION])), { rooms: Object.fromEntries(Object.entries(p.rooms || {}).map(([n, f]) => [n, sprites.base + f + VERSION])), decos: Object.fromEntries(Object.entries(p.decos || {}).map(([n, f]) => [n, sprites.base + f + VERSION])), deco_order: p.deco_order || [], deco_boxes: p.deco_boxes || {}, px: p.px || [1, 1] });
   async function fetchSprites() {
     const at = services().assetsBase;
     if (sprites || !at) return;
@@ -334,11 +336,17 @@ export function createFarm(services, hooks = {}) {
     seeIt: hooks.seeIt ? () => hooks.seeIt() : null,
     bedRoom: () => (hooks.bedRoom ? hooks.bedRoom() : null),
     paddockRoom: () => (hooks.paddockRoom ? hooks.paddockRoom() : null), // (stage 5a1: room beside the field for the paddock?)
+    // (the farm rework, stage 2c2: World's hooks for making the paddock the big one (none on the Dashboard's window))
+    paddockBigger: () => (hooks.paddockBigger ? hooks.paddockBigger() : null),
+    paddockMove: () => (hooks.paddockMove ? hooks.paddockMove() : Promise.resolve(false)),
+    paddockKeep: () => (hooks.paddockKeep ? hooks.paddockKeep() : null),
+    paddockAsk: () => (hooks.paddockAsk ? hooks.paddockAsk() : Promise.resolve()),
     field: () => ({
       bigbed: sprites && sprites.bigbed ? { picture: sprites.base + sprites.bigbed.file + VERSION, foot: sprites.bigbed.foot, giants: Object.fromEntries(Object.entries(sprites.bigbed.giants).map(([id, f]) => [id, sprites.base + f + VERSION])) } : null,
       picture: sprites && sprites.field ? sprites.base + sprites.field.file + VERSION : null,
       // (stage 5a1: the paddock slantwise, its hay full, half and none)
-      paddock: sprites && sprites.paddock ? Object.assign(Object.fromEntries(Object.entries(sprites.paddock.files).map(([k, f]) => [k, sprites.base + f + VERSION])), { rooms: Object.fromEntries(Object.entries(sprites.paddock.rooms || {}).map(([n, f]) => [n, sprites.base + f + VERSION])), decos: Object.fromEntries(Object.entries(sprites.paddock.decos || {}).map(([n, f]) => [n, sprites.base + f + VERSION])), deco_order: sprites.paddock.deco_order || [], deco_boxes: sprites.paddock.deco_boxes || {}, px: sprites.paddock.px || [1, 1] }) : null, // (stage 5a2: and the room's pictures, laid over it; 5b2: the decorations')
+      paddock: sprites && sprites.paddock ? padLook(sprites.paddock) : null, // (stage 5a2: and the room's pictures, laid over it; 5b2: the decorations')
+      paddock_big: sprites && sprites.paddock_big ? padLook(sprites.paddock_big) : null, // (the farm rework, stage 2c2: the big paddock's)
       // (stage 5a2: the bubbles' atlas: its address, its slots (a good's id → its slot) and how many: the sheet's own)
       bubbles: sprites && sprites.bubbles ? { url: sprites.base + sprites.bubbles.file + VERSION, n: Math.round(sprites.bubbles.px[0] / sprites.bubbles.slot), slots: sprites.bubbles.slots } : null,
       metres: (sprites && sprites.metres) || null,

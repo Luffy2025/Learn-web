@@ -20,7 +20,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 2a: the benchmark | T2.1 ☑ · T2.2 ☑ · T2.3 ☑ · T2.4 ☑ · T2.5 ☑ (the chicken; the hut in 2c) · T2.6 ☑ | ☑ (approved 30 Dec) |
 | 2b: the benchmark into the game | T2b.1 ☑ · T2b.2 ☑ · T2b.3 ☑ · T2b.4 ☑ · T2b.5 ☑ | ☑ |
 | 2c: the paddock | T2c.1 ☑ · T2c.2 ☑ · T2c.3 ☑ · T2c.4 ☑ | ☑ |
-| 2c2: the paddock twice as big where it fits | (tasks after the product owner's go on the plan) | ☐ |
+| 2c2: the paddock twice as big where it fits | T2c2.1 ☑ · T2c2.2 ☑ · T2c2.3 ☑ · T2c2.4 ☑ · T2c2.5 ☑ · T2c2.6 ☑ | ☑ |
 | 2d: the rest of the field and buildings | T2d.1 ☐ · T2d.2 ☐ · T2d.3 ☐ · T2d.4 ☐ | ☐ |
 
 ## Stage 1: the screens (the task review taken in)
@@ -250,6 +250,88 @@ belong to stages 3 and 4 but are done and approved: they ship now (stage 3's bat
 - **Done when**: the ranch's page tests, steps83's draw calls, `npm run check`, collide report; looked at by me.
   **Stop**: the stage review, fixes, pushed.
 
+## Stage 2c2: the paddock twice as big where it fits (the product owner's go, 31 December 2026: no more animals; ask before moving)
+
+The plan: the PRD's "Stage 2c2". The layout (its one source): each thing in the paddock belongs to a corner or edge, and in
+the big paddock (9.6 × 7.6 m) it moves out with it by half the difference (2.4 m along, 1.9 m across), never stretched:
+written as (u, v) in the paddock's walking metres (paddock-places.js: u along, v across, the gate at +v, so back is
+−v; Blender's y is −v): the trough and its hay left (−2.4, 0); the shelter, the lean-to, the weathervane and the lanterns
+back right (+2.4, −1.9); the hay barn back left (−2.4, −1.9); the second shelter front right (+2.4, +1.9); the flower box
+(+0.48, +1.9: half a post along, between the 0.96 and 1.92 posts); the water tub right (+2.4, 0); the bench and the
+bunting front left (−2.4, +1.9); the paper moons front right (+2.4, +1.9); the scarecrow back (0, −1.9). The gate stays in
+the front's middle with no post in its gap; the fence the same height, a post about every 0.96 m (the bunting's posts
+fall on them). The big model: budget 6,000 triangles, 28 straw clumps (the small one's density), its floor in 8 × 8.
+
+### T2c2.1 The models
+- **Change**: `farm_ranch.py`'s paddock built at either size (`farm_paddock` 4.8 × 3.8 as now; `farm_paddock_big` 9.6 ×
+  7.6: its trough and shelter moved out as above, its own collision box over it to 1.7 m, one material); `farm_ranch2.py`'s
+  room split into its three pieces (`farm_paddock_leanto`, `farm_paddock_barn`, `farm_paddock_shelter2`: the same shapes
+  at the small paddock's spots, `room_own`), the old `farm_paddock_room1..3` kept for pages from before; the
+  registry's lines (the big one `w` 9.6) and collision.
+- **Done when**: built within budgets; `node tools/collide.mjs` then `--report`; the small paddock's box as before.
+
+### T2c2.2 The layout and the 3D
+- **Change**: `paddock-places.js` gets the layout: `PADDOCK_SIZES` (small, big: the model, w, d), `SHIFT[size][piece]`
+  (the offsets above), `ROOM_PIECES` by step, and `HUTS`/`RESTS`/`KEEP_OUT` taking the size (each spot moved by its
+  piece's offset). `ranch.js`: either id is the paddock (`isPaddock`, `entry`, `anywhere`, `paddockModels` from the farm's
+  `big`); the paddock's box measured per model (again when the id changes); the hay and each room piece and decoration
+  drawn moved by its offset (merged as now: `mergeTemplates` with each template's parts moved); the size passed where
+  `G.RANCH.paddock` is used today; an extra small `ref:"r"` paddock removed when a big one is there. `index.js`: Build's
+  `isFarmBed` and the early fetch take both. The size in every cache's signature (the merged room's, the hay's, the
+  keep-outs'), and the paddock's box, frame and merged room let go when the id changes. `mergeTemplates` takes an
+  optional move for each template (its parts and box moved; the field decorations pass none). The hay: its offset turned
+  by the paddock's turn and scaled by its frame, as the frame's own middle is (no big hay model: the PRD's dropped).
+- **Done when**: on a big paddock the herd wanders the whole of it, rests in the shelters, keeps out of the trough and
+  huts; the ranch's draw calls as now (steps96/97/99).
+
+### T2c2.3 Putting it down, growing it, asking
+- **Change**: `ranch.js`: a new paddock goes down big where `findFieldSpot` finds room for 9.6 × 7.6 (the paddock held
+  out of the island's things), else small. A small one, when you're home and not building: the big one where it stands
+  if it fits there (only nature moved aside): the same middle and turn, the small one removed and the big one added (the
+  small one put back if that fails), you and Build's animals' homes moved clear as when it's put down; else, if a big one fits elsewhere beside the field, the
+  Ranch view asks once ("Your paddock can be twice as big beside your field: move it there?" Move it / Keep it here), a
+  "Keep it here" remembered on the device (`sunrise-paddock-keep`), with a small "Make it twice as big" on the Ranch
+  view's paddock line after it; no room anywhere: not looked for again this visit. Moving: as putting it down (you moved
+  out of its way, Build's animals' homes moved clear). The question only in World, at home (never the Dashboard's
+  window); "Keep it here" is kept on the device (another device asks once more). The farm's `big` set (T2c2.4) when the
+  island's paddock and it disagree, at home, at most once a visit; an older server (no `big`, no call) changes nothing.
+- **Done when**: a new paddock on a roomy island is big, on the starter island small; a small one grows in place, or is
+  asked about and moved, or kept; steps96.
+
+### T2c2.4 Saved with the farm (done first: T2c2.2 and T2c2.3 read and set it)
+- **Change**: update 90: `farm_farms.paddock_big boolean not null default false`; `farm_ranch_json` (a copy of the
+  latest) with `big`; `farm_paddock_size(req text, big boolean)` (yours, with a paddock: sets it); setup.sql;
+  `node tools/migrations.mjs`. `server.js` `farmPaddockSize(big)`; `fake.js` the same (`big` in `ranchJson`, a
+  `paddockSizeOff` switch for before update 90); the refusal's words passed through to the page ("Get the paddock
+  first…"). The Shop's paddock line: "twice as big where your island has room".
+- **Done when**: `node tests/sql/garden.mjs` (set, read back, refused without a paddock); garden.mjs's update checks.
+
+### T2c2.5 The Ranch view's pictures
+- **Change**: `farm_sprites.py` renders both sizes from the same layout (the table it used written into
+  farm_sprites.json and compared with paddock-places.js by garden.mjs; Blender's y = −v): `paddock` as now and
+  `paddock_big` (its own camera framing, the files, the rooms by step from the pieces moved, the decorations moved and
+  their boxes, the "hidden by a hut" check with the big room); `context.js` picks the farm shown's (`ranch.big`); a
+  friend's farm by theirs.
+- **Done when**: the Ranch view shows each size with its room and decorations laid right (looked at by me); steps97/99.
+
+### T2c2.6 Checks and docs
+- **Change**: garden.mjs: the decorations', huts' and rests' spots against the built boxes for both sizes; the placing
+  test for the big size on the default home island (makePersonalLand with no island plan: what players have) and the
+  meadows (fits), and the starter pieces alone (no room: small there); steps96 (the page tests' home is the default
+  island: a big one put down; a small one there grown in place; asked and moved); BLENDER.md, the PRD's Result.
+- **Done when**: garden.mjs, tests/sql, steps96/97/99, `npm run check`, the walk map, collision report. **Stop**: the stage
+  review, fixes, pushed (the version stamp 2027-09-30).
+
+**Its task review (31 December 2026):** no Blocker, 6 Major, 7 Minor, all taken in: no post in the gate's gap and the
+flower box moved half a post (one stood through it); the offsets' signs written down; growing in place a remove, add and
+put back, you moved clear; the size in the caches and the box measured again; who gets it: the review found every home
+is the default island (no island plan), and the PRD's "no room on the starter island" had been measured on its pieces
+alone: measured again on the real default island, the big one fits beside the field (7 to 10 m off, with the big bed
+before it), so nearly everyone gets it and the page tests reach it. Also: the hay moved, not a model; `mergeTemplates`'s
+move optional; the database first; an older server and the fake; the pictures' own framing and table in the JSON; the
+big model's budget; the question only in World; old pages (an old page in Build can still delete a big paddock or put down
+a small one: the new page removes the small one; nature it moved aside stays moved).
+
 ## Stage 2d: the rest of the field and buildings
 
 ### T2d.1 The farm things for Build and the trophies
@@ -312,3 +394,6 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
   The stage review: 1 Major (the hut's new lintel too low for the alpaca: the front left open to the roof, as before),
   the back gable seen from both sides, the roof's eaves closed; collision report (the paddock's box unchanged); steps96
   again; steps83 not run (the field's views have no paddock).
+- 31 Dec 2026 · T2c2.1–T2c2.6 · the big paddock (one model; the room's pieces; one layout table), put down big where it
+  fits, grown in place or asked and moved, update 90, both sizes' pictures · garden.mjs, tests/sql, steps96/97/99, `npm
+  run check` · its stage review (1 Major: "Move it" checks again; 6 Minor) taken in · the PRD's "Result: stage 2c2".

@@ -155,7 +155,7 @@ const farmWin = () => document.getElementById("worldFarm");
     await open();
     await close();
     document.documentElement.classList.add("calmMotion");
-    check(await until(() => R().roomStep === 3 && R().decorations.length === 6 && R().merged && R().merged.parts === 1 && /room3/.test(R().merged.sig) && R().bubbles === 10, 20000), "3D: the full room and all six decorations one shape; ten bubbles (" + JSON.stringify(R().merged) + ", " + R().bubbles + ")");
+    check(await until(() => R().roomStep === 3 && R().decorations.length === 6 && R().merged && R().merged.parts === 1 && /farm_paddock_shelter2/.test(R().merged.sig) && R().bubbles === 10, 20000), "3D: the full room and all six decorations one shape; ten bubbles (" + JSON.stringify(R().merged) + ", " + R().bubbles + ")");
     worldWalk.avatar().root.visible = false;
     aim();
     await wait(1500);

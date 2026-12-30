@@ -229,6 +229,11 @@ const hooks = {
   seeIt: () => closeFarm(),
   bedRoom: () => (bed ? bed.room() : null),
   paddockRoom: () => (ranch ? ranch.room() : null), // (stage 5a1: room beside the field for the paddock?)
+  // (the farm rework, stage 2c2: making the paddock the big one: its state, and the Ranch view's answers)
+  paddockBigger: () => (ranch ? ranch.bigger() : null),
+  paddockMove: () => (ranch ? ranch.moveBigger() : false),
+  paddockKeep: () => (ranch ? ranch.keepHere(true) : null),
+  paddockAsk: () => (ranch ? ranch.askAgain() : null),
   closed() {
     windowOpen = false;
     if (game && game.shown && game.shown.pause) game.shown.pause(false);
@@ -976,7 +981,7 @@ export default {
   },
   // (stage 5a1: the ranch in 3D: its state, its entry)
   get ranch() {
-    return ranch ? Object.assign(ranch.state, { entry: ranch.entry(), tap: ranch.tap, tapAnimal: ranch.tapAnimal }) : null;
+    return ranch ? Object.assign(ranch.state, { entry: ranch.entry(), tap: ranch.tap, tapAnimal: ranch.tapAnimal, ensure: ranch.ensure, bigger: ranch.bigger() }) : null;
   },
   // (stage 4e: the big bed in 3D: its state, its entry)
   get bigbed() {
