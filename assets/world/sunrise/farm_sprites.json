@@ -118,15 +118,15 @@
   "veg.beans": 1.1678,
   "veg.peas": 0.8934,
   "fruit.grape": 1.2162,
-  "veg.garlic": 0.8014,
-  "flower.lily": 0.7709,
-  "fruit.melon": 0.9086,
-  "veg.sugar_cane": 1.4064,
-  "veg.pepper": 0.6024,
-  "fruit.raspberry": 0.8526,
-  "veg.cucumber": 0.8338,
-  "veg.wheat": 0.872,
-  "veg.sweet_potato": 0.7771,
+  "veg.garlic": 0.7754,
+  "flower.lily": 0.7967,
+  "fruit.melon": 0.9214,
+  "veg.sugar_cane": 1.4093,
+  "veg.pepper": 0.5963,
+  "fruit.raspberry": 0.8847,
+  "veg.cucumber": 0.8594,
+  "veg.wheat": 0.874,
+  "veg.sweet_potato": 0.8373,
   "fruit.grape:vine": 1.2162,
   "fruit.dusk_melon": 0.9766,
   "flower.glass_rose": 0.5944,
@@ -158,14 +158,14 @@
   "veg.long_grass:vine": 0.4882,
   "fruit.guard_berry": 0.7765,
   "fruit.guard_berry:vine": 0.7765,
-  "veg.rice": 0.817,
-  "flower.cotton": 0.7047,
-  "fruit.pineapple": 0.7073,
-  "fruit.avocado": 0.9718,
-  "veg.eggplant": 0.7747,
-  "flower.lavender": 0.6519,
-  "veg.leek": 0.7674,
-  "veg.asparagus": 0.535,
+  "veg.rice": 0.8138,
+  "flower.cotton": 0.69,
+  "fruit.pineapple": 0.7255,
+  "fruit.avocado": 0.9367,
+  "veg.eggplant": 0.7633,
+  "flower.lavender": 0.6426,
+  "veg.leek": 0.7683,
+  "veg.asparagus": 0.5398,
   "ware.beehive": 1.0859,
   "ware.farm_sign": 1.8049,
   "ware.hay_cart": 2.0847,
@@ -286,40 +286,40 @@
    0.8169
   ],
   "veg.garlic": [
-   0.5062,
-   0.6061
+   0.4642,
+   0.5834
   ],
   "flower.lily": [
-   0.5,
-   0.8068
+   0.493,
+   0.8049
   ],
   "fruit.melon": [
-   0.3825,
-   0.6206
+   0.4176,
+   0.682
   ],
   "veg.sugar_cane": [
-   0.4908,
-   0.7902
+   0.4981,
+   0.7789
   ],
   "veg.pepper": [
    0.5,
-   0.7311
+   0.7261
   ],
   "fruit.raspberry": [
-   0.4945,
-   0.7463
+   0.4912,
+   0.748
   ],
   "veg.cucumber": [
-   0.5,
-   0.8119
+   0.5106,
+   0.803
   ],
   "veg.wheat": [
-   0.517,
-   0.7877
+   0.4921,
+   0.8067
   ],
   "veg.sweet_potato": [
-   0.4509,
-   0.5472
+   0.5253,
+   0.5547
   ],
   "fruit.grape:vine": [
    0.506,
@@ -446,36 +446,36 @@
    0.6594
   ],
   "veg.rice": [
-   0.4951,
-   0.7592
+   0.4954,
+   0.7435
   ],
   "flower.cotton": [
-   0.4939,
-   0.743
+   0.4963,
+   0.7644
   ],
   "fruit.pineapple": [
-   0.5051,
-   0.7198
+   0.5039,
+   0.7233
   ],
   "fruit.avocado": [
-   0.4893,
-   0.7404
+   0.4991,
+   0.7363
   ],
   "veg.eggplant": [
-   0.4744,
-   0.7135
+   0.486,
+   0.7086
   ],
   "flower.lavender": [
-   0.5125,
-   0.7631
+   0.4719,
+   0.7267
   ],
   "veg.leek": [
-   0.5203,
-   0.7914
+   0.491,
+   0.7242
   ],
   "veg.asparagus": [
    0.5,
-   0.6517
+   0.6561
   ],
   "ware.beehive": [
    0.5,
@@ -688,58 +688,58 @@
    0.9427
   ],
   "veg.garlic": [
-   0.1562,
-   0.2083,
-   0.875,
-   0.7656
+   0.224,
+   0.125,
+   0.8698,
+   0.9375
   ],
   "flower.lily": [
    0.2656,
-   0.0469,
-   0.7344,
-   0.9688
+   0.0781,
+   0.7188,
+   0.9583
   ],
   "fruit.melon": [
-   0.0052,
-   0.3438,
-   0.9062,
-   0.7552
+   0.1198,
+   0.3229,
+   0.9271,
+   0.8229
   ],
   "veg.sugar_cane": [
-   0.2396,
-   0.125,
-   0.7031,
-   0.8802
+   0.25,
+   0.1146,
+   0.7448,
+   0.8646
   ],
   "veg.pepper": [
    0.1979,
-   0.1354,
+   0.2031,
    0.8021,
-   0.9375
+   0.9323
   ],
   "fruit.raspberry": [
-   0.2083,
-   0.1302,
-   0.7656,
+   0.224,
+   0.1354,
+   0.7604,
    0.8906
   ],
   "veg.cucumber": [
-   0.2812,
-   0.099,
-   0.7188,
-   0.974
+   0.2917,
+   0.1146,
+   0.7292,
+   0.9635
   ],
   "veg.wheat": [
-   0.2917,
+   0.25,
    0.1094,
-   0.7448,
-   0.9323
+   0.7188,
+   0.9479
   ],
   "veg.sweet_potato": [
-   0.0365,
-   0.2448,
-   0.8073,
-   0.7969
+   0.1354,
+   0.25,
+   0.8854,
+   0.7708
   ],
   "fruit.grape:vine": [
    0.3021,
@@ -928,50 +928,50 @@
    0.8177
   ],
   "veg.rice": [
-   0.224,
+   0.2135,
    0.1406,
-   0.7812,
-   0.9115
+   0.7969,
+   0.8958
   ],
   "flower.cotton": [
-   0.2188,
-   0.151,
-   0.75,
-   0.9219
+   0.224,
+   0.1302,
+   0.7604,
+   0.9427
   ],
   "fruit.pineapple": [
-   0.1406,
-   0.2292,
+   0.1615,
+   0.224,
    0.8385,
    0.8958
   ],
   "fruit.avocado": [
-   0.2083,
-   0.0885,
+   0.2292,
+   0.1719,
    0.7917,
    0.8698
   ],
   "veg.eggplant": [
-   0.1458,
-   0.1771,
-   0.75,
-   0.875
+   0.1562,
+   0.2083,
+   0.7969,
+   0.8698
   ],
   "flower.lavender": [
-   0.1667,
-   0.0312,
-   0.8281,
-   0.9531
+   0.1875,
+   0.1354,
+   0.7552,
+   0.9219
   ],
   "veg.leek": [
-   0.1667,
-   0.2188,
-   0.7552,
-   0.9531
+   0.1042,
+   0.1406,
+   0.8802,
+   0.8854
   ],
   "veg.asparagus": [
-   0.1615,
-   0.2917,
+   0.1667,
+   0.3021,
    0.8385,
    0.8854
   ],
@@ -3697,6 +3697,426 @@
      0.1927,
      0.7135,
      0.9635
+    ]
+   }
+  },
+  {
+   "file": "farm_sprites_5_34.webp",
+   "cols": 6,
+   "cells": {
+    "veg.garlic:leafy": 0,
+    "veg.garlic:bloom": 1,
+    "flower.lily:leafy": 2,
+    "flower.lily:bloom": 3,
+    "fruit.melon:leafy": 4,
+    "fruit.melon:bloom": 5,
+    "veg.sugar_cane:leafy": 6,
+    "veg.sugar_cane:bloom": 7,
+    "veg.pepper:leafy": 8,
+    "veg.pepper:bloom": 9,
+    "fruit.raspberry:leafy": 10,
+    "fruit.raspberry:bloom": 11,
+    "veg.cucumber:leafy": 12,
+    "veg.cucumber:bloom": 13,
+    "veg.wheat:leafy": 14,
+    "veg.wheat:bloom": 15,
+    "veg.sweet_potato:leafy": 16,
+    "veg.sweet_potato:bloom": 17,
+    "veg.rice:leafy": 18,
+    "veg.rice:bloom": 19,
+    "flower.cotton:leafy": 20,
+    "flower.cotton:bloom": 21,
+    "fruit.pineapple:leafy": 22,
+    "fruit.pineapple:bloom": 23,
+    "fruit.avocado:leafy": 24,
+    "fruit.avocado:bloom": 25,
+    "veg.eggplant:leafy": 26,
+    "veg.eggplant:bloom": 27,
+    "flower.lavender:leafy": 28,
+    "flower.lavender:bloom": 29,
+    "veg.leek:leafy": 30,
+    "veg.leek:bloom": 31,
+    "veg.asparagus:leafy": 32,
+    "veg.asparagus:bloom": 33
+   },
+   "metres": {
+    "veg.garlic:leafy": 0.5117,
+    "veg.garlic:bloom": 0.694,
+    "flower.lily:leafy": 0.509,
+    "flower.lily:bloom": 0.7798,
+    "fruit.melon:leafy": 0.5475,
+    "fruit.melon:bloom": 0.7758,
+    "veg.sugar_cane:leafy": 1.0588,
+    "veg.sugar_cane:bloom": 1.355,
+    "veg.pepper:leafy": 0.5109,
+    "veg.pepper:bloom": 0.5966,
+    "fruit.raspberry:leafy": 0.5602,
+    "fruit.raspberry:bloom": 0.8665,
+    "veg.cucumber:leafy": 0.8548,
+    "veg.cucumber:bloom": 0.8447,
+    "veg.wheat:leafy": 0.5153,
+    "veg.wheat:bloom": 0.805,
+    "veg.sweet_potato:leafy": 0.5455,
+    "veg.sweet_potato:bloom": 0.833,
+    "veg.rice:leafy": 0.5212,
+    "veg.rice:bloom": 0.8733,
+    "flower.cotton:leafy": 0.5123,
+    "flower.cotton:bloom": 0.6383,
+    "fruit.pineapple:leafy": 0.6114,
+    "fruit.pineapple:bloom": 0.7131,
+    "fruit.avocado:leafy": 0.6138,
+    "fruit.avocado:bloom": 0.8803,
+    "veg.eggplant:leafy": 0.5095,
+    "veg.eggplant:bloom": 0.6503,
+    "flower.lavender:leafy": 0.491,
+    "flower.lavender:bloom": 0.5573,
+    "veg.leek:leafy": 0.5072,
+    "veg.leek:bloom": 0.615,
+    "veg.asparagus:leafy": 0.4816,
+    "veg.asparagus:bloom": 0.5031
+   },
+   "feet": {
+    "veg.garlic:leafy": [
+     0.5039,
+     0.6054
+    ],
+    "veg.garlic:bloom": [
+     0.505,
+     0.6455
+    ],
+    "flower.lily:leafy": [
+     0.5,
+     0.6235
+    ],
+    "flower.lily:bloom": [
+     0.5,
+     0.8092
+    ],
+    "fruit.melon:leafy": [
+     0.4877,
+     0.6112
+    ],
+    "fruit.melon:bloom": [
+     0.4417,
+     0.654
+    ],
+    "veg.sugar_cane:leafy": [
+     0.507,
+     0.6126
+    ],
+    "veg.sugar_cane:bloom": [
+     0.498,
+     0.7682
+    ],
+    "veg.pepper:leafy": [
+     0.5,
+     0.627
+    ],
+    "veg.pepper:bloom": [
+     0.5,
+     0.7264
+    ],
+    "fruit.raspberry:leafy": [
+     0.5,
+     0.6969
+    ],
+    "fruit.raspberry:bloom": [
+     0.4913,
+     0.7458
+    ],
+    "veg.cucumber:leafy": [
+     0.5208,
+     0.8181
+    ],
+    "veg.cucumber:bloom": [
+     0.5119,
+     0.8158
+    ],
+    "veg.wheat:leafy": [
+     0.5,
+     0.6371
+    ],
+    "veg.wheat:bloom": [
+     0.5237,
+     0.7876
+    ],
+    "veg.sweet_potato:leafy": [
+     0.5215,
+     0.5521
+    ],
+    "veg.sweet_potato:bloom": [
+     0.4795,
+     0.5623
+    ],
+    "veg.rice:leafy": [
+     0.5,
+     0.6475
+    ],
+    "veg.rice:bloom": [
+     0.4975,
+     0.7402
+    ],
+    "flower.cotton:leafy": [
+     0.5,
+     0.6309
+    ],
+    "flower.cotton:bloom": [
+     0.4848,
+     0.7203
+    ],
+    "fruit.pineapple:leafy": [
+     0.4979,
+     0.6489
+    ],
+    "fruit.pineapple:bloom": [
+     0.5039,
+     0.7144
+    ],
+    "fruit.avocado:leafy": [
+     0.5,
+     0.7289
+    ],
+    "fruit.avocado:bloom": [
+     0.4991,
+     0.739
+    ],
+    "veg.eggplant:leafy": [
+     0.5,
+     0.6243
+    ],
+    "veg.eggplant:bloom": [
+     0.5044,
+     0.7335
+    ],
+    "flower.lavender:leafy": [
+     0.5,
+     0.5872
+    ],
+    "flower.lavender:bloom": [
+     0.5,
+     0.7027
+    ],
+    "veg.leek:leafy": [
+     0.5,
+     0.6283
+    ],
+    "veg.leek:bloom": [
+     0.4774,
+     0.6721
+    ],
+    "veg.asparagus:leafy": [
+     0.5,
+     0.5261
+    ],
+    "veg.asparagus:bloom": [
+     0.5,
+     0.595
+    ]
+   },
+   "boxes": {
+    "veg.garlic:leafy": [
+     0.151,
+     0.1667,
+     0.8958,
+     0.849
+    ],
+    "veg.garlic:bloom": [
+     0.2188,
+     0.2344,
+     0.9375,
+     0.8229
+    ],
+    "flower.lily:leafy": [
+     0.1458,
+     0.2604,
+     0.8542,
+     0.8698
+    ],
+    "flower.lily:bloom": [
+     0.2656,
+     0.125,
+     0.7344,
+     0.9688
+    ],
+    "fruit.melon:leafy": [
+     0.1562,
+     0.1927,
+     0.8177,
+     0.8385
+    ],
+    "fruit.melon:bloom": [
+     0.1198,
+     0.2865,
+     0.8438,
+     0.8125
+    ],
+    "veg.sugar_cane:leafy": [
+     0.1354,
+     0.2448,
+     0.8542,
+     0.8177
+    ],
+    "veg.sugar_cane:bloom": [
+     0.2396,
+     0.125,
+     0.7552,
+     0.8594
+    ],
+    "veg.pepper:leafy": [
+     0.1458,
+     0.3021,
+     0.8542,
+     0.8698
+    ],
+    "veg.pepper:bloom": [
+     0.1979,
+     0.2031,
+     0.8021,
+     0.9323
+    ],
+    "fruit.raspberry:leafy": [
+     0.1771,
+     0.1719,
+     0.8229,
+     0.9167
+    ],
+    "fruit.raspberry:bloom": [
+     0.2188,
+     0.1354,
+     0.7604,
+     0.8906
+    ],
+    "veg.cucumber:leafy": [
+     0.3021,
+     0.125,
+     0.7344,
+     0.9792
+    ],
+    "veg.cucumber:bloom": [
+     0.2917,
+     0.1146,
+     0.7292,
+     0.9792
+    ],
+    "veg.wheat:leafy": [
+     0.1458,
+     0.2812,
+     0.8542,
+     0.8802
+    ],
+    "veg.wheat:bloom": [
+     0.276,
+     0.1354,
+     0.7708,
+     0.9427
+    ],
+    "veg.sweet_potato:leafy": [
+     0.0573,
+     0.2448,
+     0.9844,
+     0.8021
+    ],
+    "veg.sweet_potato:bloom": [
+     0.0469,
+     0.25,
+     0.849,
+     0.8333
+    ],
+    "veg.rice:leafy": [
+     0.151,
+     0.1406,
+     0.849,
+     0.8854
+    ],
+    "veg.rice:bloom": [
+     0.2344,
+     0.151,
+     0.7865,
+     0.8802
+    ],
+    "flower.cotton:leafy": [
+     0.1458,
+     0.2917,
+     0.8542,
+     0.875
+    ],
+    "flower.cotton:bloom": [
+     0.151,
+     0.1458,
+     0.7708,
+     0.9167
+    ],
+    "fruit.pineapple:leafy": [
+     0.1667,
+     0.2604,
+     0.8542,
+     0.8542
+    ],
+    "fruit.pineapple:bloom": [
+     0.1562,
+     0.2656,
+     0.8438,
+     0.8906
+    ],
+    "fruit.avocado:leafy": [
+     0.2031,
+     0.1354,
+     0.7969,
+     0.9323
+    ],
+    "fruit.avocado:bloom": [
+     0.2292,
+     0.1615,
+     0.7917,
+     0.8802
+    ],
+    "veg.eggplant:leafy": [
+     0.1458,
+     0.2865,
+     0.8542,
+     0.8698
+    ],
+    "veg.eggplant:bloom": [
+     0.2188,
+     0.1719,
+     0.7812,
+     0.9271
+    ],
+    "flower.lavender:leafy": [
+     0.1302,
+     0.3438,
+     0.8698,
+     0.8385
+    ],
+    "flower.lavender:bloom": [
+     0.1771,
+     0.1979,
+     0.8229,
+     0.9271
+    ],
+    "veg.leek:leafy": [
+     0.1354,
+     0.3177,
+     0.8594,
+     0.875
+    ],
+    "veg.leek:bloom": [
+     0.0573,
+     0.2292,
+     0.901,
+     0.875
+    ],
+    "veg.asparagus:leafy": [
+     0.125,
+     0.2812,
+     0.875,
+     0.7865
+    ],
+    "veg.asparagus:bloom": [
+     0.1406,
+     0.3594,
+     0.8594,
+     0.8438
     ]
    }
   }

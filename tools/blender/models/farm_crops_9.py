@@ -1,5 +1,5 @@
 """The Farm's grade 5 crops (docs/design/GARDEN_FARM_PRD.md, "The contract: stage 6d"): levels 56 to 70. A Model
-Script: see docs/BLENDER.md. As models/farm_crops_7.py and _8.py: the ripe plant only (no mound: the farm's one shared
+Script: see docs/BLENDER.md. As models/farm_crops_7.py (now gone) and _8.py: the ripe plant only (no mound: the farm's one shared
 mound goes under it), its foot at the soil (z = 0), one material and one mesh of its own, crop_kit.py's helpers (and
 farm_crops_7.py's few painters, copied here: a model script can't be imported); the young and growing crops are it
 smaller (the farm's SIZE). Five are young fruit trees, so each has its own outline (the stage's review): peach an open
@@ -56,7 +56,7 @@ from crop_kit import (TAU, UP, Sheet, lathe_grid, leaf, make_image, noise, paint
 opts = k.args()
 
 
-# ----- farm_crops_7.py's painters and shapes, copied -----
+# ----- farm_crops_7.py's painters and shapes, copied (that script is gone since the farm rework's stage 3b: its crops are farm_g34_*.py's) -----
 def shade_leaf(lo):
     return lambda s, a: (lo + (1 - lo) * min(1.0, s / 0.6)) * (1 - 0.07 * a)
 

@@ -35,7 +35,7 @@ from crop_kit import (TAU, UP, Sheet, lathe_grid, leaf, make_image, noise, paint
 opts = k.args()
 
 
-# ----- farm_crops_7.py's painters and shapes, copied -----
+# ----- farm_crops_7.py's painters and shapes, copied (that script is gone since the farm rework's stage 3b: its crops are farm_g34_*.py's) -----
 def shade_leaf(lo):
     return lambda s, a: (lo + (1 - lo) * min(1.0, s / 0.6)) * (1 - 0.07 * a)
 

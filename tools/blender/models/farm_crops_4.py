@@ -1,5 +1,5 @@
 """The Farm's precious crops (docs/design/GARDEN_FARM_PRD.md stage 4d: bought with golden beans). A Model Script: see
-docs/BLENDER.md. As models/farm_crops_3.py's: the ripe plant only (no mound: the farm's one shared mound goes under it),
+docs/BLENDER.md. As models/farm_crops_3.py's (now gone): the ripe plant only (no mound: the farm's one shared mound goes under it),
 its foot at the soil (z = 0), one material of its own, crop_kit.py's helpers. Storybook crops of Sunrise's own
 (docs/SUNRISE_NATURE_ART.md's painterly look; never another game's names or look).
 

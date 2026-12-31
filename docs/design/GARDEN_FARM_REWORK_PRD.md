@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) done; 3b (grades 3 and 4) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) and 3b (grades 3 and 4) done; 3c (grade 5) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -445,3 +445,15 @@ and height within 15 %), the ripe squash 2 cm taller.
 
 **Tests:** garden.mjs (384), steps83 (182; 26 draws more of 35), steps88, `npm run check` 15 of 15. Sheet 1 366 of its
 400 KB.
+
+## Result: stage 3b (31 December 2026)
+
+**Grades 3 and 4's seventeen crops**, each with its three looks: garlic, lilies, melon, sugar cane, peppers, raspberries,
+cucumber, wheat, sweet potato, rice, cotton, pineapple, avocado, eggplant, lavender, leeks and asparagus, built by five
+helpers in parallel and every one looked at by me, on the shared soft mound, their stage cells on the third stage sheet
+(`farm_sprites_5_34.webp`, 140 KB). `farm_crops_3.py` and `farm_crops_7.py` deleted (their crops moved). The stage
+models' triangle check caught the growing sugar cane and eggplant over their ripe ones (trimmed). Sheet 1 363 of its 400
+KB. The young and growing rice stand in a little dark water (a paddy), gone when ripe.
+
+**Tests:** garden.mjs (384), steps83 (182; 26 draws more of 35), `npm run check` 15 of 15. Its stage review (2 Major: the rice's
+water laid on the shared mound's real shape, 5 mm above it, so no soil shows through; the stamp) taken in.

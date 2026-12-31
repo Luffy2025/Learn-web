@@ -1,7 +1,7 @@
 """The crops' modelling helpers (docs/BLENDER.md, Model Scripts): painting a crop's picture, building its sheets
 (curved leaves, stems, lathed fruit) into one mesh per material. Copied from models/garden_growing.py (which builds
 its models when it's run, so it can't be imported), for the Farm's later crops (models/farm_crops_2.py and
-farm_crops_3.py: GARDEN_FARM_PRD.md stage 4b). Not a model script: it makes nothing by itself.
+farm_crops_3.py, now gone: GARDEN_FARM_PRD.md stage 4b). Not a model script: it makes nothing by itself.
 """
 
 import math

@@ -1175,6 +1175,26 @@ MORE = [
         ("veg.beans", "crop_beans"),
         ("veg.peas", "crop_peas"),
     ) for st in ("leafy", "bloom")],
+    # (stage 3b: grades 3 and 4, on the shared mound)
+    [(crop + ":" + st, model + "_" + st + ".glb", True) for crop, model in (
+        ("veg.garlic", "crop_garlic"),
+        ("flower.lily", "crop_lilies"),
+        ("fruit.melon", "crop_melon"),
+        ("veg.sugar_cane", "crop_sugar_cane"),
+        ("veg.pepper", "crop_peppers"),
+        ("fruit.raspberry", "crop_raspberries"),
+        ("veg.cucumber", "crop_cucumber"),
+        ("veg.wheat", "crop_wheat"),
+        ("veg.sweet_potato", "crop_sweet_potato"),
+        ("veg.rice", "crop_rice"),
+        ("flower.cotton", "crop_cotton"),
+        ("fruit.pineapple", "crop_pineapple"),
+        ("fruit.avocado", "crop_avocado"),
+        ("veg.eggplant", "crop_eggplant"),
+        ("flower.lavender", "crop_lavender"),
+        ("veg.leek", "crop_leeks"),
+        ("veg.asparagus", "crop_asparagus"),
+    ) for st in ("leafy", "bloom")],
 ]
 
 

@@ -24,6 +24,8 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 2d: the rest of the field and buildings | T2d.1 ☑ · T2d.2 ☑ · T2d.3 ☑ · T2d.4 ☑ | ☑ |
 | 3a1: grade 1's crops and each growing stage's own look | T3a1.1 ☑ · T3a1.2 ☑ · T3a1.3 ☑ · T3a1.4 ☑ | ☑ |
 | 3a2: grade 2's crops with their stages | T3a2.1 ☑ · T3a2.2 ☑ | ☑ |
+| 3b: grades 3 and 4's crops with their stages | T3b.1 ☑ · T3b.2 ☑ | ☑ |
+| 3c: grade 5's crops with their stages | T3c.1 ☐ · T3c.2 ☐ | ☐ |
 
 ## Stage 1: the screens (the task review taken in)
 
@@ -454,6 +456,74 @@ field has no grade 2 crop: said; the budgets checked by garden.mjs; `more()` ren
   ripe cells and draw calls), steps88 (unchanged: the grapes' vine), `npm run check`; the window and island looked at by me; BLENDER.md, the PRD's Result. **Stop**: the
   stage review, fixes, pushed.
 
+## Stage 3b: grades 3 and 4's crops, each with its stages (as 3a1 and 3a2)
+
+The machinery and checks are 3a1's and 3a2's. Grade 3's nine are `farm_crops_3.py`'s, grade 4's eight `farm_crops_7.py`'s;
+all farm-only (ids kept), made without a mound (the shared one under them), none cropping again, none a special plant.
+
+### T3b.1 Grades 3 and 4's crops remade, with their stages
+- **Change**: garlic, lilies, melon, sugar cane, peppers, raspberries, cucumber, wheat, sweet potato (grade 3) and rice,
+  cotton, pineapple, avocado, eggplant, lavender, leeks, asparagus (grade 4) remade to R9 as before (each crop and each
+  stage told apart at 30 px in greyscale; the produce bigger than life, the brightest part; leaves in a narrow range;
+  young the leafy plant, growing its buds or flowers and never the produce's ripe colour, ripe the produce), each crop's
+  three looks one material (today's name) and one picture. Each look: garlic (thin flat blades; taller blades with a
+  curled scape; fat white bulbs showing), lilies (strap leaves; tall stems with long green buds; open trumpet flowers),
+  melon (a short vine; flowers and a small striped green fruit; a big netted golden melon), sugar cane (a low clump of
+  blades; tall green canes; tall jointed canes turned gold-banded, the brightest part), peppers (a small bush; white
+  flowers and small green peppers; big glossy red and yellow peppers), raspberries (leafy canes; white flowers and green
+  berries; red berries), cucumber (a low vine; yellow flowers and small pale fruit; long green cucumbers, glossy, the
+  brightest green), wheat (a green tuft; tall green ears; golden ears), sweet potato (a heart-leaf vine; the vine with
+  lilac flowers; plump rose-red tubers showing), rice (a green tuft in water-dark soil; tall green panicles; drooping golden
+  panicles), cotton (a small bush; cream flowers; white fluffy bolls), pineapple (a spiky rosette; the rosette with a
+  small pink-red flower head; a big golden pineapple with its crown), avocado (a small tree; tiny yellow-green blossoms;
+  big dark-green-purple fruit hanging), eggplant (a bush; lilac flowers and small pale fruit; big glossy purple eggplants),
+  lavender (a grey-green mound; spikes in green bud; purple spikes, the brightest part), leeks (thin blades; thicker
+  fans; tall fans with thick white shanks), asparagus (bare soil with a few tips; spears coming up green; a fan of thick
+  spears with purple tips, never feathery fronds like the carrots'). New scripts by family (`farm_g34_*.py`), the old functions
+  taken out of `farm_crops_3.py` and `farm_crops_7.py` as they move (each file then empty: deleted, BLENDER.md's rows
+  updated; their mentions in other scripts' notes reworded as history). Budgets: a ripe model its today's (garlic, melon
+  and sweet potato 1,600; cucumber and avocado 2,400; asparagus 1,200; the rest 2,000), each stage model at most its
+  ripe's; each model one mesh, one material (asparagus not see-through, as today's), no soil. Registry lines, collision, `STAGED`, `MORE`'s third batch (`farm_sprites_5_<n>.webp`), sheet 1 rendered
+  again (its 400 KB checked: over it, the ripe cells' quality lowered a step or the sheet split, said here), the stamp.
+  Five helpers in parallel, every model looked at by me beside today's.
+- **Done when**: each crop's three cells at 30 px in colour and greyscale, each told apart; garden.mjs (its stage checks).
+
+**Its task review (31 December 2026):** no Blocker, 1 Major (each crop's three looks said, as 3a2's were), 4 Minor
+(the one-mesh rule; the budgets listed; old notes naming the deleted files reworded; what no page test draws) taken in.
+
+### T3b.2 Checks and docs
+- **Change**: BLENDER.md, the PRD's Result.
+- **Done when**: garden.mjs, steps83 (its full field holds grades 4 to 6: grade 4's eight ripe among them; its draw calls;
+  no page test draws a grade 3 crop or these young and growing looks in 3D: garden.mjs checks their models and cells),
+  `npm run check`; looked at by me. **Stop**: the stage
+  review, fixes, pushed.
+
+## Stage 3c: grade 5's crops, each with its stages (as 3b)
+
+The pattern and checks are 3a's and 3b's. Grade 5's nine are `farm_crops_9.py`'s (made without a mound: the shared one
+under them), farm-only, none cropping again, none special. Other scripts only copied its helpers (`farm_crops_10.py`,
+`farm_crops_event.py`): it can go when its crops move.
+
+### T3c.1 Grade 5's crops remade, with their stages
+- **Change**: ginger (reed-like shoots; tall leafy stems with a pale cone bud; knobbly golden rhizomes showing by the
+  stems), peaches (a sapling; the little tree in pink blossom; round blushing peaches), pomegranate (a sapling; scarlet
+  trumpet flowers; big red pomegranates with their crowns), figs (a sapling of lobed leaves; small green figs; plump purple
+  figs), kiwi (a young vine on its post; creamy flowers; fuzzy brown kiwis hanging, one cut to show green), cherries (a
+  sapling; white blossom; pairs of glossy red cherries), orchids (broad leaves; arching stems with green buds; open orchid
+  sprays, the brightest part), taro (small heart leaves; big elephant-ear leaves; the leaves with purple-brown corms
+  showing), mango (a sapling; blossom panicles; big orange-red mangoes hanging). The five little trees told apart by
+  their blossom and fruit at 30 px in greyscale. Each crop's three looks one material (today's name) and one picture;
+  each model one mesh. Budgets: ripe 2,000 (taro 1,800), each stage model at most its ripe's; no soil. New scripts by
+  family (`farm_g5_*.py`), `farm_crops_9.py` deleted (its mentions reworded as history). Registry lines, collision,
+  `STAGED`, `MORE`'s fourth batch (`farm_sprites_6_<n>.webp`), sheet 1 rendered again (its 400 KB checked), the stamp.
+  Helpers in parallel, every model looked at by me beside today's.
+- **Done when**: each crop's three cells at 30 px in colour and greyscale, each told apart; garden.mjs's stage checks.
+
+### T3c.2 Checks and docs
+- **Change**: BLENDER.md, the PRD's Result.
+- **Done when**: garden.mjs, steps83 (its full field holds grades 4 to 6: grade 5's ripe among them), `npm run check`;
+  looked at by me. **Stop**: the stage review, fixes, pushed.
+
 ## Stage 1 task review (30 December 2026)
 
 A fresh reviewer: no Blocker, 8 Major, all taken in: the width checks would stop checking once the content scrolls
@@ -493,3 +563,5 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
   steps83/84/88/124, `npm run check` · its stage review (1 Major) taken in · the PRD's "Result: stage 3a1".
 - 31 Dec 2026 · T3a2.1–T3a2.2 · grade 2's eight crops with their stages (four helpers), the grapes to 3e, the stage models'
   materials and triangles checked · garden.mjs, steps83/88, `npm run check` · the PRD's "Result: stage 3a2".
+- 31 Dec 2026 · T3b.1–T3b.2 · grades 3 and 4's seventeen crops with their stages (five helpers), farm_crops_3.py and
+  farm_crops_7.py deleted · garden.mjs, steps83, `npm run check` · the PRD's "Result: stage 3b".
