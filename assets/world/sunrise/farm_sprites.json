@@ -1421,15 +1421,15 @@
    "fruit.passion_fruit": 0.7488,
    "fruit.prickly_pear": 0.6224,
    "fruit.travel_berry": 0.5572,
-   "veg.ginger": 0.6959,
-   "fruit.peach": 1.0537,
-   "fruit.pomegranate": 0.9268,
-   "fruit.fig": 0.9333,
-   "fruit.kiwi": 0.7665,
-   "fruit.cherry": 0.7388,
-   "flower.orchid": 0.6854,
-   "veg.taro": 0.8691,
-   "fruit.mango": 0.9942,
+   "veg.ginger": 0.6789,
+   "fruit.peach": 1.0699,
+   "fruit.pomegranate": 0.9573,
+   "fruit.fig": 0.9479,
+   "fruit.kiwi": 0.8051,
+   "fruit.cherry": 0.7286,
+   "flower.orchid": 0.7096,
+   "veg.taro": 0.8325,
+   "fruit.mango": 0.9927,
    "trophy.bronze": 0.9147,
    "trophy.silver": 1.3128,
    "trophy.gold": 1.6313,
@@ -1501,39 +1501,39 @@
    ],
    "veg.ginger": [
     0.5,
-    0.7894
+    0.7792
    ],
    "fruit.peach": [
-    0.4881,
-    0.7403
+    0.4926,
+    0.7416
    ],
    "fruit.pomegranate": [
-    0.5005,
-    0.7226
+    0.528,
+    0.7339
    ],
    "fruit.fig": [
-    0.4875,
-    0.6848
+    0.5089,
+    0.6728
    ],
    "fruit.kiwi": [
-    0.4953,
-    0.766
+    0.4979,
+    0.7773
    ],
    "fruit.cherry": [
-    0.5006,
-    0.7829
+    0.5,
+    0.7842
    ],
    "flower.orchid": [
-    0.5068,
-    0.7102
+    0.4871,
+    0.693
    ],
    "veg.taro": [
-    0.4827,
-    0.6826
+    0.4331,
+    0.7423
    ],
    "fruit.mango": [
-    0.4907,
-    0.7272
+    0.5042,
+    0.7314
    ],
    "trophy.bronze": [
     0.5,
@@ -1716,57 +1716,57 @@
     0.8333
    ],
    "veg.ginger": [
-    0.2396,
-    0.1771,
-    0.7604,
-    0.9688
+    0.2344,
+    0.1354,
+    0.7656,
+    0.9635
    ],
    "fruit.peach": [
-    0.1979,
-    0.0417,
-    0.7812,
+    0.1875,
+    0.0833,
+    0.7396,
     0.8594
    ],
    "fruit.pomegranate": [
-    0.2865,
-    0.151,
-    0.7656,
-    0.8594
+    0.2448,
+    0.0625,
+    0.8125,
+    0.8646
    ],
    "fruit.fig": [
-    0.1302,
-    0.0729,
-    0.8021,
-    0.8177
+    0.1615,
+    0.0573,
+    0.8542,
+    0.8021
    ],
    "fruit.kiwi": [
     0.2552,
-    0.0417,
-    0.7396,
-    0.9271
+    0.0833,
+    0.724,
+    0.9323
    ],
    "fruit.cherry": [
-    0.2552,
-    0.0938,
-    0.7448,
+    0.25,
+    0.1198,
+    0.75,
     0.9531
    ],
    "flower.orchid": [
-    0.1927,
-    0.2083,
-    0.8698,
-    0.8906
+    0.1458,
+    0.2135,
+    0.7448,
+    0.8698
    ],
    "veg.taro": [
-    0.151,
-    0.224,
-    0.7917,
-    0.8281
+    0.0885,
+    0.1823,
+    0.7865,
+    0.8906
    ],
    "fruit.mango": [
-    0.1979,
-    0.0885,
-    0.8021,
+    0.2083,
+    0.1354,
+    0.8073,
     0.8542
    ],
    "trophy.bronze": [
@@ -4117,6 +4117,234 @@
      0.3594,
      0.8594,
      0.8438
+    ]
+   }
+  },
+  {
+   "file": "farm_sprites_6_18.webp",
+   "cols": 6,
+   "cells": {
+    "veg.ginger:leafy": 0,
+    "veg.ginger:bloom": 1,
+    "fruit.peach:leafy": 2,
+    "fruit.peach:bloom": 3,
+    "fruit.pomegranate:leafy": 4,
+    "fruit.pomegranate:bloom": 5,
+    "fruit.fig:leafy": 6,
+    "fruit.fig:bloom": 7,
+    "fruit.kiwi:leafy": 8,
+    "fruit.kiwi:bloom": 9,
+    "fruit.cherry:leafy": 10,
+    "fruit.cherry:bloom": 11,
+    "flower.orchid:leafy": 12,
+    "flower.orchid:bloom": 13,
+    "veg.taro:leafy": 14,
+    "veg.taro:bloom": 15,
+    "fruit.mango:leafy": 16,
+    "fruit.mango:bloom": 17
+   },
+   "metres": {
+    "veg.ginger:leafy": 0.5349,
+    "veg.ginger:bloom": 0.6607,
+    "fruit.peach:leafy": 0.7095,
+    "fruit.peach:bloom": 0.9206,
+    "fruit.pomegranate:leafy": 0.6969,
+    "fruit.pomegranate:bloom": 0.9219,
+    "fruit.fig:leafy": 0.7094,
+    "fruit.fig:bloom": 0.9118,
+    "fruit.kiwi:leafy": 0.7243,
+    "fruit.kiwi:bloom": 0.8051,
+    "fruit.cherry:leafy": 0.5967,
+    "fruit.cherry:bloom": 0.7158,
+    "flower.orchid:leafy": 0.4805,
+    "flower.orchid:bloom": 0.6497,
+    "veg.taro:leafy": 0.513,
+    "veg.taro:bloom": 0.8238,
+    "fruit.mango:leafy": 0.6019,
+    "fruit.mango:bloom": 0.986
+   },
+   "feet": {
+    "veg.ginger:leafy": [
+     0.5,
+     0.6629
+    ],
+    "veg.ginger:bloom": [
+     0.5024,
+     0.7627
+    ],
+    "fruit.peach:leafy": [
+     0.5226,
+     0.7006
+    ],
+    "fruit.peach:bloom": [
+     0.4956,
+     0.7684
+    ],
+    "fruit.pomegranate:leafy": [
+     0.495,
+     0.7003
+    ],
+    "fruit.pomegranate:bloom": [
+     0.5244,
+     0.7338
+    ],
+    "fruit.fig:leafy": [
+     0.541,
+     0.6371
+    ],
+    "fruit.fig:bloom": [
+     0.5084,
+     0.6699
+    ],
+    "fruit.kiwi:leafy": [
+     0.5,
+     0.7822
+    ],
+    "fruit.kiwi:bloom": [
+     0.4979,
+     0.7773
+    ],
+    "fruit.cherry:leafy": [
+     0.5,
+     0.7168
+    ],
+    "fruit.cherry:bloom": [
+     0.5,
+     0.7796
+    ],
+    "flower.orchid:leafy": [
+     0.5,
+     0.537
+    ],
+    "flower.orchid:bloom": [
+     0.4983,
+     0.6747
+    ],
+    "veg.taro:leafy": [
+     0.5,
+     0.6314
+    ],
+    "veg.taro:bloom": [
+     0.475,
+     0.7189
+    ],
+    "fruit.mango:leafy": [
+     0.5,
+     0.7207
+    ],
+    "fruit.mango:bloom": [
+     0.504,
+     0.7485
+    ]
+   },
+   "boxes": {
+    "veg.ginger:leafy": [
+     0.1615,
+     0.2448,
+     0.8385,
+     0.8958
+    ],
+    "veg.ginger:bloom": [
+     0.2292,
+     0.1406,
+     0.776,
+     0.9531
+    ],
+    "fruit.peach:leafy": [
+     0.2396,
+     0.0469,
+     0.8333,
+     0.875
+    ],
+    "fruit.peach:bloom": [
+     0.224,
+     0.0885,
+     0.7188,
+     0.901
+    ],
+    "fruit.pomegranate:leafy": [
+     0.1458,
+     0.0885,
+     0.8177,
+     0.8802
+    ],
+    "fruit.pomegranate:bloom": [
+     0.2396,
+     0.0625,
+     0.8229,
+     0.8698
+    ],
+    "fruit.fig:leafy": [
+     0.2031,
+     0.0781,
+     0.901,
+     0.8125
+    ],
+    "fruit.fig:bloom": [
+     0.1615,
+     0.0573,
+     0.8594,
+     0.8073
+    ],
+    "fruit.kiwi:leafy": [
+     0.25,
+     0.0938,
+     0.75,
+     0.9531
+    ],
+    "fruit.kiwi:bloom": [
+     0.2552,
+     0.0833,
+     0.724,
+     0.9323
+    ],
+    "fruit.cherry:leafy": [
+     0.1979,
+     0.2031,
+     0.8021,
+     0.9271
+    ],
+    "fruit.cherry:bloom": [
+     0.2448,
+     0.1354,
+     0.7552,
+     0.9531
+    ],
+    "flower.orchid:leafy": [
+     0.125,
+     0.2917,
+     0.875,
+     0.7969
+    ],
+    "flower.orchid:bloom": [
+     0.1458,
+     0.2135,
+     0.776,
+     0.8646
+    ],
+    "veg.taro:leafy": [
+     0.1458,
+     0.3281,
+     0.8542,
+     0.875
+    ],
+    "veg.taro:bloom": [
+     0.1406,
+     0.1615,
+     0.7708,
+     0.8698
+    ],
+    "fruit.mango:leafy": [
+     0.1979,
+     0.1771,
+     0.8021,
+     0.9271
+    ],
+    "fruit.mango:bloom": [
+     0.2188,
+     0.1771,
+     0.7969,
+     0.875
     ]
    }
   }

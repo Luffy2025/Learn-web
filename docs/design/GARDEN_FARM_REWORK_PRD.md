@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) and 3b (grades 3 and 4) done; 3c (grade 5) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) and 3b (grades 3 and 4) and 3c (grade 5) done; 3d (grades 6 and 7) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -457,3 +457,14 @@ KB. The young and growing rice stand in a little dark water (a paddy), gone when
 
 **Tests:** garden.mjs (384), steps83 (182; 26 draws more of 35), `npm run check` 15 of 15. Its stage review (2 Major: the rice's
 water laid on the shared mound's real shape, 5 mm above it, so no soil shows through; the stamp) taken in.
+
+## Result: stage 3c (31 December 2026)
+
+**Grade 5's nine crops**, each with its three looks: ginger, peaches, pomegranate, figs, kiwi, cherries, orchids, taro and
+mango (three helpers), every one looked at by me. The five little trees are told apart by outline even young (peach an
+open vase, cherry a round lollipop, mango an umbrella, pomegranate a many-stemmed shrub, fig low and wide), their blossom
+and fruit by shape. Their ripe cells are on sheet 2 (rendered again: 233 of its 300 KB; the 3d task review found it, and
+3c's own run had missed it), their stage cells on the fourth stage sheet (`farm_sprites_6_18.webp`). `farm_crops_9.py`
+deleted. The mango keeps today's green-yellow fruit with a red cheek.
+
+**Tests:** garden.mjs (384), steps83, `npm run check`. Its stage review (the stamp; three notes) taken in.

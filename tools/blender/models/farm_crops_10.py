@@ -1,5 +1,5 @@
 """The Farm's grade 6 crops (docs/design/GARDEN_FARM_PRD.md, "The contract: stages 7d and 7e"): levels 71 to 85. A Model
-Script: see docs/BLENDER.md. As models/farm_crops_9.py (its helpers copied: a model script can't be imported): the ripe
+Script: see docs/BLENDER.md. As models/farm_crops_9.py (now gone: its crops are farm_g5_*.py's; its helpers copied: a model script can't be imported): the ripe
 plant only (the farm's one shared mound goes under it), its foot at the soil (z = 0), one material and one mesh of its
 own; the trees each their own outline, crowns at most 0.65 m across, fruit where the farm's 42 degree slant sees it.
 

@@ -1,5 +1,5 @@
 """The Farm's event crops (docs/design/GARDEN_FARM_PRD.md, "The contract: stage 7c"): Lunar New Year's two, planted only
-while it's on. A Model Script: see docs/BLENDER.md. As models/farm_crops_9.py (its helpers copied: a model script can't be
+while it's on. A Model Script: see docs/BLENDER.md. As models/farm_crops_9.py (now gone: its crops are farm_g5_*.py's; its helpers copied: a model script can't be
 imported): the ripe plant only, its foot at the soil (z = 0), the farm's shared mound under it, one material and one mesh.
 
 Each crop's reference first (what makes it read as itself from above at the farm's slant, at a plot's picture size):
