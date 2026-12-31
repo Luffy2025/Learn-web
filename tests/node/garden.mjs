@@ -406,6 +406,19 @@ check(sheetSizes.every(([f, n], i) => /\.webp$/.test(f) && n <= (i ? 300 : 400) 
       if (h.mats !== g.mats || h.tris > g.tris) lacks.push(id + " " + st + ": materials " + h.mats + " (ripe " + g.mats + "), " + h.tris + " triangles (ripe " + g.tris + ")");
     }
   }
+  // (stage 3e1: each between-crops model (BETWEEN: the plant alone, between its crops) of its ripe one's material, its
+  // triangles at most the ripe one's)
+  const between = JSON.parse(/const BETWEEN = (\{[^}]*\})/.exec(ij)[1]);
+  const betweenLacks = [];
+  for (const [id, model] of Object.entries(between)) {
+    const ripe = new RegExp('"' + id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(ij);
+    const r = ripe && regS.find((x) => x.id === ripe[1]);
+    const b = regS.find((x) => x.id === model);
+    if (!r || !b) { betweenLacks.push(id + " (no model)"); continue; }
+    const g = glbOf(r.file), h = glbOf(b.file);
+    if (h.mats !== g.mats || h.tris > g.tris) betweenLacks.push(id + ": materials " + h.mats + " (ripe " + g.mats + "), " + h.tris + " triangles (ripe " + g.tris + ")");
+  }
+  check(Object.keys(between).length >= 9 && !betweenLacks.length, "each between-crops model of its ripe one's material, its triangles at most the ripe one's (" + Object.keys(between).length + ")" + (betweenLacks.length ? ": " + betweenLacks.join(", ") : ""));
   const sizes = (sj.more || []).map((m) => fs.statSync(new URL("../../assets/world/sunrise/" + m.file, import.meta.url)).size);
   check(staged.length > 0 && !lacks.length && sizes.every((n) => n <= 300 * 1024), "each growing stage's own look: " + staged.length + " crops with their leafy and bloom models and cells, the stages' sheets within 300 KB (" + sizes.map((n) => Math.round(n / 1024) + " KB").join(", ") + ")" + (lacks.length ? " (missing: " + lacks.join(", ") + ")" : ""));
 }

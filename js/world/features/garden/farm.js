@@ -339,7 +339,8 @@ function plotInfo(n) {
     picked: pickedMine,
     // (a plant that crops again, between its crops (grapes): drawn as its plant alone, full size, till ripe)
     between: Boolean(row.cycle > 0 && !ripe && crop.harvests > 1),
-    // (stage S3: a special plant's first crop, young or growing: its plant alone (no lanterns or blooms yet), smaller)
+    // (stage S3: a special plant's first crop, young or growing: its plant alone (no lanterns or blooms yet), smaller; the
+    // farm rework's stage 3e1: only the fallback now, its `:leafy` / `:bloom` cell drawn instead when the sheet has it)
     bare: Boolean(special && !(row.cycle > 0) && (stage === "young" || stage === "growing")),
     // (stage 4c: a rare crop (its owner's own: friends can't pick it); golden once ripe)
     rare: Boolean(row.rare),
@@ -555,8 +556,8 @@ function drawField(field) {
     // (a plant between its crops with no picture of its own in the sheet: the crop's, full size)
     if (/:vine$/.test(name) && !(look.metres && look.metres[name])) name = info.crop.id;
     // (the farm rework, stage 3a1: a growing crop's own stage look (young leafy, growing in bud) when its picture is there;
-    // else its ripe one smaller, as before)
-    if (info.state === "growing" && !info.between && !info.bare && (info.stage === "young" || info.stage === "growing")) {
+    // else its ripe one smaller, as before; stage 3e1: a special plant's first crop too, before its bare plant)
+    if (info.state === "growing" && !info.between && (info.stage === "young" || info.stage === "growing")) {
       const own = info.crop.id + (info.stage === "young" ? ":leafy" : ":bloom");
       if (look.metres && look.metres[own]) name = own;
     }

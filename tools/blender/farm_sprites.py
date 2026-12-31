@@ -1229,6 +1229,18 @@ MORE = [
         ("fruit.olive", "crop_olives"),
         ("flower.moonflower", "crop_moonflowers"),
     ) for st in ("leafy", "bloom")],
+    # (stage 3e1: the special, precious and guard plants, on the shared mound)
+    [(crop + ":" + st, model + "_" + st + ".glb", True) for crop, model in (
+        ("fruit.grape", "crop_grapes"),
+        ("flower.honey_bush", "crop_honey_bush"),
+        ("flower.marigold", "crop_marigolds"),
+        ("flower.clover", "crop_clover"),
+        ("fruit.lantern_tree", "crop_lantern_tree"),
+        ("fruit.dusk_melon", "crop_dusk_melon"),
+        ("flower.glass_rose", "crop_glass_roses"),
+        ("fruit.wishing_berry", "crop_wishing_berries"),
+        ("fruit.guard_berry", "crop_guard_berry"),
+    ) for st in ("leafy", "bloom")],
 ]
 
 

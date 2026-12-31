@@ -136,7 +136,7 @@ const SIZE = { young: 0.55, growing: 0.8 };
 // (the farm rework, stage 3a1: each growing stage's own look (PRD R9; the product owner's choice): young its leafy plant
 // (`<ripe model>_leafy`), growing its buds or flowers (`_bloom`), never the ripe produce's colour; the crops listed have
 // them, the rest are their ripe model smaller as before)
-export const STAGED = new Set(["veg.radish", "veg.potato", "veg.cress", "veg.carrot", "flower.sunflower", "veg.spring_onion", "veg.cabbage", "veg.pumpkin", "veg.lettuce", "fruit.tomato", "fruit.strawberry", "flower.tulip", "veg.corn", "flower.rose", "fruit.watermelon", "veg.squash", "veg.onion", "fruit.blueberry", "veg.beans", "veg.peas", "veg.garlic", "flower.lily", "fruit.melon", "veg.sugar_cane", "veg.pepper", "fruit.raspberry", "veg.cucumber", "veg.wheat", "veg.sweet_potato", "veg.rice", "flower.cotton", "fruit.pineapple", "fruit.avocado", "veg.eggplant", "flower.lavender", "veg.leek", "veg.asparagus", "veg.ginger", "fruit.peach", "fruit.pomegranate", "fruit.fig", "fruit.kiwi", "fruit.cherry", "flower.orchid", "veg.taro", "fruit.mango", "fruit.coconut", "flower.peony", "fruit.papaya", "fruit.macadamia", "fruit.lychee", "veg.tea", "veg.bamboo", "veg.artichoke", "flower.lotus", "veg.coffee", "veg.vanilla", "veg.ginseng", "veg.yam", "fruit.cocoa", "flower.cherry_blossom", "flower.saffron", "fruit.starfruit", "fruit.olive", "flower.moonflower"]); // (stage 3a1: grade 1; 3a2: grade 2 (not the grapes: a special plant, 3e); 3b: grades 3 and 4; 3c: grade 5; 3d: grades 6 and 7)
+export const STAGED = new Set(["veg.radish", "veg.potato", "veg.cress", "veg.carrot", "flower.sunflower", "veg.spring_onion", "veg.cabbage", "veg.pumpkin", "veg.lettuce", "fruit.tomato", "fruit.strawberry", "flower.tulip", "veg.corn", "flower.rose", "fruit.watermelon", "veg.squash", "veg.onion", "fruit.blueberry", "veg.beans", "veg.peas", "veg.garlic", "flower.lily", "fruit.melon", "veg.sugar_cane", "veg.pepper", "fruit.raspberry", "veg.cucumber", "veg.wheat", "veg.sweet_potato", "veg.rice", "flower.cotton", "fruit.pineapple", "fruit.avocado", "veg.eggplant", "flower.lavender", "veg.leek", "veg.asparagus", "veg.ginger", "fruit.peach", "fruit.pomegranate", "fruit.fig", "fruit.kiwi", "fruit.cherry", "flower.orchid", "veg.taro", "fruit.mango", "fruit.coconut", "flower.peony", "fruit.papaya", "fruit.macadamia", "fruit.lychee", "veg.tea", "veg.bamboo", "veg.artichoke", "flower.lotus", "veg.coffee", "veg.vanilla", "veg.ginseng", "veg.yam", "fruit.cocoa", "flower.cherry_blossom", "flower.saffron", "fruit.starfruit", "fruit.olive", "flower.moonflower", "fruit.grape", "flower.honey_bush", "flower.marigold", "flower.clover", "fruit.lantern_tree", "fruit.dusk_melon", "flower.glass_rose", "fruit.wishing_berry", "fruit.guard_berry"]); // (stage 3a1: grade 1; 3a2: grade 2 (not the grapes: a special plant, 3e); 3b: grades 3 and 4; 3c: grade 5; 3d: grades 6 and 7; 3e1: the special, precious and guard plants)
 const stageModel = (crop, stage) => (STAGED.has(crop.id) && MODELS[crop.id] && (stage === "young" ? MODELS[crop.id] + "_leafy" : stage === "growing" ? MODELS[crop.id] + "_bloom" : null)) || null;
 // (a growing crop's weeds and bugs (the product owner: "weed should have a small weed, bugs should have a small bug on
 // it"), where the farm window draws them (grow.js WEED_AT, BUG_AT): weeds on the soil about its foot, bugs on the plant
@@ -352,11 +352,11 @@ const footKey = (f) => [f.x, f.z, f.r, f.hx, f.hz, f.y0].map((v) => Math.round(v
 // (a plot's model at this stage)
 function modelOf(row, crop, stage) {
   const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
-  // (stage S3: a special plant's first crop, young or growing: its plant alone, smaller (no lanterns or blooms yet))
-  const bare = crop.special === "plant" && !(row.cycle > 0) && (stage === "young" || stage === "growing") && BETWEEN[crop.id];
-  // (stage 3a1: then each growing stage's own look, if it has one: its first crop only (one that crops again shows
-  // between harvests what it always has: its ripe plant, smaller))
-  const staged = !between && !bare && !(row.cycle > 0) && stageModel(crop, stage);
+  // (stage 3a1: each growing stage's own look, if it has one: its first crop only (one that crops again shows
+  // between harvests what it always has: its ripe plant, smaller); stage 3e1: a special plant's too, before its bare plant)
+  const staged = !between && !(row.cycle > 0) && stageModel(crop, stage);
+  // (stage S3: a special plant's first crop, young or growing, without stage looks: its plant alone, smaller)
+  const bare = !staged && crop.special === "plant" && !(row.cycle > 0) && (stage === "young" || stage === "growing") && BETWEEN[crop.id];
   return { model: between || bare || staged || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT), between, bare, staged };
 }
 // Each plot drawn: its crop's model by stage (seed: the mound; sprout: the sprout; young and growing: the crop smaller;

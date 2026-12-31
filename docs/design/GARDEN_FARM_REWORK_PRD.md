@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5) and 3d (grades 6 and 7) done; 3e (special, precious and event plants) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7) and 3e1 (the special, precious and guard plants) done; 3e2 (the event plants) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -480,3 +480,21 @@ stage sheet (`farm_sprites_7_38.webp`). `farm_crops_10.py` and `farm_crops_11.py
 
 **Tests:** garden.mjs, steps83 (26 draws more, as before), `npm run check`. Its stage review (the lotus pads lying on
 the water, the stamp; four notes) taken in.
+
+## Result: stage 3e1 (31 December 2026)
+
+**The special, precious and guard plants**, each with its three looks and its between-crops look (four helpers, every one
+looked at by me): grapes and wishing berries, the lantern tree and honey bush, marigolds and clover, dusk melon, glass
+roses and guard berries. The special and precious plants stay fantastical from young: the marigolds' teal fern leaves and
+flame pompoms, the clover's lilac-edged leaves and golden four-leaf clovers (under 0.15 m, for its sparkles), the lantern
+tree a teal chandelier of curled crooks hung with glowing lanterns (its young and bare looks never lit), the honey bush's
+shape kept for its bees, the grapes their deep purple. Five keep their glow picture. A special plant's first crop now shows
+its stage looks (the grapes' too, 3a2's Blocker), its between-crops plant after. Their ripe and between-crops cells on
+sheet 1 (rendered again: 364 KB), their stage cells on the sixth stage sheet (`farm_sprites_8_18.webp`).
+`farm_crops_2.py`, `farm_crops_4.py`, `farm_crops_5.py`, `farm_crops_6.py` and `farm_honey_bush.py` deleted.
+
+**Differences from the plan:** grass and long grass are the ranch's, looked at in stage 4 (the task review).
+
+**Tests:** garden.mjs (its new between-crops check), steps83, steps88, steps95, `npm run check`. Its stage review (no
+Major; the glow pictures' lit parts given a black margin, `crop_kit.glow_gutter`, so a far-off young plant never catches
+their light) taken in.

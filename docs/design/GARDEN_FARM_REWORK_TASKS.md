@@ -27,7 +27,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 3b: grades 3 and 4's crops with their stages | T3b.1 ☑ · T3b.2 ☑ | ☑ |
 | 3c: grade 5's crops with their stages | T3c.1 ☑ · T3c.2 ☑ | ☑ |
 | 3d: grades 6 and 7's crops with their stages | T3d.1 ☑ · T3d.2 ☑ | ☑ |
-| 3e1: the special, precious and guard plants with their stages | T3e1.1 ☐ · T3e1.2 ☐ · T3e1.3 ☐ | ☐ |
+| 3e1: the special, precious and guard plants with their stages | T3e1.1 ☑ · T3e1.2 ☑ · T3e1.3 ☑ | ☑ |
 | 3e2: the event plants with their stages | T3e2.1 ☐ · T3e2.2 ☐ | ☐ |
 | 3e3: the travel crops with their stages | T3e3.1 ☐ · T3e3.2 ☐ | ☐ |
 
@@ -589,8 +589,9 @@ picture, each model one mesh, no soil: the shared mound; ripe within today's tri
 between-crops model within its ripe's; every model looked at by me; each sub-stage pushed on its own). The **special,
 precious and event plants stay fantastical** (PRD's non-goals; the special seeds' rule: unreal colours, magical shapes),
 their young and growing looks too: the plant's magic shows from the start (its odd leaf colour or shape), only ripe
-shows its produce. Grass and long grass keep their look (the animals' feed: a tuft at every stage, no flower or produce;
-drawn smaller while young, as today; their cut look between).
+shows its produce. All two-sided, none see-through (the glass roses keep their cut-out leaves, as today). Grass and
+long grass are the ranch's (`farm_ranch.py`, `farm_ranch2.py`: the animals' feed, a tuft at every stage, no flower or
+produce): looked at with the ranch in stage 4, not here.
 
 ### T3e1.1 A plant that crops again shows its stages on its first crop
 - **Change**: today a special plant's first crop shows, while young and growing, its between-crops model smaller
@@ -598,9 +599,10 @@ drawn smaller while young, as today; their cut look between).
   would never show a stage look. A crop with stage looks shows them on its first crop instead (3D: `staged` before
   `bare`; the window: the `:leafy` / `:bloom` cell before `:vine`); `bare` stays for a special plant without them.
   Between crops (`row.cycle > 0`) nothing changes: the between-crops model, full size.
-- **Done when**: a node check on modelOf (the grapes' first crop young → `crop_grapes_leafy`, between crops →
-  `crop_grapes_vine`; a special plant not in STAGED young → its bare model), steps83's picture check for a staged
-  special plant.
+- **Done when**: steps95's young first-crop lantern tree (steps95.js:372-374) now `garden.crop_lantern_tree_leafy`
+  with the picture `fruit.lantern_tree:leafy` (still smaller), and TESTING.md's steps95 line ("a young one bare")
+  reworded; steps88 checks the grapes' first crop young → `crop_grapes_leafy` (its between-crops check, steps88.js:190,
+  unchanged). (modelOf isn't exported and index.js loads the browser modules, so the page tests check it.)
 
 ### T3e1.2 The special, precious and guard plants remade, with their stages
 - **Change**: grapes (a vine on its frame; leafy a young vine low on the frame; bloom green flower clusters; ripe the
@@ -610,33 +612,39 @@ drawn smaller while young, as today; their cut look between).
   (`_vine` / `_bare`) remade to match (the plant alone, full size, the same material). Each told apart from its
   ordinary look-alike (glass roses from the roses, dusk melon from the melon and watermelon, wishing berries from the
   blueberries and travel berries, guard berries from both, the lantern tree from every grade's tree), each named in its
-  docstring. Budgets: ripe today's (grapes 1,472, honey bush 2,970, marigolds 2,826, clover 2,070, lantern tree 2,008,
+  docstring. Each crop's looks share one material and its picture, plus, for the lantern tree, honey bush, marigolds,
+  dusk melon and wishing berries, its glow picture (their magic, kept; repacked with the colour picture): the stage
+  models never use the glow picture's lit part for anything but what may glow young (the lantern tree's young look
+  doesn't light up at night: draw.js:384 brightens `lantern_tree_own`). Budgets: ripe today's (grapes 1,472, honey bush 2,970, marigolds 2,826, clover 2,070, lantern tree 2,008,
   dusk melon 725 → up to 1,200 (today's is under every other crop's), glass roses 1,760, wishing berries 1,174, guard
   berries 3,056); stage and between-crops models within their ripe's. New scripts `farm_e1_*.py` by family (helpers in
   parallel); the old scripts deleted when their crops move (`farm_crops_2.py`, `farm_crops_4.py`, `farm_crops_5.py`,
   `farm_crops_6.py`, `farm_honey_bush.py`; mentions reworded as history). Registry lines, collision, `STAGED`, `MORE`'s
-  sixth batch (`farm_sprites_8_<n>.webp`), sheet 1 rendered again (their ripe and `:vine` cells; within 400 KB), the
-  stamp. The window's sparkles, bees and glow (stage S2/S3) still sit where they did (their places checked on the new
-  models).
+  sixth batch (`farm_sprites_8_<n>.webp`), sheet 1 rendered again (their ripe and `:vine` cells stay there; within 400 KB, 372 KB today: a risk to
+  watch), the stamp. The 3D effects still fit the new models: the bees (draw.js:415), the clover's sparkles
+  (draw.js:470, :495, set 0.17 m up, just over the clover's 0.15 m: if the clover's height changes, that number with
+  it) and the night glow (draw.js:384).
 - **Done when**: each crop's three cells (and its between-crops cell) at 30 px in colour and greyscale, each told
-  apart; garden.mjs (its stage checks, and the between-crops models now within their ripe's and of its material).
+  apart; garden.mjs (its stage checks, and a new check looping over BETWEEN: each between-crops model within its ripe's
+  triangles and of its material).
 
 ### T3e1.3 Checks and docs
-- **Change**: BLENDER.md, the PRD's Result. **Done when**: garden.mjs, steps83 (its triangle log), `npm run check`,
-  the node check of T3e1.1. **Stop**: the stage review, fixes, pushed.
+- **Change**: BLENDER.md, TESTING.md (steps95), the PRD's Result. **Done when**: garden.mjs, steps83 (its triangle
+  log), steps88, steps95 (the bees, sparkles and glow), `npm run check`. **Stop**: the stage review, fixes, pushed.
 
 ### T3e2.1 The event plants remade, with their stages
 - **Change**: mandarins, plum blossom, dragon fruit, moon cake blossom (Lunar New Year), pomelos, osmanthus, moonlit
   pomelo, moon palace osmanthus (Mid-Autumn), all `farm_crops_event.py`'s: each its leafy and bloom looks and its ripe
   remade, the premium ones' magic kept (the moonlit pomelo's pale glowing fruit, the moon palace osmanthus' gold), each
   tree told apart by outline from the others and every grade's. Budgets: ripe today's (1,014 to 1,652), stage models
-  within. New scripts `farm_e2_*.py`; `farm_crops_event.py` keeps whatever else it builds (or is deleted if nothing).
+  within. New scripts `farm_e2_*.py`; `farm_crops_event.py` (it builds only these eight) deleted.
   Registry, collision, `STAGED`, `MORE`'s seventh batch (`farm_sprites_9_<n>.webp`), sheet 2 rendered again (their
   ripe cells; within 300 KB), the stamp.
 - **Done when**: each crop's three cells at 30 px in colour and greyscale; garden.mjs.
 
 ### T3e2.2 Checks and docs
-- As T3e1.3 (steps83 and the event window's test, steps that shows an event's seeds). **Stop**: the stage review, pushed.
+- As T3e1.3: garden.mjs (the cells), steps83, and the events' seeds and stalls (steps114, steps115, steps120,
+  steps121). **Stop**: the stage review, pushed.
 
 ### T3e3.1 The travel crops remade, with their stages
 - **Change**: sea kale, cloudberries, bluebells, cape gooseberry, wasabi, flax, passion fruit, prickly pear
@@ -648,8 +656,15 @@ drawn smaller while young, as today; their cut look between).
 - **Done when**: each crop's three cells at 30 px in colour and greyscale; garden.mjs.
 
 ### T3e3.2 Checks and docs
-- As T3e1.3 (steps83; the Trips test for the travel berry's picture). **Stop**: the stage review, pushed; then the
+- As T3e1.3: garden.mjs, steps83 (its sea kale picture must still have a solid point over another plot's soil,
+  steps83.js:669-713: a slimmer remake could fail it; the travel berry's 3D model, :720-724), steps98 (the merchant's
+  travel berry seed). **Stop**: the stage review, pushed; then the
   rework's crops are all done (stage 4, the animals, next).
+
+**Its task review (31 December 2026):** no Blocker, 4 Major (steps95 expects the young lantern tree bare: changed, and
+the page tests check modelOf, not a node check; five plants have a glow picture: kept, the young lantern tree not lit;
+the bees, sparkles and glow are 3D, their places named), 5 Minor (the BETWEEN check is new; farm_crops_event.py
+deleted; the events' and travel tests named; grass with the ranch in stage 4; two-sided, sheet 1's size) taken in.
 
 ## Stage 1 task review (30 December 2026)
 
@@ -697,3 +712,7 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
 - 31 Dec 2026 · T3d.1–T3d.2 · grades 6 and 7's nineteen crops with their stages (six helpers), farm_crops_10.py and
   farm_crops_11.py deleted, sheet 2 rendered again · garden.mjs, steps83, `npm run check` · its stage review (2 Major:
   the lotus pads half sunk on the sloping water, now lying on it; the stamp; 4 Minor) taken in · the PRD's "Result: stage 3d".
+- 31 Dec 2026 · T3e1.1–T3e1.3 · a special plant's first crop shows its stages; the special, precious and guard plants
+  with their stages and between-crops looks (four helpers), five old scripts deleted, sheet 1 rendered again · garden.mjs,
+  steps83/88/95, `npm run check` · its stage review (no Major; 3 Minor: a margin inside the glow pictures' lit parts, so a
+  far-off young plant never catches their light; two doc lines) taken in · the PRD's "Result: stage 3e1".

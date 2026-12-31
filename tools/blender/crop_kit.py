@@ -98,6 +98,19 @@ def paint_band(img, x0, y0, w, h, lo, hi, seed, mottle=0.06, streaks=0.0, power=
     img[y0:y0 + h, x0:x0 + w, 3] = 1.0
 
 
+def glow_gutter(glow, px=8):
+    """A glow picture's margin (the farm rework, stage 3e1's review): each lit region made black `px` pixels inside its
+    edge where it meets an unlit part, so a smaller copy of the picture (seen from far off) never bleeds light onto the
+    unlit parts beside it (a young plant's leaves drawn up to that edge). The picture's own borders aren't edges."""
+    lit = glow[..., :3].max(axis=2) > 0.004
+    keep = lit.copy()
+    for _ in range(px):
+        p = np.pad(keep, 1, mode="edge")
+        keep = keep & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+    glow[..., :3] *= keep[..., None]
+    return glow
+
+
 def make_image(name, img):
     im = bpy.data.images.new(name, img.shape[1], img.shape[0], alpha=True)
     im.pixels.foreach_set(np.clip(img, 0, 1).ravel())

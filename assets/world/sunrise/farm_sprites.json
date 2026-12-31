@@ -117,7 +117,7 @@
   "fruit.blueberry": 0.5609,
   "veg.beans": 1.1678,
   "veg.peas": 0.8934,
-  "fruit.grape": 1.2162,
+  "fruit.grape": 1.2456,
   "veg.garlic": 0.7754,
   "flower.lily": 0.7967,
   "fruit.melon": 0.9214,
@@ -127,19 +127,19 @@
   "veg.cucumber": 0.8594,
   "veg.wheat": 0.874,
   "veg.sweet_potato": 0.8373,
-  "fruit.grape:vine": 1.2162,
-  "fruit.dusk_melon": 0.9766,
-  "flower.glass_rose": 0.5944,
-  "fruit.wishing_berry": 0.9667,
-  "fruit.wishing_berry:vine": 0.9667,
+  "fruit.grape:vine": 1.2456,
+  "fruit.dusk_melon": 1.0008,
+  "flower.glass_rose": 0.5873,
+  "fruit.wishing_berry": 0.9944,
+  "fruit.wishing_berry:vine": 0.9874,
   "flower.honey_bush": 0.8225,
   "flower.honey_bush:vine": 0.7753,
-  "flower.marigold": 0.6097,
-  "flower.marigold:vine": 0.559,
-  "flower.clover": 0.6378,
-  "flower.clover:vine": 0.6287,
-  "fruit.lantern_tree": 1.1037,
-  "fruit.lantern_tree:vine": 1.1037,
+  "flower.marigold": 0.6088,
+  "flower.marigold:vine": 0.5596,
+  "flower.clover": 0.6329,
+  "flower.clover:vine": 0.6251,
+  "fruit.lantern_tree": 1.0949,
+  "fruit.lantern_tree:vine": 1.0261,
   "veg.grass": 0.6353,
   "veg.grass:vine": 0.484,
   "animal.chicken": 0.4685,
@@ -282,8 +282,8 @@
    0.8144
   ],
   "fruit.grape": [
-   0.506,
-   0.8169
+   0.5111,
+   0.8179
   ],
   "veg.garlic": [
    0.4642,
@@ -322,24 +322,24 @@
    0.5547
   ],
   "fruit.grape:vine": [
-   0.506,
-   0.8169
+   0.5111,
+   0.8179
   ],
   "fruit.dusk_melon": [
-   0.3927,
-   0.6372
+   0.4038,
+   0.6654
   ],
   "flower.glass_rose": [
    0.5,
-   0.7243
+   0.7188
   ],
   "fruit.wishing_berry": [
    0.4891,
-   0.7685
+   0.7747
   ],
   "fruit.wishing_berry:vine": [
    0.4891,
-   0.7685
+   0.7728
   ],
   "flower.honey_bush": [
    0.5173,
@@ -350,28 +350,28 @@
    0.7014
   ],
   "flower.marigold": [
-   0.4905,
-   0.6909
+   0.5003,
+   0.6861
   ],
   "flower.marigold:vine": [
-   0.5055,
-   0.6891
+   0.4994,
+   0.664
   ],
   "flower.clover": [
-   0.4705,
-   0.6024
+   0.4975,
+   0.5807
   ],
   "flower.clover:vine": [
-   0.4701,
-   0.5756
+   0.4974,
+   0.5555
   ],
   "fruit.lantern_tree": [
-   0.5015,
-   0.7479
+   0.4887,
+   0.7543
   ],
   "fruit.lantern_tree:vine": [
-   0.5015,
-   0.7479
+   0.4894,
+   0.7684
   ],
   "veg.grass": [
    0.5196,
@@ -682,10 +682,10 @@
    0.9531
   ],
   "fruit.grape": [
-   0.3021,
-   0.0938,
-   0.6979,
-   0.9427
+   0.2865,
+   0.0729,
+   0.7188,
+   0.9375
   ],
   "veg.garlic": [
    0.224,
@@ -742,16 +742,16 @@
    0.7708
   ],
   "fruit.grape:vine": [
-   0.3021,
-   0.0938,
-   0.6979,
-   0.9427
+   0.2865,
+   0.0729,
+   0.7188,
+   0.9375
   ],
   "fruit.dusk_melon": [
-   0.0052,
-   0.349,
+   0.0521,
+   0.3854,
    0.9115,
-   0.7656
+   0.7917
   ],
   "flower.glass_rose": [
    0.1927,
@@ -760,16 +760,16 @@
    0.9323
   ],
   "fruit.wishing_berry": [
-   0.2188,
+   0.2396,
    0.151,
-   0.8021,
-   0.9062
+   0.776,
+   0.9115
   ],
   "fruit.wishing_berry:vine": [
-   0.2188,
-   0.151,
-   0.8021,
-   0.9062
+   0.2396,
+   0.1458,
+   0.7812,
+   0.9115
   ],
   "flower.honey_bush": [
    0.2188,
@@ -784,40 +784,40 @@
    0.8594
   ],
   "flower.marigold": [
-   0.1927,
-   0.2344,
-   0.8229,
-   0.8958
+   0.1771,
+   0.1562,
+   0.8333,
+   0.8906
   ],
   "flower.marigold:vine": [
-   0.1823,
-   0.1979,
-   0.8281,
-   0.9115
+   0.1562,
+   0.1719,
+   0.8229,
+   0.8854
   ],
   "flower.clover": [
-   0.1406,
-   0.2656,
-   0.8854,
-   0.8229
-  ],
-  "flower.clover:vine": [
-   0.1354,
-   0.2917,
-   0.8906,
+   0.1198,
+   0.2865,
+   0.8177,
    0.7969
   ],
+  "flower.clover:vine": [
+   0.1146,
+   0.2656,
+   0.8177,
+   0.7708
+  ],
   "fruit.lantern_tree": [
-   0.2344,
-   0.0677,
-   0.8333,
-   0.8594
+   0.1823,
+   0.151,
+   0.7812,
+   0.8698
   ],
   "fruit.lantern_tree:vine": [
-   0.2344,
-   0.0677,
-   0.8333,
-   0.8594
+   0.2031,
+   0.125,
+   0.7656,
+   0.8906
   ],
   "veg.grass": [
    0.1771,
@@ -4813,6 +4813,234 @@
      0.2135,
      0.7708,
      0.9583
+    ]
+   }
+  },
+  {
+   "file": "farm_sprites_8_18.webp",
+   "cols": 6,
+   "cells": {
+    "fruit.grape:leafy": 0,
+    "fruit.grape:bloom": 1,
+    "flower.honey_bush:leafy": 2,
+    "flower.honey_bush:bloom": 3,
+    "flower.marigold:leafy": 4,
+    "flower.marigold:bloom": 5,
+    "flower.clover:leafy": 6,
+    "flower.clover:bloom": 7,
+    "fruit.lantern_tree:leafy": 8,
+    "fruit.lantern_tree:bloom": 9,
+    "fruit.dusk_melon:leafy": 10,
+    "fruit.dusk_melon:bloom": 11,
+    "flower.glass_rose:leafy": 12,
+    "flower.glass_rose:bloom": 13,
+    "fruit.wishing_berry:leafy": 14,
+    "fruit.wishing_berry:bloom": 15,
+    "fruit.guard_berry:leafy": 16,
+    "fruit.guard_berry:bloom": 17
+   },
+   "metres": {
+    "fruit.grape:leafy": 1.1595,
+    "fruit.grape:bloom": 1.2566,
+    "flower.honey_bush:leafy": 0.5562,
+    "flower.honey_bush:bloom": 0.7933,
+    "flower.marigold:leafy": 0.4919,
+    "flower.marigold:bloom": 0.5781,
+    "flower.clover:leafy": 0.4834,
+    "flower.clover:bloom": 0.6314,
+    "fruit.lantern_tree:leafy": 0.5977,
+    "fruit.lantern_tree:bloom": 1.0008,
+    "fruit.dusk_melon:leafy": 0.5043,
+    "fruit.dusk_melon:bloom": 0.9565,
+    "flower.glass_rose:leafy": 0.5056,
+    "flower.glass_rose:bloom": 0.5936,
+    "fruit.wishing_berry:leafy": 0.9312,
+    "fruit.wishing_berry:bloom": 1.0672,
+    "fruit.guard_berry:leafy": 0.5338,
+    "fruit.guard_berry:bloom": 0.7801
+   },
+   "feet": {
+    "fruit.grape:leafy": [
+     0.5,
+     0.8135
+    ],
+    "fruit.grape:bloom": [
+     0.5047,
+     0.8109
+    ],
+    "flower.honey_bush:leafy": [
+     0.5,
+     0.689
+    ],
+    "flower.honey_bush:bloom": [
+     0.5174,
+     0.723
+    ],
+    "flower.marigold:leafy": [
+     0.5,
+     0.5743
+    ],
+    "flower.marigold:bloom": [
+     0.4994,
+     0.6864
+    ],
+    "flower.clover:leafy": [
+     0.5,
+     0.5442
+    ],
+    "flower.clover:bloom": [
+     0.4975,
+     0.5766
+    ],
+    "fruit.lantern_tree:leafy": [
+     0.4998,
+     0.7198
+    ],
+    "fruit.lantern_tree:bloom": [
+     0.4847,
+     0.7638
+    ],
+    "fruit.dusk_melon:leafy": [
+     0.5,
+     0.6233
+    ],
+    "fruit.dusk_melon:bloom": [
+     0.3993,
+     0.5921
+    ],
+    "flower.glass_rose:leafy": [
+     0.5,
+     0.6123
+    ],
+    "flower.glass_rose:bloom": [
+     0.5,
+     0.7237
+    ],
+    "fruit.wishing_berry:leafy": [
+     0.4761,
+     0.7654
+    ],
+    "fruit.wishing_berry:bloom": [
+     0.4701,
+     0.7635
+    ],
+    "fruit.guard_berry:leafy": [
+     0.5,
+     0.6621
+    ],
+    "fruit.guard_berry:bloom": [
+     0.5203,
+     0.6631
+    ]
+   },
+   "boxes": {
+    "fruit.grape:leafy": [
+     0.2969,
+     0.0521,
+     0.7031,
+     0.9427
+    ],
+    "fruit.grape:bloom": [
+     0.2812,
+     0.0729,
+     0.7344,
+     0.9323
+    ],
+    "flower.honey_bush:leafy": [
+     0.1719,
+     0.25,
+     0.8281,
+     0.9115
+    ],
+    "flower.honey_bush:bloom": [
+     0.2135,
+     0.2083,
+     0.8385,
+     0.8802
+    ],
+    "flower.marigold:leafy": [
+     0.1302,
+     0.276,
+     0.8698,
+     0.8281
+    ],
+    "flower.marigold:bloom": [
+     0.1667,
+     0.1458,
+     0.8125,
+     0.901
+    ],
+    "flower.clover:leafy": [
+     0.125,
+     0.2969,
+     0.875,
+     0.8021
+    ],
+    "flower.clover:bloom": [
+     0.1198,
+     0.2865,
+     0.8177,
+     0.7917
+    ],
+    "fruit.lantern_tree:leafy": [
+     0.1979,
+     0.0833,
+     0.8021,
+     0.9271
+    ],
+    "fruit.lantern_tree:bloom": [
+     0.1875,
+     0.1302,
+     0.7708,
+     0.8906
+    ],
+    "fruit.dusk_melon:leafy": [
+     0.1406,
+     0.3906,
+     0.8594,
+     0.8698
+    ],
+    "fruit.dusk_melon:bloom": [
+     0.0312,
+     0.2969,
+     0.9271,
+     0.724
+    ],
+    "flower.glass_rose:leafy": [
+     0.1406,
+     0.276,
+     0.8594,
+     0.8594
+    ],
+    "flower.glass_rose:bloom": [
+     0.1927,
+     0.1562,
+     0.8073,
+     0.9323
+    ],
+    "fruit.wishing_berry:leafy": [
+     0.2812,
+     0.1615,
+     0.7656,
+     0.9115
+    ],
+    "fruit.wishing_berry:bloom": [
+     0.2396,
+     0.1615,
+     0.7396,
+     0.8906
+    ],
+    "fruit.guard_berry:leafy": [
+     0.1615,
+     0.1302,
+     0.8385,
+     0.8958
+    ],
+    "fruit.guard_berry:bloom": [
+     0.1615,
+     0.2083,
+     0.875,
+     0.8229
     ]
    }
   }

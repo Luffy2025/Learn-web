@@ -360,7 +360,7 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
       check(/Clover patch: have 5 lucky harvests from level 50/.test(lu()), "level 50's: the clover's");
       farmMod2.levelUp([{ level: 65, gold: "0", gems: "0" }]);
       check(/Lantern tree: harvest 200 crops from level 65/.test(lu()), "level 65's: the lantern tree's");
-      // (3D: each drawn as itself, ripe; a young one alone; the clover's sparkles; the lantern tree's glow at night)
+      // (3D: each drawn as itself, ripe; a young one its young look (stage 3e1); the clover's sparkles; the lantern tree's glow at night)
       setCrop(5, "flower.marigold", 1.1);
       setCrop(1, "flower.clover", 1.1);
       setCrop(2, "fruit.lantern_tree", 1.1);
@@ -369,9 +369,9 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
       await close();
       const modelOf = (n) => (g3().list.find((p) => p.id === "p" + n) || {}).model;
       check(await until(() => modelOf(5) === "garden.crop_marigolds" && modelOf(1) === "garden.crop_clover" && modelOf(2) === "garden.crop_lantern_tree", 15000), "in 3D: marigolds, the clover patch and the lantern tree drawn as themselves, ripe");
-      check(modelOf(3) === "garden.crop_lantern_tree_bare" && (g3().list.find((p) => p.id === "p3") || {}).size < 1, "a young lantern tree: the tree alone (no lanterns yet), smaller");
+      check(modelOf(3) === "garden.crop_lantern_tree_leafy" && (g3().list.find((p) => p.id === "p3") || {}).size < 1, "a young lantern tree: its young look (the farm rework's stage 3e1; no lanterns yet), smaller");
       await open();
-      check(farmWin().querySelector('.farmPlant[data-plot="3"]').dataset.picture === "fruit.lantern_tree:vine" && /scale\(0\.\d+\)/.test(farmWin().querySelector('.farmPlant[data-plot="3"]').style.transform), "…in the window too: the tree alone, smaller");
+      check(farmWin().querySelector('.farmPlant[data-plot="3"]').dataset.picture === "fruit.lantern_tree:leafy" && /scale\(0\.\d+\)/.test(farmWin().querySelector('.farmPlant[data-plot="3"]').style.transform), "…in the window too: its young look, smaller");
       // (planting the lantern tree asks first, naming the seeds it gives)
       FAKE_FARM.empty(rowOf(4));
       me.items["seed.fruit.lantern_tree"] = 1;

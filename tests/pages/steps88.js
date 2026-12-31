@@ -184,6 +184,11 @@ const H = 3600 * 1000;
     check(await until(() => !me.plotRows[3].crop) && asked.some((q) => /It won't crop again, and no seed comes back/.test(q)), "digging it up: asked first, saying it won't crop again and no seed comes back (" + asked.join(" | ") + ")");
     tool("dig").click();
     Object.assign(fp, was);
+    // (the farm rework, stage 3e1: the grapes' first crop, young: its young look, in 3D and in the window)
+    Object.assign(me.plotRows[3], { crop: "fruit.grape", cycle: 0, started: FAKE_FARM.now() - 0.45 * FAKE_FARM.crop("fruit.grape").grow * 1000, skip: 0, fed: 0, picked: 0, start_tier: 0, tier: 0, fast: false, problems: [] });
+    await open();
+    check(await until(() => { const p = garden().drawn.list.find((x) => x.id === "p3"); return p && p.model === "garden.crop_grapes_leafy" && p.size < 1; }, 15000), "grapes' first crop, young: its young look, smaller, in 3D");
+    check(farmWin().querySelector('.farmPlant[data-plot="3"]').dataset.picture === "fruit.grape:leafy", "…and in the window: its young picture (" + farmWin().querySelector('.farmPlant[data-plot="3"]').dataset.picture + ")");
     // (grapes between their crops: the vine alone, full size, in 3D and in the window, till the next crop's ripe)
     Object.assign(me.plotRows[3], { crop: "fruit.grape", cycle: 1, started: FAKE_FARM.now() - 2 * H, skip: 0, fed: 0, picked: 0, start_tier: 0, tier: 0, fast: false, problems: [] });
     await open();
