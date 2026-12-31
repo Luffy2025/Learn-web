@@ -23,7 +23,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 2c2: the paddock twice as big where it fits | T2c2.1 ☑ · T2c2.2 ☑ · T2c2.3 ☑ · T2c2.4 ☑ · T2c2.5 ☑ · T2c2.6 ☑ | ☑ |
 | 2d: the rest of the field and buildings | T2d.1 ☑ · T2d.2 ☑ · T2d.3 ☑ · T2d.4 ☑ | ☑ |
 | 3a1: grade 1's crops and each growing stage's own look | T3a1.1 ☑ · T3a1.2 ☑ · T3a1.3 ☑ · T3a1.4 ☑ | ☑ |
-| 3a2: grade 2's crops with their stages | T3a2.1 ☐ · T3a2.2 ☐ | ☐ |
+| 3a2: grade 2's crops with their stages | T3a2.1 ☑ · T3a2.2 ☑ | ☑ |
 
 ## Stage 1: the screens (the task review taken in)
 
@@ -428,23 +428,30 @@ The machinery is 3a1's (STAGED, the leafy and bloom models, the stages' sheets);
 `farm_crops_2.py`'s (made without a mound: the shared one goes under them, `onMound`), farm-only (their ids kept).
 
 ### T3a2.1 Grade 2's crops remade, with their stages
-- **Change**: corn, roses, watermelon, squash, onion, blueberries, beans, peas and grapes remade to R9 as 3a1's were (each
+- **Change**: corn, roses, watermelon, squash, onion, blueberries, beans and peas remade to R9 as 3a1's were (each
   crop and each stage told apart at 30 px in greyscale; the produce bigger than life, the brightest part; leaves in a
   narrow range; the benchmark's look), each with its leafy and bloom models (corn: leafy a young stalk, bloom tasselled
   with green cobs; roses: leaves, then closed buds; watermelon and squash: a vine, then flowers and a small green fruit;
   onion: thin blades, then taller with the bulb just pale; blueberries: a leafy bush, then white bell flowers and green
-  berries; beans and peas on their supports: low vine, then flowers and flat green pods; grapes: the vine, then flower
-  clusters and green grapes). Grapes crop again: between crops its vine model as today (`between` first). New scripts by
+  berries; beans and peas on their supports: low vine, then flowers and flat green pods). The grapes are a special plant
+  (their bare vine already shows while young and growing): they go with the special plants in 3e. Each crop's three
+  looks share its material's name and one picture (the game shares a material by name). New scripts by
   family (`farm_g2_*.py`), each crop's old function taken out of `farm_crops_2.py` as it moves. Budgets: a ripe model its
   today's (corn 1,600, roses 1,800, watermelon 1,600, squash 1,800, onion 1,600, blueberries 1,600, beans 2,400, peas 2,400,
-  grapes 3,100), each stage model at most its ripe's; one material each, no soil (the shared mound). Registry lines,
-  collision, `STAGED`, `MORE`'s second batch (`farm_sprites_4_<n>.webp`), the version stamp. Built with helpers in
-  parallel, every model looked at by me beside today's.
-- **Done when**: each crop's three cells at 30 px in colour and greyscale, each told apart; budgets; garden.mjs.
+  each stage model at most its ripe's; one material each, no soil (the shared mound). Registry lines, collision,
+  `STAGED`, `MORE`'s second batch (`farm_sprites_4_<n>.webp`), sheet 1 rendered again (their ripe cells; its 400 KB
+  checked), the version stamp. Built with helpers in parallel, every model looked at by me beside today's.
+- **Done when**: each crop's three cells at 30 px in colour and greyscale, each told apart; garden.mjs (now also: each
+  stage model's materials its ripe one's, its triangles at most the ripe one's).
+
+**Its task review (31 December 2026):** 1 Blocker (the grapes, a special plant, would never show their stages: to 3e), 2
+Major (one material and picture across a crop's looks, checked; sheet 1 rendered again), 5 Minor taken in (steps83's
+field has no grade 2 crop: said; the budgets checked by garden.mjs; `more()` renders every batch: accepted; a Change line).
 
 ### T3a2.2 Checks and docs
-- **Done when**: garden.mjs, steps83 (its field of every kind and stage within its allowance), steps88 (the grapes'
-  between-crops vine), `npm run check`; the window and island looked at by me; BLENDER.md, the PRD's Result. **Stop**: the
+- **Change**: garden.mjs's stage checks (materials, triangles), BLENDER.md, the PRD's Result.
+- **Done when**: garden.mjs, steps83 (its full field holds grades 4 to 6 and the tomatoes' stages: unchanged, run for the
+  ripe cells and draw calls), steps88 (unchanged: the grapes' vine), `npm run check`; the window and island looked at by me; BLENDER.md, the PRD's Result. **Stop**: the
   stage review, fixes, pushed.
 
 ## Stage 1 task review (30 December 2026)
@@ -484,3 +491,5 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
 - 31 Dec 2026 · T3a1.1–T3a1.4 · each stage's own look (leafy, bloom: STAGED, the "more" sheets), grade 1's twelve crops
   with their stages (four helpers), the farm's own carrots and lettuce, the shared mound under the four · garden.mjs,
   steps83/84/88/124, `npm run check` · its stage review (1 Major) taken in · the PRD's "Result: stage 3a1".
+- 31 Dec 2026 · T3a2.1–T3a2.2 · grade 2's eight crops with their stages (four helpers), the grapes to 3e, the stage models'
+  materials and triangles checked · garden.mjs, steps83/88, `npm run check` · the PRD's "Result: stage 3a2".

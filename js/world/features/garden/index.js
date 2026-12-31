@@ -136,7 +136,7 @@ const SIZE = { young: 0.55, growing: 0.8 };
 // (the farm rework, stage 3a1: each growing stage's own look (PRD R9; the product owner's choice): young its leafy plant
 // (`<ripe model>_leafy`), growing its buds or flowers (`_bloom`), never the ripe produce's colour; the crops listed have
 // them, the rest are their ripe model smaller as before)
-export const STAGED = new Set(["veg.radish", "veg.potato", "veg.cress", "veg.carrot", "flower.sunflower", "veg.spring_onion", "veg.cabbage", "veg.pumpkin", "veg.lettuce", "fruit.tomato", "fruit.strawberry", "flower.tulip"]); // (stage 3a1: grade 1)
+export const STAGED = new Set(["veg.radish", "veg.potato", "veg.cress", "veg.carrot", "flower.sunflower", "veg.spring_onion", "veg.cabbage", "veg.pumpkin", "veg.lettuce", "fruit.tomato", "fruit.strawberry", "flower.tulip", "veg.corn", "flower.rose", "fruit.watermelon", "veg.squash", "veg.onion", "fruit.blueberry", "veg.beans", "veg.peas"]); // (stage 3a1: grade 1; 3a2: grade 2 (not the grapes: a special plant, 3e))
 const stageModel = (crop, stage) => (STAGED.has(crop.id) && MODELS[crop.id] && (stage === "young" ? MODELS[crop.id] + "_leafy" : stage === "growing" ? MODELS[crop.id] + "_bloom" : null)) || null;
 // (a growing crop's weeds and bugs (the product owner: "weed should have a small weed, bugs should have a small bug on
 // it"), where the farm window draws them (grow.js WEED_AT, BUG_AT): weeds on the soil about its foot, bugs on the plant

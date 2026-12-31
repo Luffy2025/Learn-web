@@ -387,6 +387,25 @@ check(sheetSizes.every(([f, n], i) => /\.webp$/.test(f) && n <= (i ? 300 : 400) 
       if (moreCells[id + ":" + st] === undefined) lacks.push(id + ":" + st + " cell");
     }
   }
+  // (stage 3a2: each stage model's materials its ripe one's (the game shares a material by name: one picture), its
+  // triangles at most the ripe one's)
+  const glbOf = (file) => {
+    const b = fs.readFileSync(new URL("../../assets/world/" + file, import.meta.url));
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+    return { mats: (j.materials || []).map((m) => m.name).sort().join(), tris: j.meshes.reduce((t, m) => t + m.primitives.reduce((u, q) => u + j.accessors[q.indices].count / 3, 0), 0) };
+  };
+  for (const id of staged) {
+    const ripe = new RegExp('"' + id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(ij);
+    const r = ripe && regS.find((x) => x.id === ripe[1]);
+    if (!r) continue;
+    const g = glbOf(r.file);
+    for (const st of ["leafy", "bloom"]) {
+      const item = regS.find((x) => x.id === ripe[1] + "_" + st);
+      if (!item) continue;
+      const h = glbOf(item.file);
+      if (h.mats !== g.mats || h.tris > g.tris) lacks.push(id + " " + st + ": materials " + h.mats + " (ripe " + g.mats + "), " + h.tris + " triangles (ripe " + g.tris + ")");
+    }
+  }
   const sizes = (sj.more || []).map((m) => fs.statSync(new URL("../../assets/world/sunrise/" + m.file, import.meta.url)).size);
   check(staged.length > 0 && !lacks.length && sizes.every((n) => n <= 300 * 1024), "each growing stage's own look: " + staged.length + " crops with their leafy and bloom models and cells, the stages' sheets within 300 KB (" + sizes.map((n) => Math.round(n / 1024) + " KB").join(", ") + ")" + (lacks.length ? " (missing: " + lacks.join(", ") + ")" : ""));
 }

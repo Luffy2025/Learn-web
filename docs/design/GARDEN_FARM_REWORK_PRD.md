@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) done; 3b (grades 3 and 4) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -430,3 +430,18 @@ on the shared soft mound like every other crop (they had none).
 check` 15 of 15. steps83's "the field's picture can't load" check had raced the window's redraw (it pointed the picture
 at another address, which a redraw put back): it now fails the picture as a real failure does, and passes every time.
 Its stage review (1 Major: a crop cropping again showed its leafy look in 3D; fixed) taken in.
+
+## Result: stage 3a2 (31 December 2026)
+
+**Grade 2's eight crops**, each with its three looks (young leafy, growing in bud or flower, ripe): corn, roses,
+watermelon, squash, onion, blueberries, beans and peas, built by four helpers in parallel and every one looked at by me
+(each crop and each stage told apart at 30 px in greyscale), on the shared soft mound, their stage cells on the second
+stage sheet (`farm_sprites_4_16.webp`, 68 KB). A Node check now holds every stage model to its ripe one's materials (one
+picture: the game shares a material by name) and at most its triangles (it caught the squash's flowers 4 over).
+
+**Differences from the plan:** the grapes, a special plant whose bare vine already shows while young and growing, go
+with the special plants in 3e (the task review); the new rose bush is round (36 % deeper than today's flat fan, its width
+and height within 15 %), the ripe squash 2 cm taller.
+
+**Tests:** garden.mjs (384), steps83 (182; 26 draws more of 35), steps88, `npm run check` 15 of 15. Sheet 1 366 of its
+400 KB.

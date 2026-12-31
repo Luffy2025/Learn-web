@@ -1164,6 +1164,17 @@ MORE = [
         ("veg.cabbage", "farm_cabbage", True), ("veg.pumpkin", "crop_pumpkin", False), ("veg.lettuce", "farm_lettuce", True),
         ("fruit.tomato", "farm_tomato_tripod", True), ("fruit.strawberry", "crop_strawberry", False), ("flower.tulip", "plant_tulip", False))
      for st in ("leafy", "bloom")],
+    # (stage 3a2: grade 2, on the shared mound)
+    [(crop + ":" + st, model + "_" + st + ".glb", True) for crop, model in (
+        ("veg.corn", "crop_corn"),
+        ("flower.rose", "crop_roses"),
+        ("fruit.watermelon", "crop_watermelon"),
+        ("veg.squash", "crop_squash"),
+        ("veg.onion", "crop_onion"),
+        ("fruit.blueberry", "crop_blueberries"),
+        ("veg.beans", "crop_beans"),
+        ("veg.peas", "crop_peas"),
+    ) for st in ("leafy", "bloom")],
 ]
 
 
