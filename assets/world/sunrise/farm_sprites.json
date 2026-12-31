@@ -1433,14 +1433,14 @@
    "trophy.bronze": 0.9147,
    "trophy.silver": 1.3128,
    "trophy.gold": 1.6313,
-   "fruit.mandarin": 0.7385,
-   "flower.plum_blossom": 0.795,
-   "fruit.dragon_fruit": 0.9058,
-   "flower.moon_cake_blossom": 0.792,
-   "fruit.pomelo": 0.7834,
-   "flower.osmanthus": 0.668,
-   "fruit.moonlit_pomelo": 0.8097,
-   "flower.moon_palace_osmanthus": 0.8773,
+   "fruit.mandarin": 0.7304,
+   "flower.plum_blossom": 0.7726,
+   "fruit.dragon_fruit": 0.9582,
+   "flower.moon_cake_blossom": 0.8445,
+   "fruit.pomelo": 0.7722,
+   "flower.osmanthus": 0.6831,
+   "fruit.moonlit_pomelo": 0.864,
+   "flower.moon_palace_osmanthus": 0.8542,
    "fruit.coconut": 0.9696,
    "flower.peony": 0.6133,
    "fruit.papaya": 0.9992,
@@ -1548,36 +1548,36 @@
     0.851
    ],
    "fruit.mandarin": [
-    0.5011,
-    0.7763
+    0.5007,
+    0.7642
    ],
    "flower.plum_blossom": [
-    0.5043,
-    0.7163
+    0.4912,
+    0.768
    ],
    "fruit.dragon_fruit": [
-    0.4988,
-    0.7317
+    0.5042,
+    0.7185
    ],
    "flower.moon_cake_blossom": [
-    0.5003,
-    0.7948
+    0.5032,
+    0.7967
    ],
    "fruit.pomelo": [
-    0.5082,
-    0.7753
+    0.5028,
+    0.7584
    ],
    "flower.osmanthus": [
     0.5,
-    0.7593
+    0.764
    ],
    "fruit.moonlit_pomelo": [
-    0.5017,
-    0.7729
+    0.5775,
+    0.7778
    ],
    "flower.moon_palace_osmanthus": [
-    0.5,
-    0.8203
+    0.5007,
+    0.8149
    ],
    "fruit.coconut": [
     0.5838,
@@ -1788,52 +1788,52 @@
     1.0
    ],
    "fruit.mandarin": [
-    0.2448,
-    0.1094,
-    0.7604,
-    0.9427
+    0.2292,
+    0.099,
+    0.7656,
+    0.9323
    ],
    "flower.plum_blossom": [
-    0.2135,
-    0.0365,
-    0.8229,
-    0.875
+    0.2552,
+    0.0781,
+    0.8021,
+    0.9271
    ],
    "fruit.dragon_fruit": [
-    0.2188,
-    0.1146,
-    0.8021,
-    0.8698
+    0.1875,
+    0.125,
+    0.8229,
+    0.849
    ],
    "flower.moon_cake_blossom": [
     0.2656,
-    0.1615,
+    0.1771,
     0.7396,
-    0.9531
+    0.9427
    ],
    "fruit.pomelo": [
-    0.2552,
-    0.1042,
-    0.75,
-    0.9323
+    0.1771,
+    0.1562,
+    0.8229,
+    0.9219
    ],
    "flower.osmanthus": [
-    0.2292,
-    0.1198,
-    0.7708,
+    0.2344,
+    0.1667,
+    0.7656,
     0.9479
    ],
    "fruit.moonlit_pomelo": [
-    0.1771,
-    0.1146,
-    0.7552,
-    0.9271
+    0.2188,
+    0.1406,
+    0.8125,
+    0.9219
    ],
    "flower.moon_palace_osmanthus": [
-    0.2917,
-    0.1354,
-    0.7083,
-    0.9635
+    0.2865,
+    0.1198,
+    0.7135,
+    0.9583
    ],
    "fruit.coconut": [
     0.224,
@@ -5041,6 +5041,210 @@
      0.2083,
      0.875,
      0.8229
+    ]
+   }
+  },
+  {
+   "file": "farm_sprites_9_16.webp",
+   "cols": 6,
+   "cells": {
+    "fruit.mandarin:leafy": 0,
+    "fruit.mandarin:bloom": 1,
+    "flower.plum_blossom:leafy": 2,
+    "flower.plum_blossom:bloom": 3,
+    "fruit.dragon_fruit:leafy": 4,
+    "fruit.dragon_fruit:bloom": 5,
+    "flower.moon_cake_blossom:leafy": 6,
+    "flower.moon_cake_blossom:bloom": 7,
+    "fruit.pomelo:leafy": 8,
+    "fruit.pomelo:bloom": 9,
+    "flower.osmanthus:leafy": 10,
+    "flower.osmanthus:bloom": 11,
+    "fruit.moonlit_pomelo:leafy": 12,
+    "fruit.moonlit_pomelo:bloom": 13,
+    "flower.moon_palace_osmanthus:leafy": 14,
+    "flower.moon_palace_osmanthus:bloom": 15
+   },
+   "metres": {
+    "fruit.mandarin:leafy": 0.5717,
+    "fruit.mandarin:bloom": 0.7129,
+    "flower.plum_blossom:leafy": 0.5885,
+    "flower.plum_blossom:bloom": 0.7219,
+    "fruit.dragon_fruit:leafy": 0.5826,
+    "fruit.dragon_fruit:bloom": 0.9553,
+    "flower.moon_cake_blossom:leafy": 0.6172,
+    "flower.moon_cake_blossom:bloom": 0.7859,
+    "fruit.pomelo:leafy": 0.5827,
+    "fruit.pomelo:bloom": 0.7607,
+    "flower.osmanthus:leafy": 0.5884,
+    "flower.osmanthus:bloom": 0.6831,
+    "fruit.moonlit_pomelo:leafy": 0.6139,
+    "fruit.moonlit_pomelo:bloom": 0.8317,
+    "flower.moon_palace_osmanthus:leafy": 0.7634,
+    "flower.moon_palace_osmanthus:bloom": 0.8536
+   },
+   "feet": {
+    "fruit.mandarin:leafy": [
+     0.5,
+     0.6947
+    ],
+    "fruit.mandarin:bloom": [
+     0.5,
+     0.778
+    ],
+    "flower.plum_blossom:leafy": [
+     0.5,
+     0.7058
+    ],
+    "flower.plum_blossom:bloom": [
+     0.4978,
+     0.7623
+    ],
+    "fruit.dragon_fruit:leafy": [
+     0.5,
+     0.6966
+    ],
+    "fruit.dragon_fruit:bloom": [
+     0.5007,
+     0.6926
+    ],
+    "flower.moon_cake_blossom:leafy": [
+     0.5,
+     0.7299
+    ],
+    "flower.moon_cake_blossom:bloom": [
+     0.5002,
+     0.7986
+    ],
+    "fruit.pomelo:leafy": [
+     0.5,
+     0.7046
+    ],
+    "fruit.pomelo:bloom": [
+     0.5026,
+     0.7459
+    ],
+    "flower.osmanthus:leafy": [
+     0.5,
+     0.7086
+    ],
+    "flower.osmanthus:bloom": [
+     0.5,
+     0.764
+    ],
+    "fruit.moonlit_pomelo:leafy": [
+     0.501,
+     0.7242
+    ],
+    "fruit.moonlit_pomelo:bloom": [
+     0.5653,
+     0.7817
+    ],
+    "flower.moon_palace_osmanthus:leafy": [
+     0.5,
+     0.7943
+    ],
+    "flower.moon_palace_osmanthus:bloom": [
+     0.5,
+     0.8157
+    ]
+   },
+   "boxes": {
+    "fruit.mandarin:leafy": [
+     0.1823,
+     0.2083,
+     0.8177,
+     0.9115
+    ],
+    "fruit.mandarin:bloom": [
+     0.2448,
+     0.1354,
+     0.7552,
+     0.9531
+    ],
+    "flower.plum_blossom:leafy": [
+     0.1927,
+     0.1615,
+     0.8073,
+     0.9167
+    ],
+    "flower.plum_blossom:bloom": [
+     0.2448,
+     0.0521,
+     0.8125,
+     0.9323
+    ],
+    "fruit.dragon_fruit:leafy": [
+     0.1875,
+     0.125,
+     0.8125,
+     0.9115
+    ],
+    "fruit.dragon_fruit:bloom": [
+     0.1823,
+     0.1406,
+     0.8177,
+     0.8229
+    ],
+    "flower.moon_cake_blossom:leafy": [
+     0.2083,
+     0.2448,
+     0.7917,
+     0.9323
+    ],
+    "flower.moon_cake_blossom:bloom": [
+     0.2604,
+     0.1771,
+     0.7292,
+     0.9583
+    ],
+    "fruit.pomelo:leafy": [
+     0.1875,
+     0.2188,
+     0.8125,
+     0.9167
+    ],
+    "fruit.pomelo:bloom": [
+     0.1823,
+     0.1562,
+     0.8281,
+     0.9115
+    ],
+    "flower.osmanthus:leafy": [
+     0.1927,
+     0.2292,
+     0.8073,
+     0.9219
+    ],
+    "flower.osmanthus:bloom": [
+     0.2344,
+     0.1667,
+     0.7656,
+     0.9479
+    ],
+    "fruit.moonlit_pomelo:leafy": [
+     0.1979,
+     0.1875,
+     0.7969,
+     0.9271
+    ],
+    "fruit.moonlit_pomelo:bloom": [
+     0.2083,
+     0.1458,
+     0.7812,
+     0.9323
+    ],
+    "flower.moon_palace_osmanthus:leafy": [
+     0.2604,
+     0.1719,
+     0.7396,
+     0.9583
+    ],
+    "flower.moon_palace_osmanthus:bloom": [
+     0.2865,
+     0.1198,
+     0.7135,
+     0.9635
     ]
    }
   }

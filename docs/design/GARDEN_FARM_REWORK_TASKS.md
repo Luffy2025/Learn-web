@@ -28,7 +28,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 3c: grade 5's crops with their stages | T3c.1 ☑ · T3c.2 ☑ | ☑ |
 | 3d: grades 6 and 7's crops with their stages | T3d.1 ☑ · T3d.2 ☑ | ☑ |
 | 3e1: the special, precious and guard plants with their stages | T3e1.1 ☑ · T3e1.2 ☑ · T3e1.3 ☑ | ☑ |
-| 3e2: the event plants with their stages | T3e2.1 ☐ · T3e2.2 ☐ | ☐ |
+| 3e2: the event plants with their stages | T3e2.1 ☑ · T3e2.2 ☑ | ☑ |
 | 3e3: the travel crops with their stages | T3e3.1 ☐ · T3e3.2 ☐ | ☐ |
 
 ## Stage 1: the screens (the task review taken in)
@@ -716,3 +716,7 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
   with their stages and between-crops looks (four helpers), five old scripts deleted, sheet 1 rendered again · garden.mjs,
   steps83/88/95, `npm run check` · its stage review (no Major; 3 Minor: a margin inside the glow pictures' lit parts, so a
   far-off young plant never catches their light; two doc lines) taken in · the PRD's "Result: stage 3e1".
+- 31 Dec 2026 · T3e2.1–T3e2.2 · the eight event plants with their stages (four helpers), farm_crops_event.py deleted, sheet
+  2 rendered again · garden.mjs, steps83/114/115/120/121, `npm run check` · its stage review (no Major; 3 Minor: the moon
+  palace osmanthus's width and the dragon fruit's triangles recorded, history rows marked) taken in · the PRD's "Result:
+  stage 3e2".

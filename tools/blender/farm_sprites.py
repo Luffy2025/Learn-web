@@ -1241,6 +1241,17 @@ MORE = [
         ("fruit.wishing_berry", "crop_wishing_berries"),
         ("fruit.guard_berry", "crop_guard_berry"),
     ) for st in ("leafy", "bloom")],
+    # (stage 3e2: the event plants, on the shared mound)
+    [(crop + ":" + st, model + "_" + st + ".glb", True) for crop, model in (
+        ("fruit.mandarin", "crop_mandarins"),
+        ("flower.plum_blossom", "crop_plum_blossom"),
+        ("fruit.dragon_fruit", "crop_dragon_fruit"),
+        ("flower.moon_cake_blossom", "crop_moon_cake_blossom"),
+        ("fruit.pomelo", "crop_pomelos"),
+        ("flower.osmanthus", "crop_osmanthus"),
+        ("fruit.moonlit_pomelo", "crop_moonlit_pomelo"),
+        ("flower.moon_palace_osmanthus", "crop_moon_palace_osmanthus"),
+    ) for st in ("leafy", "bloom")],
 ]
 
 

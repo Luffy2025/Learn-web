@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7) and 3e1 (the special, precious and guard plants) done; 3e2 (the event plants) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants) and 3e2 (the event plants) done; 3e3 (the travel crops) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -498,3 +498,19 @@ sheet 1 (rendered again: 364 KB), their stage cells on the sixth stage sheet (`f
 **Tests:** garden.mjs (its new between-crops check), steps83, steps88, steps95, `npm run check`. Its stage review (no
 Major; the glow pictures' lit parts given a black margin, `crop_kit.glow_gutter`, so a far-off young plant never catches
 their light) taken in.
+
+## Result: stage 3e2 (31 December 2026)
+
+**The event plants**, each with its three looks (four helpers, every one looked at by me, each premium plant beside its
+ordinary twin): mandarins (a round tree with a red ribbon) and plum blossom (an upright V of twigs, never the cherry
+blossom's umbrella); the dragon fruit (its dragon on the post from young) and moon cake blossom (baked golden cakes under
+a crescent that turns full); pomelos (three leafy lobes on a forked trunk) and the moonlit pomelo (a deep leafy crescent
+moon hung with moon-blue moons, at least two seen from every side, as a plot can face any way); osmanthus (an egg-shaped
+shrub) and the moon palace osmanthus (tall, silver-trunked, under a small moon). Their ripe cells on sheet 2 (rendered
+again: 240 KB), their stage cells on the seventh stage sheet (`farm_sprites_9_16.webp`). `farm_crops_event.py` deleted.
+
+**Differences from the plan:** the moon palace osmanthus is 17 % wider than today's (0.36 m, its crown under the moon;
+the others within 15 %); the dragon fruit is lighter (700 triangles, was 1,014).
+
+**Tests:** garden.mjs, steps83, the events' steps114, steps115, steps120, steps121, `npm run check`. Its stage review (no
+Major; the two differences above recorded, two history rows marked) taken in.
