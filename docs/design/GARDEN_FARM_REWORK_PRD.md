@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3 (the crops) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -124,6 +124,7 @@ section of UI.md updated once the product owner agrees.
   - leaves in a narrow light-to-dark range, the soil darker still;
   - each growth stage changes the silhouette (sprout, leafy, flowering, ripe), and only ripe shows the produce's colour,
     so the model itself says "ripe";
+    (the product owner, 31 December 2026: all of it: young the leafy plant, growing its buds or flowers: two models a crop);
   - the inner leaf layers dropped at the far level of detail; all crops sharing one palette texture and a few
     materials (a full field within a phone's draw calls).
   - Each plant on its plot: the shared mound under it (today's, the product owner's choice: it's what makes the picture
@@ -409,3 +410,23 @@ field's picture can't load" failed once and passed on the run after the fixes: a
 `npm run check`; the collision report unchanged; the things side by side with today's, the field and its decorations, the
 giants looked at by me. Its stage review (1 Major: the gold trophy's ribbon painted as roof tiles: its own material now;
 round parts shaded smooth) taken in; every GLB now carries its own 256 px picture (about +1 MB over the nine).
+
+## Result: stage 3a1 (31 December 2026)
+
+**Each growing stage its own look** (R9; the product owner chose the whole of it): young the leafy plant, growing its buds
+or flowers, ripe the produce, which only ripe shows in its colour. A crop's stage models (`…_leafy`, `…_bloom`) keep its
+material and its exact soil mound, so the shared mound under it never jumps; a crop that crops again shows between
+harvests what it always has. Their pictures on a sheet of their own (`farm_sprites_3_24.webp`, 88 KB: the JSON's "more"
+list, one sheet a crop batch), sized as their ripe one in the window.
+
+**Grade 1's twelve crops**, each with its stages: the radish, potato, cress, carrots, sunflowers, spring onions, cabbage,
+pumpkin, lettuce, tomatoes, strawberries and tulips (nine remade, the benchmark's three given their stages), built by four
+helpers in parallel and every one looked at by me (each crop and each stage told apart at 30 px in greyscale). The carrots
+and lettuce are the farm's own now (Lantern Cove keeps its own). The farm's cabbage, tomatoes, carrots and lettuce stand
+on the shared soft mound like every other crop (they had none).
+
+**Tests:** garden.mjs (384: every staged crop's models and cells, the sheets' sizes); steps83 (182: every kind and stage,
+26 draws more of its 35), steps84, steps88 (a crop that crops again keeps its plant between harvests), steps124; `npm run
+check` 15 of 15. steps83's "the field's picture can't load" check had raced the window's redraw (it pointed the picture
+at another address, which a redraw put back): it now fails the picture as a real failure does, and passes every time.
+Its stage review (1 Major: a crop cropping again showed its leafy look in 3D; fixed) taken in.

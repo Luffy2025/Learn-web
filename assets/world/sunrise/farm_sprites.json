@@ -95,17 +95,17 @@
   "mound": 0.5031,
   "sprout": 0.3563,
   "veg.radish": 0.4306,
-  "veg.potato": 0.5344,
-  "veg.carrot": 0.4588,
-  "flower.sunflower": 1.012,
-  "veg.cabbage": 0.8286,
-  "veg.lettuce": 0.827,
-  "veg.pumpkin": 0.7815,
+  "veg.potato": 0.5094,
+  "veg.carrot": 0.6018,
+  "flower.sunflower": 1.0181,
+  "veg.cabbage": 0.8299,
+  "veg.lettuce": 0.8219,
+  "veg.pumpkin": 0.7439,
   "fruit.tomato": 2.0369,
-  "flower.tulip": 0.4241,
-  "veg.cress": 0.439,
-  "veg.spring_onion": 0.5969,
-  "fruit.strawberry": 0.4488,
+  "flower.tulip": 0.4324,
+  "veg.cress": 0.4834,
+  "veg.spring_onion": 0.632,
+  "fruit.strawberry": 0.4289,
   "straw": 0.9647,
   "weed": 0.4224,
   "bug": 0.1386,
@@ -194,48 +194,48 @@
    0.7384
   ],
   "veg.potato": [
-   0.4705,
-   0.7294
+   0.5091,
+   0.7108
   ],
   "veg.carrot": [
-   0.4917,
-   0.7005
+   0.4974,
+   0.7033
   ],
   "flower.sunflower": [
-   0.4696,
-   0.8324
+   0.4671,
+   0.8251
   ],
   "veg.cabbage": [
    0.5,
-   0.6435
+   0.6415
   ],
   "veg.lettuce": [
    0.5,
-   0.6354
+   0.6367
   ],
   "veg.pumpkin": [
-   0.4527,
-   0.6508
+   0.4388,
+   0.6647
   ],
   "fruit.tomato": [
    0.473,
    0.7839
   ],
   "flower.tulip": [
-   0.4823,
-   0.7523
+   0.4827,
+   0.7593
   ],
   "veg.cress": [
-   0.4976,
-   0.5983
+   0.4914,
+   0.5891
   ],
   "veg.spring_onion": [
-   0.5259,
-   0.776
+   0.553,
+   0.7218
   ],
   "fruit.strawberry": [
-   0.4832,
-   0.6774
+   0.5,
+   0.6544
   ],
   "straw": [
    0.5,
@@ -550,22 +550,22 @@
    0.9479
   ],
   "veg.potato": [
-   0.1875,
+   0.2135,
    0.1406,
-   0.7708,
-   0.9271
+   0.8281,
+   0.9167
   ],
   "veg.carrot": [
-   0.2969,
-   0.2083,
-   0.6458,
-   0.8177
+   0.1979,
+   0.1875,
+   0.7969,
+   0.9115
   ],
   "flower.sunflower": [
-   0.3229,
-   0.1042,
-   0.651,
-   0.9219
+   0.3177,
+   0.0938,
+   0.6927,
+   0.9115
   ],
   "veg.cabbage": [
    0.1615,
@@ -574,16 +574,16 @@
    0.8021
   ],
   "veg.lettuce": [
-   0.1354,
+   0.1406,
    0.25,
    0.8594,
    0.8125
   ],
   "veg.pumpkin": [
-   0.099,
-   0.224,
+   0.0677,
+   0.2031,
    0.8438,
-   0.8229
+   0.8333
   ],
   "fruit.tomato": [
    0.1719,
@@ -592,28 +592,28 @@
    0.9531
   ],
   "flower.tulip": [
-   0.1927,
-   0.1667,
-   0.776,
+   0.1979,
+   0.1458,
+   0.7708,
    0.9375
   ],
   "veg.cress": [
-   0.1615,
-   0.2396,
-   0.8542,
-   0.8229
+   0.151,
+   0.2292,
+   0.8177,
+   0.7917
   ],
   "veg.spring_onion": [
-   0.3073,
-   0.1458,
-   0.8385,
-   0.9427
+   0.2396,
+   0.0885,
+   0.8646,
+   0.8802
   ],
   "fruit.strawberry": [
-   0.1458,
-   0.1667,
-   0.8177,
-   0.9115
+   0.151,
+   0.224,
+   0.849,
+   0.8958
   ],
   "straw": [
    0.0,
@@ -3194,5 +3194,307 @@
     }
    ]
   }
- }
+ },
+ "more": [
+  {
+   "file": "farm_sprites_3_24.webp",
+   "cols": 6,
+   "cells": {
+    "veg.radish:leafy": 0,
+    "veg.radish:bloom": 1,
+    "veg.potato:leafy": 2,
+    "veg.potato:bloom": 3,
+    "veg.cress:leafy": 4,
+    "veg.cress:bloom": 5,
+    "veg.carrot:leafy": 6,
+    "veg.carrot:bloom": 7,
+    "flower.sunflower:leafy": 8,
+    "flower.sunflower:bloom": 9,
+    "veg.spring_onion:leafy": 10,
+    "veg.spring_onion:bloom": 11,
+    "veg.cabbage:leafy": 12,
+    "veg.cabbage:bloom": 13,
+    "veg.pumpkin:leafy": 14,
+    "veg.pumpkin:bloom": 15,
+    "veg.lettuce:leafy": 16,
+    "veg.lettuce:bloom": 17,
+    "fruit.tomato:leafy": 18,
+    "fruit.tomato:bloom": 19,
+    "fruit.strawberry:leafy": 20,
+    "fruit.strawberry:bloom": 21,
+    "flower.tulip:leafy": 22,
+    "flower.tulip:bloom": 23
+   },
+   "metres": {
+    "veg.radish:leafy": 0.3871,
+    "veg.radish:bloom": 0.3953,
+    "veg.potato:leafy": 0.4329,
+    "veg.potato:bloom": 0.5333,
+    "veg.cress:leafy": 0.3967,
+    "veg.cress:bloom": 0.4082,
+    "veg.carrot:leafy": 0.5042,
+    "veg.carrot:bloom": 0.5365,
+    "flower.sunflower:leafy": 0.5079,
+    "flower.sunflower:bloom": 0.9086,
+    "veg.spring_onion:leafy": 0.395,
+    "veg.spring_onion:bloom": 0.447,
+    "veg.cabbage:leafy": 0.4904,
+    "veg.cabbage:bloom": 0.6066,
+    "veg.pumpkin:leafy": 0.4915,
+    "veg.pumpkin:bloom": 0.6406,
+    "veg.lettuce:leafy": 0.4989,
+    "veg.lettuce:bloom": 0.6539,
+    "fruit.tomato:leafy": 1.961,
+    "fruit.tomato:bloom": 2.0084,
+    "fruit.strawberry:leafy": 0.4157,
+    "fruit.strawberry:bloom": 0.4395,
+    "flower.tulip:leafy": 0.3475,
+    "flower.tulip:bloom": 0.4133
+   },
+   "feet": {
+    "veg.radish:leafy": [
+     0.4776,
+     0.6827
+    ],
+    "veg.radish:bloom": [
+     0.478,
+     0.6958
+    ],
+    "veg.potato:leafy": [
+     0.5,
+     0.6531
+    ],
+    "veg.potato:bloom": [
+     0.506,
+     0.7537
+    ],
+    "veg.cress:leafy": [
+     0.48,
+     0.5862
+    ],
+    "veg.cress:bloom": [
+     0.4882,
+     0.6046
+    ],
+    "veg.carrot:leafy": [
+     0.5,
+     0.6232
+    ],
+    "veg.carrot:bloom": [
+     0.5,
+     0.6783
+    ],
+    "flower.sunflower:leafy": [
+     0.4828,
+     0.6825
+    ],
+    "flower.sunflower:bloom": [
+     0.4659,
+     0.8106
+    ],
+    "veg.spring_onion:leafy": [
+     0.4819,
+     0.6377
+    ],
+    "veg.spring_onion:bloom": [
+     0.484,
+     0.719
+    ],
+    "veg.cabbage:leafy": [
+     0.5,
+     0.5852
+    ],
+    "veg.cabbage:bloom": [
+     0.5,
+     0.5882
+    ],
+    "veg.pumpkin:leafy": [
+     0.4721,
+     0.6375
+    ],
+    "veg.pumpkin:bloom": [
+     0.452,
+     0.6977
+    ],
+    "veg.lettuce:leafy": [
+     0.5,
+     0.6103
+    ],
+    "veg.lettuce:bloom": [
+     0.5,
+     0.6145
+    ],
+    "fruit.tomato:leafy": [
+     0.4599,
+     0.8026
+    ],
+    "fruit.tomato:bloom": [
+     0.4633,
+     0.7974
+    ],
+    "fruit.strawberry:leafy": [
+     0.5,
+     0.6242
+    ],
+    "fruit.strawberry:bloom": [
+     0.5,
+     0.6737
+    ],
+    "flower.tulip:leafy": [
+     0.4943,
+     0.6884
+    ],
+    "flower.tulip:bloom": [
+     0.4834,
+     0.7158
+    ]
+   },
+   "boxes": {
+    "veg.radish:leafy": [
+     0.1667,
+     0.3177,
+     0.8333,
+     0.9167
+    ],
+    "veg.radish:bloom": [
+     0.1719,
+     0.1302,
+     0.8281,
+     0.9271
+    ],
+    "veg.potato:leafy": [
+     0.151,
+     0.2135,
+     0.849,
+     0.8958
+    ],
+    "veg.potato:bloom": [
+     0.2083,
+     0.1927,
+     0.7865,
+     0.9531
+    ],
+    "veg.cress:leafy": [
+     0.125,
+     0.2917,
+     0.875,
+     0.8333
+    ],
+    "veg.cress:bloom": [
+     0.1354,
+     0.25,
+     0.8698,
+     0.8438
+    ],
+    "veg.carrot:leafy": [
+     0.1406,
+     0.3177,
+     0.8594,
+     0.8698
+    ],
+    "veg.carrot:bloom": [
+     0.1615,
+     0.2604,
+     0.8385,
+     0.9115
+    ],
+    "flower.sunflower:leafy": [
+     0.151,
+     0.2396,
+     0.8594,
+     0.8542
+    ],
+    "flower.sunflower:bloom": [
+     0.2969,
+     0.099,
+     0.6719,
+     0.9062
+    ],
+    "veg.spring_onion:leafy": [
+     0.151,
+     0.2448,
+     0.849,
+     0.8854
+    ],
+    "veg.spring_onion:bloom": [
+     0.1875,
+     0.1979,
+     0.8125,
+     0.9375
+    ],
+    "veg.cabbage:leafy": [
+     0.1302,
+     0.2917,
+     0.8698,
+     0.8385
+    ],
+    "veg.cabbage:bloom": [
+     0.1406,
+     0.1979,
+     0.8646,
+     0.7917
+    ],
+    "veg.pumpkin:leafy": [
+     0.151,
+     0.1927,
+     0.8385,
+     0.8594
+    ],
+    "veg.pumpkin:bloom": [
+     0.1458,
+     0.1771,
+     0.7917,
+     0.8698
+    ],
+    "veg.lettuce:leafy": [
+     0.1354,
+     0.2552,
+     0.8646,
+     0.8594
+    ],
+    "veg.lettuce:bloom": [
+     0.1302,
+     0.2188,
+     0.8698,
+     0.8021
+    ],
+    "fruit.tomato:leafy": [
+     0.1927,
+     0.2292,
+     0.6979,
+     0.9792
+    ],
+    "fruit.tomato:bloom": [
+     0.1719,
+     0.2344,
+     0.7083,
+     0.9688
+    ],
+    "fruit.strawberry:leafy": [
+     0.1354,
+     0.3021,
+     0.8646,
+     0.875
+    ],
+    "fruit.strawberry:bloom": [
+     0.1562,
+     0.2188,
+     0.8438,
+     0.9115
+    ],
+    "flower.tulip:leafy": [
+     0.1615,
+     0.2344,
+     0.8385,
+     0.9115
+    ],
+    "flower.tulip:bloom": [
+     0.1406,
+     0.1979,
+     0.7708,
+     0.901
+    ]
+   }
+  }
+ ]
 }

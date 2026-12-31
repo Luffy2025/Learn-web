@@ -554,6 +554,12 @@ function drawField(field) {
     if (!name) continue;
     // (a plant between its crops with no picture of its own in the sheet: the crop's, full size)
     if (/:vine$/.test(name) && !(look.metres && look.metres[name])) name = info.crop.id;
+    // (the farm rework, stage 3a1: a growing crop's own stage look (young leafy, growing in bud) when its picture is there;
+    // else its ripe one smaller, as before)
+    if (info.state === "growing" && !info.between && !info.bare && (info.stage === "young" || info.stage === "growing")) {
+      const own = info.crop.id + (info.stage === "young" ? ":leafy" : ":bloom");
+      if (look.metres && look.metres[own]) name = own;
+    }
     const s = G.spotOf(info.plot);
     const foot = G.slantAt(s.x, s.z, G.FIELD.soil);
     const z = String(Math.round(foot.v * 10000));
@@ -573,11 +579,13 @@ function drawField(field) {
     p.style.zIndex = z;
     if (sized && ctx.paint) {
       const [fx, fy] = look.feet[name];
-      const k = ((info.state === "growing" && !info.between && SIZE[info.stage]) || 1) * bigness(name, look.metres[name]);
+      // (stage 3a1: a stage's own picture sized as its ripe one, so it never jumps between stages)
+      const ripeName = /:(leafy|bloom)$/.test(name) && look.metres[info.crop.id] ? info.crop.id : name;
+      const k = ((info.state === "growing" && !info.between && SIZE[info.stage]) || 1) * bigness(ripeName, look.metres[ripeName]);
       p.style.width = p.style.height = "calc(" + look.metres[name] + " * var(--m))";
       p.style.transformOrigin = pct(fx) + " " + pct(fy);
       p.style.transform = "translate(-" + pct(fx) + ", -" + pct(fy) + ")" + (k !== 1 ? " scale(" + k + ")" : "");
-      ctx.paint(p, name === "straw" || /:vine$/.test(name) ? name : info.crop ? info.crop.id : name, name === "straw" || info.between || info.bare ? "ripe" : info.stage);
+      ctx.paint(p, name === "straw" || /:(vine|leafy|bloom)$/.test(name) ? name : info.crop ? info.crop.id : name, name === "straw" || info.between || info.bare || /:(leafy|bloom)$/.test(name) ? "ripe" : info.stage);
       // (its sheet's see-through-ness read now, ready for the first tap on it (stage 6b2: either sheet); once a sheet in the
       // page's life: one canvas read of each (the first about 400 KB), never again on a redraw)
       readSheet(urlOf(p));

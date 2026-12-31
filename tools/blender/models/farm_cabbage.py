@@ -2,7 +2,11 @@
 from Lantern Cove's (cove_crops_leafy.py, which stays as it is) and made to read at the farm window's size: the outer leaves a
 deeper olive-sage, the head paler, a little bigger and the brightest part. A Model Script: see docs/BLENDER.md.
 
-  farm_cabbage   about 0.52 m across and 0.36 m tall; one material, farm_cabbage_own (registry: garden.farm_cabbage).
+  farm_cabbage        about 0.52 m across and 0.36 m tall; one material, farm_cabbage_own (registry: garden.farm_cabbage).
+  farm_cabbage_leafy  young (stage 3a1: PRD R9): a few outer leaves low and open, no head; about 0.36 m across.
+  farm_cabbage_bloom  growing: the cupped outer leaves round a small, tight, darker-green head forming (never the ripe
+                      head's pale bright colour); about 0.44 m across.
+  (the same material and picture for all three)
 
 Build it:  tools\\blender\\make-model.ps1 farm_cabbage
 """
@@ -324,7 +328,8 @@ def obovate(w, foot=0.04, widest=0.65, end=0.7):
 # ---------------------------------------------------------------------------
 # The cabbage
 
-def cabbage():
+def cabbage(stage="ripe"):
+    """stage: "ripe" (farm_cabbage, the approved benchmark), "leafy" (farm_cabbage_leafy) or "bloom" (farm_cabbage_bloom)."""
     k.empty_scene()
     rng = random.Random(11)
     S = 512
@@ -343,6 +348,8 @@ def cabbage():
     WRAP = (0.5, 0.5, 1.0, 1.0)
     CORE = (0.5, 0.0, 1.0, 0.5)
 
+    if stage != "ripe":
+        return cabbage_young(stage, mat, OUTER, rng)
     sh = Sheet("farm_cabbage")
     R, H, ZC = 0.158, 0.145, 0.18
 
@@ -387,6 +394,71 @@ def cabbage():
     k.finish("farm_cabbage", opts, budget=1200, smooth_angle=80)
 
 
+def cabbage_young(stage, mat, OUTER, rng):
+    """The young looks: the outer leaves' picture only (the head's pale wrap is the ripe one's); its sub-rectangle inside
+    the outer leaf's rim (its cut frills) for the forming head, so the head reads a tight darker green."""
+    name = "farm_cabbage_" + stage
+    sh = Sheet(name)
+    HEADPIC = (0.07, 0.12, 0.21, 0.88)
+
+    def outer_shade(lo):
+        def f(s, a):
+            g = lo + (1.0 - lo) * min(1.0, (s / 0.75)) ** 0.8
+            return g * (1 - 0.06 * a)
+        return f
+
+    if stage == "bloom":
+        # the head forming: small, tight, darker green, its leaves wrapped close (a ball about 15 cm across)
+        R, H, ZC = 0.075, 0.068, 0.085
+
+        def head_shade(z, s, a):
+            t = min(1.0, max(0.0, (z - 0.02) / 0.14))
+            return 0.62 + 0.3 * t * t * (3 - 2 * t)
+
+        dome(sh, R * 0.95, H * 0.95, ZC, 8, 3, HEADPIC, head_shade)
+        az = rng.uniform(0, TAU)
+        for i in range(4):
+            az += math.radians(137.5)
+            sc = 1.0 + 0.035 * i
+            top_c = math.radians(10 + 11 * i)
+            wrap_leaf(sh, az, math.radians(80 + 6 * i), R * sc, H * sc, ZC, top_c, top_c + math.radians(60),
+                      math.radians(150), 6, 4, HEADPIC, head_shade, lift=0.003)
+        # the cupped outer leaves round it, a little smaller than the ripe one's, standing up more (the head shows)
+        n_up, sc = 6, 0.8
+        for i in range(n_up):
+            a0 = TAU * i / n_up + rng.uniform(-0.15, 0.15) + 0.3
+            rr = rng.uniform(0.95, 1.05) * sc
+            path = [(0.03, 0.008), (0.12 * rr, 0.03), (0.18 * rr, 0.085), (0.21 * rr, 0.14 * rr), (0.25 * rr, 0.165 * rr),
+                    (0.285 * rr, 0.14 * rr)]
+            leaf(sh, a0, path, obovate(0.27 * sc), 6, 7, OUTER, outer_shade(0.5), cup=0.3, flare=0.42,
+                 ruffle=0.01 * sc, ruffle_inner=0.002, scallop=0.04, waves=1.5, tip_ruffle=0.006,
+                 twist=rng.uniform(-0.15, 0.15), phase=i * 1.9)
+        for i in range(3):
+            a0 = TAU * i / 3 + 0.9 + rng.uniform(-0.2, 0.2)
+            path = [(0.04 * sc, 0.005), (0.11 * sc, 0.03), (0.18 * sc, 0.055), (0.24 * sc, 0.06), (0.28 * sc, 0.03)]
+            leaf(sh, a0, path, obovate(0.25 * sc), 6, 4, OUTER, outer_shade(0.45), cup=0.2, flare=0.15,
+                 ruffle=0.008 * sc, ruffle_inner=0.002, scallop=0.04, waves=1.0, tip_ruffle=0.006,
+                 phase=i * 2.3, tint=(0.95, 0.97, 0.97))
+    else:
+        # young: five outer leaves low and open on little stalks, no head; two small ones standing in the middle
+        sc = 0.62
+        for i in range(5):
+            a0 = TAU * i / 5 + rng.uniform(-0.2, 0.2)
+            rr = rng.uniform(0.92, 1.06) * sc
+            path = [(0.01, 0.005), (0.08 * rr, 0.04), (0.15 * rr, 0.07 * rr), (0.21 * rr, 0.08 * rr), (0.27 * rr, 0.05 * rr)]
+            leaf(sh, a0, path, obovate(0.26 * sc, foot=0.025), 5, 6, OUTER, outer_shade(0.5), cup=0.3, flare=0.3,
+                 ruffle=0.008 * sc, ruffle_inner=0.002, scallop=0.04, waves=1.5, tip_ruffle=0.005,
+                 twist=rng.uniform(-0.2, 0.2), phase=i * 1.9)
+        for i in range(2):
+            a0 = TAU * i / 2 + 0.7
+            path = [(0.0, 0.005), (0.02, 0.05), (0.045, 0.09), (0.07, 0.11), (0.09, 0.105)]
+            leaf(sh, a0, path, obovate(0.1, foot=0.015), 4, 5, OUTER, outer_shade(0.55), cup=0.4, flare=0.15,
+                 ruffle=0.004, scallop=0.03, waves=1.2, tip_ruffle=0.003, phase=i * 2.3)
+    sh.done(mat)
+    k.collide_none()  # (low: walked over like the other young crops, docs/COLLISION.md)
+    k.finish(name, opts, budget=1168, smooth_angle=80)
 
 
 cabbage()
+cabbage("leafy")
+cabbage("bloom")

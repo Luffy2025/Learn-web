@@ -123,6 +123,14 @@ export function createFarm(services, hooks = {}) {
         sprites.feet = Object.assign({}, map.feet, s2.feet);
         sprites.boxes = Object.assign({}, map.boxes, s2.boxes);
       }
+      // (the farm rework, stage 3a1: the growing stages' sheets (each crop's leafy and bloom cells), a list: one sheet a
+      // crop batch, fetched when one of its cells is shown; their sizes, feet and boxes with the rest)
+      sprites.more = (map.more || []).map((m) => ({ url: base + m.file + VERSION, cols: m.cols, rows: Math.ceil(Object.keys(m.cells).length / m.cols), cells: m.cells }));
+      for (const m of map.more || []) {
+        sprites.metres = Object.assign({}, sprites.metres, m.metres);
+        sprites.feet = Object.assign({}, sprites.feet, m.feet);
+        sprites.boxes = Object.assign({}, sprites.boxes, m.boxes);
+      }
     } catch (problem) {
       sprites = null;
     }
@@ -130,14 +138,14 @@ export function createFarm(services, hooks = {}) {
   // (the window's first pictures, fetched while the server answers, not after)
   function picturesAhead() {
     if (!sprites || typeof Image === "undefined") return;
-    for (const url of [sprites.url, sprites.field && sprites.base + sprites.field.file + VERSION]) if (url) new Image().src = url;
+    for (const url of [sprites.url, sprites.field && sprites.base + sprites.field.file + VERSION, ...(sprites.more || []).map((m) => m.url)]) if (url) new Image().src = url; // (stage 3a1: the stages' sheets too: nearly every field shows one)
   }
   function paint(el, crop, stage) {
     const name = stage === "seed" ? "mound" : stage === "sprout" ? "sprout" : crop;
     // (its cell in the first sheet, or the second's (stage 6b2: the travel crops): an older page has only the first, and
     // draws a travel crop as a coloured round)
     const first = sprites ? sprites.cells[name] : undefined;
-    const sheet = first !== undefined && first !== null ? sprites : sprites && sprites.sheet2 && sprites.sheet2.cells[name] !== undefined ? sprites.sheet2 : null;
+    const sheet = first !== undefined && first !== null ? sprites : sprites && sprites.sheet2 && sprites.sheet2.cells[name] !== undefined ? sprites.sheet2 : (sprites && (sprites.more || []).find((m) => m.cells[name] !== undefined)) || null;
     const at = sheet ? sheet.cells[name] : undefined;
     if (at === undefined || at === null) return;
     const col = at % sheet.cols;

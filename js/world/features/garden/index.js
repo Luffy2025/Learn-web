@@ -27,11 +27,11 @@ const MODELS = {
   "veg.radish": "garden.crop_radish",
   "veg.potato": "garden.crop_potato",
   "veg.cress": "garden.crop_cress",
-  "veg.carrot": "garden.crop_carrots",
+  "veg.carrot": "garden.farm_carrots", // (the farm rework, stage 3a1: the farm's own; Lantern Cove keeps crop_carrots)
   "flower.sunflower": "garden.crop_sunflower",
   "veg.spring_onion": "garden.crop_spring_onion",
   "veg.cabbage": "garden.farm_cabbage", // (the farm rework: the farm's own; Lantern Cove keeps crop_cabbage)
-  "veg.lettuce": "garden.crop_lettuce",
+  "veg.lettuce": "garden.farm_lettuce", // (stage 3a1: the farm's own; Lantern Cove keeps crop_lettuce)
   "veg.pumpkin": "garden.crop_pumpkin",
   "fruit.tomato": "garden.farm_tomato_tripod", // (the farm rework: the farm's own; Lantern Cove keeps crop_tomato_tripod)
   "fruit.strawberry": "garden.crop_strawberry",
@@ -128,8 +128,16 @@ const MODELS = {
 // alone, full size, until its next crop is ripe)
 const BETWEEN = { "fruit.grape": "garden.crop_grapes_vine", "fruit.wishing_berry": "garden.crop_wishing_berries_vine", "flower.honey_bush": "garden.crop_honey_bush_bare", "flower.marigold": "garden.crop_marigolds_bare", "flower.clover": "garden.crop_clover_bare", "fruit.lantern_tree": "garden.crop_lantern_tree_bare", "veg.grass": "garden.crop_grass_cut", "veg.long_grass": "garden.crop_long_grass_cut", "fruit.guard_berry": "garden.crop_guard_berry_bare" };
 // (the crops made without their own mound: stage 4b's and later (their rows' stage); draw.js puts the shared mound under them)
-const onMound = (crop) => crop.special === "plant" || crop.special === "guard" || Number.parseInt(String(crop.stage), 10) >= 4; // (stage S2: special plants too; stage P: guard berries)
+// (the farm rework, stage 3a1: and the farm's own copies of Lantern Cove's crops, made without a mound (PRD R9: every plant
+// on the shared soft mound))
+const MOUND_TOO = new Set(["veg.cabbage", "fruit.tomato", "veg.carrot", "veg.lettuce"]);
+const onMound = (crop) => crop.special === "plant" || crop.special === "guard" || Number.parseInt(String(crop.stage), 10) >= 4 || MOUND_TOO.has(crop.id); // (stage S2: special plants too; stage P: guard berries)
 const SIZE = { young: 0.55, growing: 0.8 };
+// (the farm rework, stage 3a1: each growing stage's own look (PRD R9; the product owner's choice): young its leafy plant
+// (`<ripe model>_leafy`), growing its buds or flowers (`_bloom`), never the ripe produce's colour; the crops listed have
+// them, the rest are their ripe model smaller as before)
+export const STAGED = new Set(["veg.radish", "veg.potato", "veg.cress", "veg.carrot", "flower.sunflower", "veg.spring_onion", "veg.cabbage", "veg.pumpkin", "veg.lettuce", "fruit.tomato", "fruit.strawberry", "flower.tulip"]); // (stage 3a1: grade 1)
+const stageModel = (crop, stage) => (STAGED.has(crop.id) && MODELS[crop.id] && (stage === "young" ? MODELS[crop.id] + "_leafy" : stage === "growing" ? MODELS[crop.id] + "_bloom" : null)) || null;
 // (a growing crop's weeds and bugs (the product owner: "weed should have a small weed, bugs should have a small bug on
 // it"), where the farm window draws them (grow.js WEED_AT, BUG_AT): weeds on the soil about its foot, bugs on the plant
 // (draw.js finds its surface there))
@@ -346,7 +354,10 @@ function modelOf(row, crop, stage) {
   const between = row.cycle > 0 && stage !== "ripe" && BETWEEN[crop.id];
   // (stage S3: a special plant's first crop, young or growing: its plant alone, smaller (no lanterns or blooms yet))
   const bare = crop.special === "plant" && !(row.cycle > 0) && (stage === "young" || stage === "growing") && BETWEEN[crop.id];
-  return { model: between || bare || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT), between, bare };
+  // (stage 3a1: then each growing stage's own look, if it has one: its first crop only (one that crops again shows
+  // between harvests what it always has: its ripe plant, smaller))
+  const staged = !between && !bare && !(row.cycle > 0) && stageModel(crop, stage);
+  return { model: between || bare || staged || (stage === "seed" ? MOUND : stage === "sprout" ? SPROUT : MODELS[crop.id] || SPROUT), between, bare, staged };
 }
 // Each plot drawn: its crop's model by stage (seed: the mound; sprout: the sprout; young and growing: the crop smaller;
 // ripe: the crop), every one in full (no stand-ins: a ripe crop is never drawn as a sprout); straw on unbought plots
@@ -394,8 +405,8 @@ function draw3D() {
       three.asked.add(n + ":" + row.started);
       w.call("farmGet").catch(() => null);
     }
-    const { model, between, bare } = modelOf(row, crop, stage);
-    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between || model === bare), rare: Boolean(row.rare), golden: Boolean(row.golden) }, at));
+    const { model, between, bare, staged } = modelOf(row, crop, stage);
+    list.push(Object.assign({ id: "p" + n, model, turn: f.r + ((n * 2.399) % (Math.PI * 2)), size: between ? 1 : SIZE[stage] || 1, stage, mound: onMound(crop) && (model === MODELS[crop.id] || model === between || model === bare || model === staged), rare: Boolean(row.rare), golden: Boolean(row.golden) }, at));
     if (crop.id === "flower.honey_bush" && stage === "ripe" && !low) bees.push({ x: at.x, y: at.y, z: at.z });
     if (crop.id === "flower.clover" && stage === "ripe" && !low) sparkles.push({ x: at.x, y: at.y, z: at.z }); // (stage S3)
     if (stage === "ripe") continue; // (a ripe crop's problems are settled: as the window)

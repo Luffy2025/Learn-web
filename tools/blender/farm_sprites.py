@@ -116,12 +116,12 @@ CELLS = [
     ("sprout", "plant_sprout.glb"),
     ("veg.radish", "crop_radish.glb"),
     ("veg.potato", "crop_potato.glb"),
-    ("veg.carrot", "crop_carrots.glb"),
+    ("veg.carrot", "farm_carrots.glb", True),  # (the farm rework, stage 3a1: the farm's own, on the shared mound)
     ("flower.sunflower", "crop_sunflower.glb"),
-    ("veg.cabbage", "farm_cabbage.glb"),
-    ("veg.lettuce", "crop_lettuce.glb"),
+    ("veg.cabbage", "farm_cabbage.glb", True),
+    ("veg.lettuce", "farm_lettuce.glb", True),
     ("veg.pumpkin", "crop_pumpkin.glb"),
-    ("fruit.tomato", "farm_tomato_tripod.glb"),
+    ("fruit.tomato", "farm_tomato_tripod.glb", True),
     ("flower.tulip", "plant_tulip.glb"),
     ("veg.cress", "crop_cress.glb"),
     ("veg.spring_onion", "crop_spring_onion.glb"),
@@ -945,17 +945,20 @@ def main():
     bubbles = {"file": "farm_bubbles.webp", "px": save_webp("farm_bubbles.webp", bub), "slot": BUBBLE_PX, "slots": {g: i for i, g in enumerate(BUBBLES)}}
     # (stage 6b2: the second sheet kept as it is (its own run: `-- sheet2`), so a run of this one never drops it)
     old_js = os.path.join(SUNRISE, "farm_sprites.json")
-    keep2 = keepd = None
+    keep2 = keepd = keepm = None
     if os.path.exists(old_js):
         with open(old_js, encoding="utf-8") as f:
             old_map = json.load(f)
         keep2, keepd = old_map.get("sheet2"), old_map.get("field_decos")  # (stage 7c2b: the field decorations' pieces too: their own run)
+        keepm = old_map.get("more")  # (the farm rework, stage 3a1: the growing stages' sheets: their own run, `-- more`)
     out = {"file": sheet_name, "cell": CELL, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes, "field": field, "bigbed": bigbed, "paddock": paddock,
            "paddock_big": pads["big"], "paddock_layout": SHIFT_BIG, "bubbles": bubbles}
     if keep2:
         out["sheet2"] = keep2
     if keepd:
         out["field_decos"] = keepd
+    if keepm:
+        out["more"] = keepm
     with open(os.path.join(SUNRISE, "farm_sprites.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, indent=1)
         f.write("\n")
@@ -1150,8 +1153,58 @@ def field_decos():
     print("SUNRISE-SPRITE wrote", png, os.path.getsize(png) // 1024, "KB,", len(pieces), "pieces")
 
 
+# ----- The farm rework, stage 3a1: each growing stage's own look (PRD R9: young the leafy plant, growing its buds): their
+# cells ("<crop>:leafy", "<crop>:bloom") on sheets of their own, one a crop batch (farm_sprites_<3 + i>_<cells>.webp, the
+# JSON's "more" list, in order); each cell as the field draws it (a crop's own mound held out, the shared one under it)
+MORE = [
+    # (stage 3a1: grade 1)
+    [(crop + ":" + st, model + "_" + st + ".glb", on) for crop, model, on in (
+        ("veg.radish", "crop_radish", False), ("veg.potato", "crop_potato", False), ("veg.cress", "crop_cress", False),
+        ("veg.carrot", "farm_carrots", True), ("flower.sunflower", "crop_sunflower", False), ("veg.spring_onion", "crop_spring_onion", False),
+        ("veg.cabbage", "farm_cabbage", True), ("veg.pumpkin", "crop_pumpkin", False), ("veg.lettuce", "farm_lettuce", True),
+        ("fruit.tomato", "farm_tomato_tripod", True), ("fruit.strawberry", "crop_strawberry", False), ("flower.tulip", "plant_tulip", False))
+     for st in ("leafy", "bloom")],
+]
+
+
+def more():
+    js = os.path.join(SUNRISE, "farm_sprites.json")
+    with open(js, encoding="utf-8") as f:
+        data = json.load(f)
+    tmp = os.path.join(bpy.app.tempdir or os.environ.get("TEMP", "."), "farm_cell.png")
+    old = data.get("more") or []
+    out = []
+    for i, batch in enumerate(MORE):
+        rows = math.ceil(len(batch) / COLS)
+        sheet = np.zeros((rows * CELL, COLS * CELL, 4), np.float32)
+        cells, metres, feet, boxes = {}, {}, {}, {}
+        for j, (name, file, *more_) in enumerate(batch):
+            px, scale, foot = render_cell(os.path.join(SUNRISE, file), tmp, bool(more_ and more_[0]))
+            r, c = divmod(j, COLS)
+            sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = px
+            cells[name] = j
+            metres[name] = round(scale, 4)
+            feet[name] = [round(foot[0], 4), round(foot[1], 4)]
+            seen = np.argwhere(px[:, :, 3] > 0.5)
+            if len(seen):
+                (y0, x0), (y1, x1) = seen.min(0), seen.max(0)
+                boxes[name] = [round(x0 / CELL, 4), round(y0 / CELL, 4), round((x1 + 1) / CELL, 4), round((y1 + 1) / CELL, 4)]
+            print("SUNRISE-SPRITE more", i, name, "cell", j)
+        name = "farm_sprites_%d_%d.webp" % (3 + i, len(batch))
+        save_webp(name, sheet, SHEET_Q)
+        tidy_sheets(r"farm_sprites_%d_\d+\.webp" % (3 + i), (old[i] if i < len(old) else {}).get("file"), name)
+        out.append({"file": name, "cols": COLS, "cells": cells, "metres": metres, "feet": feet, "boxes": boxes})
+        print("SUNRISE-SPRITE wrote", name, os.path.getsize(os.path.join(SUNRISE, name)) // 1024, "KB")
+    data["more"] = out
+    with open(js, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
+
+
 if "--" in sys.argv and "sheet2" in sys.argv[sys.argv.index("--") + 1:]:
     sheet2()
+elif "--" in sys.argv and "more" in sys.argv[sys.argv.index("--") + 1:]:
+    more()
 elif "--" in sys.argv and "fielddecos" in sys.argv[sys.argv.index("--") + 1:]:
     field_decos()
 else:

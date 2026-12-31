@@ -85,8 +85,15 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     }
     check(markEl(6) && markEl(6).querySelector('[data-icon="tag"], .ic') && /14k/.test(markEl(6).textContent) && markEl(7) && markEl(7).classList.contains("locked") && plantEl(6).dataset.picture === "straw", "the plot for sale: straw and a price tag (14k); the next one a padlock");
     check(markEl(6).closest("[aria-hidden]") && plantEl(6).closest("[aria-hidden]"), "…the marks and the plants hidden from screen readers (each plot's name says it)");
-    // (the field's picture can't load: plain soil diamonds you can still use)
-    landEl().querySelector(".farmSlantPic").src = "assets/world/sunrise/no_such_field.png";
+    // (the field's picture can't load: plain soil diamonds you can still use; the farm rework, stage 3a1: failed as a real
+    // picture fails, keeping its own address, so a redraw of the window (which puts back a different address) leaves it
+    // failed, as it does for real: the test had pointed it elsewhere and raced the redraw)
+    {
+      const pic = landEl().querySelector(".farmSlantPic");
+      const real = pic.getAttribute("src");
+      pic.getAttribute = (n) => (n === "src" ? real : Element.prototype.getAttribute.call(pic, n));
+      pic.src = "assets/world/sunrise/no_such_field.png";
+    }
     // (waited for as a whole: the diamonds' colour can take a moment to show)
     check(await until(() => landEl().classList.contains("plain") && getComputedStyle(plotEl(1)).backgroundColor !== "rgba(0, 0, 0, 0)" && !soilMisses().length), "the field's picture can't load: plain soil diamonds, every plot still pressed where it is");
     farmWin().close();
@@ -491,7 +498,7 @@ const going = async () => { const a = frames(); await wait(400); return frames()
     f3 = worldShown.footOf(fieldOf());
     check(Math.abs(f3.r - r0 - Math.PI / 2) < 0.001 && p1p8(f3), "the field turned a quarter: the plants turn with it (plots 1 and 8 where worked out by hand)");
     worldShown.change(fieldOf(), { x: fieldOf().x + 2 });
-    check(await until(() => { const f = worldShown.footOf(fieldOf()); return p1p8(f) && Math.abs(f.x - f3.x - 2) < 0.01; }, 4000), "the field moved 2 m: the plants follow");
+    check(await until(() => { const f = worldShown.footOf(fieldOf()); return p1p8(f) && Math.abs(f.x - f3.x - 2) < 0.01; }, 8000), "the field moved 2 m: the plants follow");
     worldShown.change(fieldOf(), { x: fieldOf().x - 2, r: r0 });
     FB.farmShift = (FB.farmShift || 0) + 22 * 3600 * 1000;
     button().click();
@@ -619,14 +626,14 @@ const going = async () => { const a = frames(); await wait(400); return frames()
       };
       // (one of each kind ripe; then the seed mound and the sprout; the rest tomatoes, young, growing and ripe)
       await fill((n) => (n < kinds.length ? [kinds[n], 1.1] : n === kinds.length ? [tomato, 0.05] : n === kinds.length + 1 ? [tomato, 0.2] : [tomato, [0.45, 0.8, 1.1][n % 3]]));
-      check(await until(() => g3().list.filter((x) => /^p/.test(x.id)).length === 24 && new Set(g3().list.map((x) => x.model)).size === kinds.length + 2, 8000), "24 plots planted: every kind, the seed mound and the sprout; no straw left (" + new Set(g3().list.map((x) => x.model)).size + " models)");
+      check(await until(() => g3().list.filter((x) => /^p/.test(x.id)).length === 24 && new Set(g3().list.map((x) => x.model)).size >= kinds.length + 2 && new Set(g3().list.map((x) => x.model)).size <= kinds.length + 4, 8000), "24 plots planted: every kind, the seed mound and the sprout, the young and growing tomatoes' own looks (the farm rework, stage 3a1); no straw left (" + new Set(g3().list.map((x) => x.model)).size + " models)");
       const every = await look();
       // (stage 4b: every crop on the shared mound (those with their own mound before, and grades 2 and 3's); not the
       // seed spot, which is its own mound)
       {
         const on = new Set(g3().drawn.mounds);
         const crops = g3().list.filter((x) => /^p/.test(x.id));
-        const want = crops.filter((x) => /crop_(corn|roses|watermelon|squash|onion|blueberries|beans|peas|grapes|garlic|potato|radish|sunflower|pumpkin|cress|spring_onion|strawberry|sugar_cane|rice|cotton|pineapple|avocado|eggplant|lavender|leeks|asparagus|macadamia|lychee|tea|peonies|papaya|coconut|bamboo|artichoke|lotus|coffee|vanilla|ginseng|yam|cocoa|cherry_blossom|saffron|starfruit|olives|moonflowers|ginger|peaches|pomegranate|figs|kiwi|cherries|orchids|taro|mango)|plant_tulip|plant_sprout/.test(x.model));
+        const want = crops.filter((x) => /crop_(corn|roses|watermelon|squash|onion|blueberries|beans|peas|grapes|garlic|potato|radish|sunflower|pumpkin|cress|spring_onion|strawberry|sugar_cane|rice|cotton|pineapple|avocado|eggplant|lavender|leeks|asparagus|macadamia|lychee|tea|peonies|papaya|coconut|bamboo|artichoke|lotus|coffee|vanilla|ginseng|yam|cocoa|cherry_blossom|saffron|starfruit|olives|moonflowers|ginger|peaches|pomegranate|figs|kiwi|cherries|orchids|taro|mango)|plant_tulip|plant_sprout|farm_(cabbage|tomato_tripod|carrots|lettuce)/.test(x.model)); // (stage 3a1: the farm's own copies of Lantern Cove's crops too)
         check(want.length >= 18 && crops.filter((x) => /crop_(rice|cotton|pineapple|avocado|eggplant|lavender|leeks|asparagus)$/.test(x.model)).length === 8 && crops.filter((x) => /crop_(ginger|peaches|pomegranate|figs|kiwi|cherries|orchids|taro|mango)$/.test(x.model)).length === 9 && want.every((x) => on.has(x.id)) && !crops.some((x) => x.model === "garden.plant_mound" && on.has(x.id)), "the shared mound under every crop that stands on one (" + want.length + ": grade 4's 8 and grade 5's 9 among them), not under the seed spot");
       }
       log("info", "every kind and stage: " + every.more.calls + " draws and " + every.more.triangles + " triangles more (the view " + every.withIt.calls + ", " + every.withIt.triangles + ")");

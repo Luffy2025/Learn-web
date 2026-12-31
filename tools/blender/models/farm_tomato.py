@@ -6,14 +6,20 @@ see docs/BLENDER.md. Makes:
                        of vine round them (fewer, bigger leaf sprays in a narrow olive-to-meadow green range) and
                        a few clusters of big glossy red tomatoes hanging on its outside, bigger than life and the
                        brightest thing on it (seen from the farm's slanted view above). Pivot at the bottom middle.
+  farm_tomato_tripod_leafy  its young look (the farm rework's stage 3a1, PRD R9): the same poles and twine, the young vine
+                       only low on them (leaves to about a quarter of the way up), no flowers, no fruit.
+  farm_tomato_tripod_bloom  its growing look: the vine about two thirds up, clusters of small yellow flowers (bigger than
+                       life) and small green tomatoes (never red), the top of the poles still bare.
 
 Materials (each with its final colour: the game keeps them; new names, so Lantern Cove's are untouched):
   farm_tomato_pole_wood   the poles: painted pale hazel wood
   farm_tomato_twine       the twine
   farm_tomato_leaf_own    painted leaf sprays on cut-out cards (back to back, soft normals)
-  farm_tomato_fruit_own   the tomatoes (painted, a soft shine on top) and the vine's stems
+  farm_tomato_fruit_own   the tomatoes (painted, a soft shine on top), the vine's stems and the flowers (the stems'
+                          column's top: yellow; the stems use only its middle row, so the ripe look is as before)
+(the same four, the same pictures, in all three looks)
 
-Registry: garden.farm_tomato_tripod. Build it:  tools\\blender\\make-model.ps1 farm_tomato
+Registry: garden.farm_tomato_tripod (and its stages). Build it:  tools\\blender\\make-model.ps1 farm_tomato
 """
 
 import math
@@ -304,6 +310,10 @@ def paint_fruit(name):
     stem = mix(S("#3E6E25"), S("#6E9E3E"), (0.5 + 0.5 * np.sin(u * TAU))[..., None])
     c.img[:, 3 * W:, :3] = np.broadcast_to(stem, (N, W, 3))
     c.img[:, 3 * W:, 3] = 1.0
+    # its top (v 0.8 up, far from the stems' row): the flowers' yellow, deep golden at their middle to bright petals
+    y0 = int(N * 0.8)
+    t = np.clip((v[y0:] - 0.8) / 0.2, 0, 1)[..., None]
+    c.img[y0:, 3 * W:, :3] = np.broadcast_to(mix(S("#D2901C"), S("#FFD83E"), np.clip(t * 1.6, 0, 1)), (N - y0, W, 3))
     return c.image(name)
 
 
@@ -346,7 +356,35 @@ def tomato(p, r, col, fruit, rng):
     return o
 
 
-def tomato_tripod():
+FLOWER_V = (0.83, 0.97)   # (the fruit picture's yellow: middle, petal tips)
+
+
+def flower(bm, uv, p, n, R):
+    """A tomato flower nodding out: five pointed yellow petals round a cone (its middle) pointing along n; made front
+    and back (the fruit material is one-sided)."""
+    n = Vector(n).normalized()
+    t1 = n.cross(UP if abs(n.z) < 0.95 else Vector((1, 0, 0))).normalized()
+    t2 = n.cross(t1)
+    rim = []
+    for i in range(10):
+        a = TAU * i / 10
+        r = R if i % 2 == 0 else R * 0.42
+        back = 0.3 * R if i % 2 == 0 else 0.0
+        rim.append(Vector(p) + (t1 * math.cos(a) + t2 * math.sin(a)) * r - n * back)
+    for side in (1, -1):
+        c = bm.verts.new(Vector(p) + n * (0.55 * R if side > 0 else -0.08 * R))
+        vs = [bm.verts.new(q) for q in rim]
+        for i in range(10):
+            a, b = vs[i], vs[(i + 1) % 10]
+            tri = [c, a, b] if side > 0 else [c, b, a]
+            f = bm.faces.new(tri)
+            for loop, vv in zip(f.loops, tri):
+                tip = vv is not c and vs.index(vv) % 2 == 0
+                loop[uv].uv = (0.87, FLOWER_V[0] if vv is c else (FLOWER_V[1] if tip else 0.92))
+
+
+def tomato_tripod(stage="ripe"):
+    """stage: "ripe" (farm_tomato_tripod: the approved benchmark, built exactly as before), "leafy" or "bloom"."""
     k.empty_scene()
     rng = random.Random(17)
     wood = k.picture_material("farm_tomato_pole_wood", paint_pole("farm_tomato_pole_paint"), cutout=False, rough=0.85, two_sided=False)
@@ -385,10 +423,11 @@ def tomato_tripod():
 
     # the vine's stems: one winding up each pole from the soil, almost to the tie
     stem_objs = []
+    reach = {"ripe": 0.84, "bloom": 0.6, "leafy": 0.27}[stage]  # (how far up the vine has climbed)
     for pi in range(3):
         path, radii = [], []
         for i in range(10):
-            t = 0.02 + 0.84 * i / 9
+            t = 0.02 + reach * i / 9
             a = POLES[pi] + pi * 2.0 + t * 15.0
             path.append(pole_at(pi, t) + Vector((math.cos(a), math.sin(a), 0)) * 0.026)
             radii.append(0.011 - 0.006 * t)
@@ -416,6 +455,8 @@ def tomato_tripod():
             p = centre + nrm * 0.05 + side * t * 0.06 + UP * rng.uniform(-0.03, 0.03)
             roll = rng.random()
             part = 2 if roll < 0.15 else (3 if roll < 0.45 else 0)
+            if stage == "leafy" and part == 2:
+                part = 0  # (that quarter's spray has flowers painted on it: none yet)
             cards.facing(p, nrm, half * rng.uniform(0.9, 1.1), math.pi + rng.uniform(-0.7, 0.7), quarter(part), soft)
 
     # (the farm's look: a full leafy cone, not an open frame: bigger sprays round each pole and filling the faces
@@ -425,18 +466,23 @@ def tomato_tripod():
         tang = Vector((-radial.y, radial.x, 0))
         t = 0.15 + pi * 0.03
         j = 0
-        while t < 0.86:
+        top_t = {"ripe": 0.86, "bloom": 0.64, "leafy": 0.3}[stage]
+        while t < top_t:
             sgn = 1 if (j + pi) % 2 == 0 else -1
             c0 = pole_at(pi, t) + tang * sgn * 0.06 + radial * 0.03
-            clump(c0, radial + tang * sgn * 0.7, 3, 0.16 * (1 - 0.3 * t))
+            clump(c0, radial + tang * sgn * 0.7, 3, 0.16 * (1 - 0.3 * t) * (0.85 if stage == "leafy" else 1.0))
             t += rng.uniform(0.17, 0.21)
             j += 1
     for pi in range(3):
         fa = POLES[pi] + math.pi / 3
         out = Vector((math.cos(fa), math.sin(fa), 0))
         for t, n, half in ((0.18, 3, 0.15), (0.42, 3, 0.15), (0.66, 2, 0.13)):
+            if t > top_t:
+                continue
             mid = (pole_at(pi, t) + pole_at((pi + 1) % 3, t)) / 2
             clump(mid + out * 0.02 + UP * rng.uniform(-0.02, 0.02), out, n, half)
+    if stage != "ripe":
+        return tripod_young(stage, rng, fruit, leaves, cards, stem_objs, pole_at)
     # a tuft just under the tie
     for i in range(3):
         a = POLES[i] + math.pi / 3
@@ -484,5 +530,51 @@ def tomato_tripod():
     return finish("farm_tomato_tripod", {"farm_tomato_leaf_own"}, cards.normals, budget=3000)
 
 
+def tripod_young(stage, rng, fruit, leaves, cards, stem_objs, pole_at):
+    """The young and growing looks' own parts: growing gets clusters of small yellow flowers higher up and of small green
+    tomatoes lower down (each cluster on its stalk, as the ripe one's trusses); young has none."""
+    if stage == "bloom":
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new("UVMap")
+        trusses = []
+        for pi in range(3):
+            trusses.append((pi, POLES[pi], 0.27 + pi * 0.02, 1 if pi % 2 else -1, "green"))
+            trusses.append((pi, POLES[pi], 0.5 + pi * 0.02, -1 if pi % 2 else 1, "flower"))
+            trusses.append((pi, POLES[pi] + math.pi / 3, 0.2 + rng.uniform(-0.02, 0.02), 0, "green"))
+            trusses.append((pi, POLES[pi] + math.pi / 3, 0.44 + rng.uniform(-0.02, 0.02), 0, "flower"))
+        for pi, ang, t, sgn, kind in trusses:
+            radial = Vector((math.cos(ang), math.sin(ang), 0))
+            tang = Vector((-radial.y, radial.x, 0))
+            out = (radial * 0.85 + tang * sgn * 0.5).normalized()
+            side = UP.cross(out).normalized()
+            base = (pole_at(pi, t) + pole_at((pi + 1) % 3, t)) / 2 if sgn == 0 else pole_at(pi, t)
+            hang = base + out * 0.2 - UP * 0.02
+            if kind == "green":
+                for sx, sz in ((-0.035, 0.0), (0.035, -0.012), (0.0, -0.06)):
+                    tomato(hang + side * sx + UP * sz, rng.uniform(0.03, 0.035), 2, fruit, rng)
+            else:
+                for sx, sz in ((-0.055, 0.01), (0.0, -0.03), (0.055, 0.0), (0.015, 0.045)):
+                    flower(bm, uv, hang + side * sx + UP * sz, out + UP * 0.35 - side * sx * 4, 0.032)
+            root = base + out * 0.08 + UP * 0.07
+            tip = hang + UP * 0.04
+            st = k.tube([root, (root + tip) / 2 + UP * 0.02, tip], [0.006, 0.005, 0.0035], fruit, sides=3, name="truss")
+            st.data.uv_layers.new(name="UVMap")
+            stem_objs.append(st)
+        me = bpy.data.meshes.new("flowers")
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new("flowers", me)
+        bpy.context.scene.collection.objects.link(o)
+        me.materials.append(fruit)
+    for o in stem_objs:
+        for d in o.data.uv_layers[0].data:
+            d.uv = (0.76 + (d.uv[0] % 1.0) * 0.22, 0.5)
+    cards.done(leaves, "leaves")
+    k.collide_parts()  # (its collision, built in: docs/COLLISION.md: the same poles)
+    return finish("farm_tomato_tripod_" + stage, {"farm_tomato_leaf_own"}, cards.normals, budget=2800)
+
+
 tomato_tripod()
+tomato_tripod("leafy")
+tomato_tripod("bloom")
 

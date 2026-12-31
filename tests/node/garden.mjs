@@ -370,6 +370,26 @@ const sheetJ = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/fa
 const sheetSizes = [sheetJ.file, sheetJ.sheet2.file, sheetJ.field_decos.file].map((f) => [f, fs.statSync(new URL("../../assets/world/sunrise/" + f, import.meta.url)).size]);
 check(sheetSizes.every(([f, n], i) => /\.webp$/.test(f) && n <= (i ? 300 : 400) * 1024), "the picture sheets are WebP, the first within 400 KB, the others 300 KB (" + sheetSizes.map(([f, n]) => f + " " + Math.round(n / 1024) + " KB").join(", ") + ")");
 
+// (the farm rework, stage 3a1: each growing stage's own look: every crop index.js lists (STAGED) has its leafy and bloom
+// models (registered and there) and cells on the stages' sheets, each sheet within 300 KB)
+{
+  const ij = fs.readFileSync(new URL("../../js/world/features/garden/index.js", import.meta.url), "utf8");
+  const staged = JSON.parse("[" + /export const STAGED = new Set\(\[([^\]]*)\]\)/.exec(ij)[1] + "]");
+  const regS = JSON.parse(fs.readFileSync(new URL("../../assets/world/registry.json", import.meta.url), "utf8")).items;
+  const sj = JSON.parse(fs.readFileSync(new URL("../../assets/world/sunrise/farm_sprites.json", import.meta.url), "utf8"));
+  const moreCells = Object.assign({}, ...(sj.more || []).map((m) => m.cells));
+  const lacks = [];
+  for (const id of staged) {
+    const ripe = new RegExp('"' + id.replace(".", "\\.") + '": "(garden\\.[a-z_]+)"').exec(ij);
+    for (const st of ["leafy", "bloom"]) {
+      const item = ripe && regS.find((r) => r.id === ripe[1] + "_" + st);
+      if (!item || item.tray !== false || !fs.existsSync(new URL("../../assets/world/" + item.file, import.meta.url))) lacks.push(id + " " + st + " model");
+      if (moreCells[id + ":" + st] === undefined) lacks.push(id + ":" + st + " cell");
+    }
+  }
+  const sizes = (sj.more || []).map((m) => fs.statSync(new URL("../../assets/world/sunrise/" + m.file, import.meta.url)).size);
+  check(staged.length > 0 && !lacks.length && sizes.every((n) => n <= 300 * 1024), "each growing stage's own look: " + staged.length + " crops with their leafy and bloom models and cells, the stages' sheets within 300 KB (" + sizes.map((n) => Math.round(n / 1024) + " KB").join(", ") + ")" + (lacks.length ? " (missing: " + lacks.join(", ") + ")" : ""));
+}
 // ----- stage H: a tap on the 3D field: plotAt with a near miss (0.15 m onto a path counts as the nearest plot) -----
 {
   const half = G.FIELD.plot / 2;
