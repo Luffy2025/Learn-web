@@ -193,11 +193,15 @@ const farmWin = () => document.getElementById("worldFarm");
     const hs = R().heights;
     check(hs.cow > hs.pig && hs.alpaca > hs.cow && hs.chicken < hs.sheep, "each kind's own height for its bubble (" + Object.entries(hs).map(([k, h]) => k + " " + h.toFixed(2)).join(", ") + ")");
     check(await until(() => R().merged && /farm_paddock_shelter2$/.test(R().merged.sig) && R().merged.parts === 1), "the room's model drawn with the hay, one shape (" + JSON.stringify(R().merged) + ")"); // (stage 5b2: merged with the decorations had; none yet)
+    // (the farm rework, stage 4b: walking, their legs swing (on the graphics card: the animals' materials built with it, their
+    // shadows' too); calm motion: none)
+    for (let i = 0; i < 30; i++) garden().tick(worldGame, 0.1);
+    check(await until(() => R().swings.some((w) => w > 0.5) && R().legDepths >= 6, 10000), "walking, their legs swing (" + R().swings.join(", ") + "; " + R().legDepths + " shadow materials swinging too)");
     document.documentElement.classList.add("calmMotion");
     const pos = () => R().animals.map((a) => a.u.toFixed(3) + "," + a.v.toFixed(3)).join("|");
     const p1 = pos();
     for (let i = 0; i < 20; i++) garden().tick(worldGame, 0.1);
-    check(pos() === p1, "calm motion: they stay still");
+    check(pos() === p1 && R().swings.every((w) => w === 0), "calm motion: they stay still, their legs too (" + R().swings.join(", ") + ")");
     {
       // (a far-off bubble: tapped 15 px off its middle (the 44 px target), with the camera 12 m away: collected)
       const pf = worldShown.footOf(R().entry);
@@ -230,6 +234,56 @@ const farmWin = () => document.getElementById("worldFarm");
       const calls = after.calls - before.calls;
       log("info", "the ranch (paddock, hay, room, six kinds, ten bubbles): " + calls + " draws and " + (after.triangles - before.triangles) + " triangles more");
       check(calls <= 14, "the ranch's draw calls with all six kinds and full room: " + calls + " (14)");
+      check(R().legShader, "…drawn: the animals' materials built with the legs' swing"); // (stage 4b)
+      // (stage 4b, its task review: an alpaca held where it stands, drawn from its side with its legs at rest and then
+      // swung (its walk set by hand between the two pictures, nothing moving in between): its legs' pixels change, its
+      // body's don't)
+      const T = v.THREE;
+      const mesh = v.scene.children.find((m) => m.name === "garden-animals" && m.geometry.getAttribute("walk") && (m.geometry.boundingBox || m.geometry.computeBoundingBox() || m.geometry.boundingBox).max.y > 0.7);
+      const mat = new T.Matrix4();
+      mesh.getMatrixAt(0, mat);
+      const keptMatrix = mat.clone();
+      // (lifted 50 m up into the open sky for the two pictures (never behind its shelter or the fence), put back after)
+      mat.elements[13] += 50;
+      mesh.setMatrixAt(0, mat);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false; // (its sphere stays round the paddock)
+      const p = new T.Vector3().setFromMatrixPosition(mat);
+      const sideV = new T.Vector3(1, 0, 0).transformDirection(mat);
+      const cam = new T.PerspectiveCamera(25, 1, 0.1, 20);
+      cam.position.copy(p).addScaledVector(sideV.normalize(), 2.5).add(new T.Vector3(0, 0.4, 0));
+      cam.lookAt(p.x, p.y + 0.4, p.z);
+      cam.updateMatrixWorld();
+      const walk = mesh.geometry.getAttribute("walk");
+      const kept = [walk.array[0], walk.array[1]];
+      const shot = (ph, amount) => {
+        walk.array[0] = ph;
+        walk.array[1] = amount;
+        walk.needsUpdate = true;
+        const rt = new T.WebGLRenderTarget(64, 64);
+        const was = v.renderer.getRenderTarget();
+        v.renderer.setRenderTarget(rt);
+        v.renderer.render(v.scene, cam);
+        const px = new Uint8Array(4 * 64 * 64);
+        v.renderer.readRenderTargetPixels(rt, 0, 0, 64, 64, px);
+        v.renderer.setRenderTarget(was);
+        rt.dispose();
+        return px;
+      };
+      const still = shot(0, 0);
+      const swung = shot(Math.PI / 2, 0.35);
+      [walk.array[0], walk.array[1]] = kept;
+      walk.needsUpdate = true;
+      mesh.setMatrixAt(0, keptMatrix);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = true;
+      // (rows from the bottom: the legs about 0 to 0.3 m up (rows 9 to 26), the body and neck 0.45 to 0.8 m (rows 34 to 46))
+      const changed = (r0, r1) => { let n = 0; for (let y = r0; y <= r1; y++) for (let x = 0; x < 64; x++) { const i = 4 * (y * 64 + x); if (Math.abs(still[i] - swung[i]) + Math.abs(still[i + 1] - swung[i + 1]) + Math.abs(still[i + 2] - swung[i + 2]) > 30) n++; } return n; };
+      const filled = (px) => { let n = 0; for (let i = 0; i < 64 * 64; i++) if (Math.abs(px[4 * i] - px[0]) + Math.abs(px[4 * i + 1] - px[1]) + Math.abs(px[4 * i + 2] - px[2]) > 30) n++; return n; };
+      log("info", "the held alpaca's pictures: " + filled(still) + " and " + filled(swung) + " pixels not sky; it at " + [p.x, p.y, p.z].map((n) => n.toFixed(2)).join(", ") + ", " + mesh.count + " of its kind, walk " + kept.join(","));
+      const legsMoved = changed(9, 26);
+      const bodyMoved = changed(34, 46);
+      check(legsMoved >= 8 && bodyMoved <= Math.max(2, legsMoved / 10), "an alpaca held still: its legs swung in the picture, its body not (" + legsMoved + " pixels of its legs changed, " + bodyMoved + " of its body)");
     }
     document.documentElement.classList.remove("calmMotion");
     log("DONE");

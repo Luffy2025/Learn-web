@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stage 4a (the animals remade) done; 4b (the legs' swing) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stages 4a (the animals remade) and 4b (the legs' swing) done; 4c (the goods, bubbles and grass) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -551,3 +551,20 @@ place (harmless).
 **Tests:** garden.mjs (a new check: each animal one mesh, its material, at most 1,200 triangles, its legs marked),
 steps96, steps97, steps102, steps115, steps121, `npm run check` (steps96's giant egg by chance and steps97's far-off
 bubble tap failed once each and passed again). Its stage review (1 Major: the stamp; 5 Minor) taken in.
+
+## Result: stage 4b (1 January 2027)
+
+**The legs swing as an animal walks**, on the graphics card (no skeletons): every animal layer has its own geometry
+and the patched material (ranch.js), each animal a `walk` (its stride's phase, each kind's own stride against it, as
+its bob; how much it swings), each leg's points (4a's `_leg` marks) turned about its hip, at most 0.45 rad, a trot
+(front-left with back-right, a bird's legs opposite); eased in as it sets off and out as it stops, none under calm
+motion; its shadow swinging too (a depth material with the same change, as engine3d.js's `growCopyOf` does). The draws
+the same (11 with six kinds and the full room; at most 14); two new shader builds in all.
+
+Each kind's swing and stride set so its feet keep about its walking pace (the alpaca's long legs slower and less).
+
+**Tests:** steps96, steps97 (the swing's values, its shadows' materials, the drawn shader, and an alpaca held still in
+the open sky drawn at rest and swung: its legs' pixels change, its body's don't), steps99, steps102, `npm run check`.
+Its stage review (1 Major: that pixel check, added; 6 Minor: each kind's swing, the swing worked out once an animal,
+float compare, steps102's count, the block) taken in; steps97's far-off bubble tap and steps96's giant egg listed as
+flaky (WORKING_FAST.md).

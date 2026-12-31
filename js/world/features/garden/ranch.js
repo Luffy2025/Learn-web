@@ -39,6 +39,12 @@ const FLOOR = 0.03; // (the paddock's earth over the ground)
 const YOUNG = 0.65; // (a young animal's size)
 const TAP = { far: 8, time: 700, near: 22 }; // (near: a bubble's tap target at least 44 px across, however far off)
 const SPEED = { chicken: 0.32, duck: 0.24, sheep: 0.26, cow: 0.2, pig: 0.3, alpaca: 0.26 }; // (metres a second as they wander)
+// (the farm rework, stage 4b: each kind's stride against its walk's phase, as gait()'s bob, and how far a leg swings at most
+// (radians))
+// (the stage review: each kind's swing and stride so its feet keep about its walking pace, never sliding: the alpaca's long
+// legs slower and less)
+const STRIDE = { chicken: 1, duck: 1, sheep: 0.8, cow: 0.5, pig: 1.3, alpaca: 0.45 };
+const SWING = { chicken: 0.45, duck: 0.45, sheep: 0.4, cow: 0.35, pig: 0.45, alpaca: 0.35 };
 // (stage 5a2: the goods as bubbles: one layer for every kind, its atlas the sprite sheet's (tools/blender/farm_sprites.py:
 // farm_bubbles.webp), cut by the sheet's own slots)
 const BUBBLE = 0.2; // (metres across)
@@ -470,13 +476,11 @@ export function makeRanch(the) {
     for (const l of herd.layers) {
       shown().view.scene.remove(l.mesh);
       l.mesh.dispose();
-      // (stage 5b3b: a layer with a look has its own geometry, sharing the template's attributes: those taken off first,
-      // so letting it go frees only its own `look`, never the template's buffers)
-      if (l.looks) {
-        for (const name of Object.keys(l.mesh.geometry.attributes)) if (name !== "look") l.mesh.geometry.deleteAttribute(name);
-        l.mesh.geometry.setIndex(null);
-        l.mesh.geometry.dispose();
-      }
+      // (stage 5b3b: a layer has its own geometry (stage 4b: every layer), sharing the template's attributes: those taken
+      // off first, so letting it go frees only its own `look` and `walk`, never the template's buffers)
+      for (const name of Object.keys(l.mesh.geometry.attributes)) if (name !== "look" && name !== "walk") l.mesh.geometry.deleteAttribute(name);
+      l.mesh.geometry.setIndex(null);
+      l.mesh.geometry.dispose();
     }
     if (herd.bubbles) (shown().view.scene.remove(herd.bubbles), herd.bubbles.geometry.dispose(), herd.bubbles.dispose());
     herd = null;
@@ -512,25 +516,56 @@ export function makeRanch(the) {
   // the shared picture never let go (the template's). Stage 7c2a: four slots a picture, a quarter each: `look` the
   // instance's slot (G.lookSlot: 0 own, 1 a coat, 2 the merchant's look: -0.5 as before))
   const lookMats = new Map();
+  let legBuilt = false;
+  // (the farm rework, stage 4b: the legs swing as an animal walks, on the graphics card (no skeletons): each leg's points
+  // (its `_leg` marks, stage 4a: which leg, how far below its hip in metres) turned about its hip by its instance's `walk`
+  // (its stride's phase, how far it swings in radians: 0 at rest and under calm motion); a trot (front-left with back-right, a
+  // bird's two legs opposite). A model without marks (an older cached one): `_leg` reads 0, nothing swings)
+  const LEG_SWING = `attribute vec2 _leg;
+attribute vec2 walk;
+`;
+  const LEG_TURN = `#include <begin_vertex>
+  if (_leg.x > 0.5) {
+    float legTurn = sin(walk.x + ((abs(_leg.x - 2.0) < 0.5 || abs(_leg.x - 3.0) < 0.5) ? 3.14159265 : 0.0)) * walk.y;
+    transformed.z += _leg.y * sin(legTurn);
+    transformed.y += _leg.y * (1.0 - cos(legTurn));
+  }`;
   function lookMat(material) {
     let m = lookMats.get(material);
     if (m) return m;
     m = material.clone();
     m.userData.patches = (material.userData.patches || []).slice(); // (a clone's userData comes through JSON: the changes' functions lost)
-    // (the engine's own changes to the material, if any (its patches: a clone keeps none), then the look's)
+    // (the engine's own changes to the material, if any (its patches: a clone keeps none), then the look's and the legs')
     const before = material.onBeforeCompile;
     const beforeKey = material.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => {
       before.call(material, sh, r);
-      sh.vertexShader = "attribute float look;\n" + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv.y -= 0.25 * look;\n#endif");
+      sh.vertexShader = "attribute float look;\n" + LEG_SWING + sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv.y -= 0.25 * look;\n#endif").replace("#include <begin_vertex>", LEG_TURN);
+      legBuilt = legBuilt || sh.vertexShader.includes("legTurn"); // (stage 4b: built with the swing (the tests read it); once: a copy made later shares the built program, never compiled again)
     };
-    m.customProgramCacheKey = () => beforeKey.call(material) + "|garden-animal-look4";
+    m.customProgramCacheKey = () => beforeKey.call(material) + "|garden-animal-look4-legs";
     lookMats.set(material, m);
+    return m;
+  }
+  // (stage 4b: its shadow's material, the legs swinging in it too (engine3d.js's growCopyOf's way): the picture's cut-out
+  // shape, the same patch)
+  const legDepths = new Map();
+  function legDepth(material) {
+    let m = legDepths.get(material);
+    if (m) return m;
+    m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: material.map || null, alphaTest: material.alphaTest || 0, side: material.side });
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = LEG_SWING + sh.vertexShader.replace("#include <begin_vertex>", LEG_TURN);
+    };
+    m.customProgramCacheKey = () => "garden-animal-legs-depth";
+    legDepths.set(material, m);
     return m;
   }
   function dropLookMats() {
     for (const m of lookMats.values()) m.dispose();
     lookMats.clear();
+    for (const m of legDepths.values()) m.dispose();
+    legDepths.clear();
   }
   // (a layer's geometry with a look among it: its own, sharing the template's attributes and index, plus `look` an instance)
   function lookGeometry(geometry, list) {
@@ -541,6 +576,10 @@ export function makeRanch(the) {
     g.boundingBox = geometry.boundingBox;
     g.boundingSphere = geometry.boundingSphere;
     g.setAttribute("look", new THREE.InstancedBufferAttribute(new Float32Array(list.map((a) => G.lookSlot(a.row))), 1));
+    // (stage 4b: each one's walk: its stride's phase, how much its legs swing)
+    const walk = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 2), 2);
+    walk.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("walk", walk);
     return g;
   }
   const heights = new Map(); // (each kind's height as drawn: where its bubble and hearts go)
@@ -577,9 +616,12 @@ export function makeRanch(the) {
       for (const part of t.parts) {
         if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
         top = Math.max(top, part.geometry.boundingBox.clone().applyMatrix4(part.matrix).max.y);
-        const mesh = looks ? new THREE.InstancedMesh(lookGeometry(part.geometry, list), lookMat(part.material), list.length) : new THREE.InstancedMesh(part.geometry, part.material, list.length);
+        // (stage 4b: every layer its own geometry (looks all 0 where it has none: the template's never changed) and the
+        // patched material, so its legs swing; its shadow too)
+        const mesh = new THREE.InstancedMesh(lookGeometry(part.geometry, list), lookMat(part.material), list.length);
         mesh.name = "garden-animals";
         mesh.castShadow = true;
+        mesh.customDepthMaterial = legDepth(part.material);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1); // (the paddock's: kept round it in moveHerd)
         scene.add(mesh);
@@ -709,6 +751,9 @@ export function makeRanch(the) {
         }
         if (a.hop > 0) a.hop = Math.max(0, a.hop - dt);
       }
+      // (stage 4b: its legs' swing eased in as it sets off and out as it stops (never a snap); none under calm motion)
+      const going = !calm && Math.hypot(a.tu - a.u, a.tv - a.v) >= 0.05;
+      a.swing = calm ? 0 : Math.max(0, Math.min(1, (a.swing || 0) + (going ? dt : -dt) * 4));
     }
     const cosR = Math.cos(f.r);
     const sinR = Math.sin(f.r);
@@ -730,6 +775,11 @@ export function makeRanch(the) {
         if (g.pitch) q.multiply(tq.setFromAxisAngle(side, g.pitch));
         place.compose(at, q, sc.set(k, k, k));
         L.mesh.setMatrixAt(i, m4.multiplyMatrices(place, L.part.matrix));
+        // (stage 4b: its walk for its legs (float32 compared as stored: sent only when it changes))
+        const walk = L.mesh.geometry.getAttribute("walk");
+        const ph = Math.fround(a.swing > 0 ? a.phase * (STRIDE[a.kind] || 1) : 0);
+        const amount = Math.fround(a.swing * (SWING[a.kind] || 0.4));
+        if (walk.array[2 * i] !== ph || walk.array[2 * i + 1] !== amount) (walk.array[2 * i] = ph), (walk.array[2 * i + 1] = amount), (walk.needsUpdate = true);
       });
       L.mesh.instanceMatrix.needsUpdate = true;
     }
@@ -1144,6 +1194,10 @@ export function makeRanch(the) {
         // materials made)
         looks: herd ? [...new Set(herd.layers.filter((l) => l.looks).map((l) => l.kind + ":" + Array.from(l.mesh.geometry.getAttribute("look").array).join("")))] : [],
         lookMaterials: lookMats.size,
+        // (stage 4b: each animal's legs' swing now (0 at rest), and whether the animals' materials were built with it)
+        swings: herd ? herd.animals.map((a) => Math.round((a.swing || 0) * 1000) / 1000) : [],
+        legShader: legBuilt,
+        legDepths: legDepths.size,
         heights: Object.fromEntries(heights),
         roomStep: (() => { const fm = the.shownFarm(); return hasPaddock(fm) ? roomStep(fm) : 0; })(), // (stage 5a2: the paddock's room steps bought; `room`: room beside the field)
         hearts: hearts.length,
