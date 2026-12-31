@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2) and 3b (grades 3 and 4) and 3c (grade 5) done; 3d (grades 6 and 7) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5) and 3d (grades 6 and 7) done; 3e (special, precious and event plants) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -468,3 +468,15 @@ and fruit by shape. Their ripe cells are on sheet 2 (rendered again: 233 of its 
 deleted. The mango keeps today's green-yellow fruit with a red cheek.
 
 **Tests:** garden.mjs (384), steps83, `npm run check`. Its stage review (the stamp; three notes) taken in.
+
+## Result: stage 3d (31 December 2026)
+
+**Grades 6 and 7's nineteen crops**, each with its three looks (six helpers, every one looked at by me): coconut, papaya,
+cocoa; macadamia, lychee, starfruit; coffee, olives, cherry blossom; peonies, lotus, saffron, moonflowers; tea, bamboo,
+artichoke; vanilla, ginseng, yam. Each young tree its own outline; the growing buds green-tinged, so only ripe shows the
+produce's colour. The lotus grows in a patch of water on the shared mound (its glazed bowl gone), the moonflowers have no
+glow, the yam climbs one stake. Their ripe cells on sheet 2 (rendered again: 239 KB), their stage cells on the fifth
+stage sheet (`farm_sprites_7_38.webp`). `farm_crops_10.py` and `farm_crops_11.py` deleted.
+
+**Tests:** garden.mjs, steps83 (26 draws more, as before), `npm run check`. Its stage review (the lotus pads lying on
+the water, the stamp; four notes) taken in.
