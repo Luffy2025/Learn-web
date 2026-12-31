@@ -10,6 +10,9 @@ Its picture keeps the four slots of animal_pics.py (256 x 1024: own, coat, the m
 bands in the same rows in each, a gutter at each slot's ends), so the game's slot moves still work: its rare look is the
 speckled hen as before (mahogany, cream speckles). Material chicken_own4, as before.
 
+Leg marks (stage 4: docs/design/GARDEN_FARM_REWORK_TASKS.md, T4a.1): a point attribute `_leg` on each leg's points (its
+look unchanged), each leg built apart from the body.
+
 Origin: the middle of the foot, the ground at z = 0. Collision: none (docs/COLLISION.md).
 Build it:  tools\\blender\\make-model.ps1 farm_chicken
 """
@@ -201,6 +204,27 @@ def sphere_prof(rows, bottom=1.0, top=1.0):
     return out
 
 
+# ---------------------------------------------------------------------------
+# Leg marks (the farm rework's stage 4: the leg swing reads them): a point attribute `_leg`, (which leg (0 the body, 1 its
+# left leg (+x), 2 its right (-x)), how far below that leg's hip in metres), exported with finish(attributes=True)
+
+LEGS = {}
+
+
+def mark_leg(sh, n0, which, hip_z):
+    """Marks the points made since there were n0 (a leg and its toes) as leg `which`, each with its depth below the hip."""
+    for i, v in enumerate(list(sh.bm.verts)[n0:]):
+        LEGS[n0 + i] = (float(which), max(0.0, hip_z - v.co.z))
+
+
+def put_leg_marks(o):
+    me = o.data
+    vals = [0.0] * (2 * len(me.vertices))
+    for i, (a, b) in LEGS.items():
+        vals[2 * i], vals[2 * i + 1] = a, b
+    me.attributes.new("_leg", "FLOAT2", "POINT").data.foreach_set("vector", vals)
+
+
 def chicken():
     k.empty_scene()
     mat = shaded_material("chicken_own4", picture(), clip=False)  # (four slots a picture, as before)
@@ -250,17 +274,22 @@ def chicken():
         foot = Vector((0.0, 0.085, 0.19))
         blob(sh, WING, foot + turn @ Vector((0, 0, 0.032)), turn @ Vector((0.017, 0, 0)), turn @ Vector((0, 0.009, 0)),
              turn @ Vector((0, 0, 0.04)), sphere_prof(4), 6, lo=0.7)
-    # (short orange legs, three toes forward and out)
+    # (short orange legs, three toes forward and out; each built apart from the body (its own points), marked as its leg)
     for sx in (-1, 1):
+        n0 = len(sh.bm.verts)
         hip, ankle = Vector((sx * 0.034, 0.0, 0.07)), Vector((sx * 0.036, -0.004, 0.006))
         stalk(sh, [hip, (hip + ankle) / 2, ankle], [0.0095, 0.0075, 0.007], 5, BEAK, lambda s: 0.8 + 0.1 * s)
         for a in (-0.55, 0.0, 0.55):
             d = Vector((math.sin(a) + sx * 0.15, -math.cos(a), 0)).normalized()
             stalk(sh, [ankle, ankle + d * 0.022 + Vector((0, 0, -0.003)), ankle + d * 0.036 + Vector((0, 0, -0.004))],
                   [0.0055, 0.0045, 0.0032], 4, BEAK, lambda s: 0.85, cap_top=True)
-    sh.done(mat)
+        mark_leg(sh, n0, 1 if sx > 0 else 2, hip.z)
+    n = len(sh.bm.verts)
+    o = sh.done(mat)
+    assert len(o.data.vertices) == n
+    put_leg_marks(o)
     k.collide_none()
-    k.finish("animal_chicken", opts, budget=1200, smooth_angle=80, keep_origin=True)
+    k.finish("animal_chicken", opts, budget=1200, smooth_angle=80, keep_origin=True, attributes=True)
 
 
 chicken()

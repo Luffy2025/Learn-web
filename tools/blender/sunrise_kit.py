@@ -1164,13 +1164,15 @@ def painted_bands(name, order, height=256, width=4, inset=3):
     return m
 
 
-def finish(name, opts, budget=None, smooth_angle=35, keep_origin=False):
+def finish(name, opts, budget=None, smooth_angle=35, keep_origin=False, attributes=False):
     """Join the parts into one model, export it, print its stats, render previews.
 
     It's saved as <name>.glb in the --out folder, so a script can make
     several models (call empty_scene() between them). keep_origin: keep the
     script's own (0, 0, 0) as the pivot (a building whose middle must stay the
-    middle of its walls, not of everything sticking out)."""
+    middle of its walls, not of everything sticking out). attributes: export the
+    mesh's own point attributes named with a leading "_" too (the farm rework's
+    stage 4: an animal's `_leg` marks, read by the game's leg swing)."""
     _apply_all()
     o = _join(name)
     _tidy(o, smooth_angle)
@@ -1193,6 +1195,7 @@ def finish(name, opts, budget=None, smooth_angle=35, keep_origin=False):
         export_yup=True,
         export_materials="EXPORT",
         export_extras=True,  # (materials' fx settings)
+        export_attributes=attributes,
     )
     mats = [s.material.name for s in o.material_slots if s.material]
     print(f"SUNRISE-MODEL name={name} tris={tris} size_m=({size.x:.2f}, {size.y:.2f}, {size.z:.2f}) materials={mats}")

@@ -13,15 +13,14 @@ Each model's reference first (what makes it read as itself):
                     and a jump (about 0.9 m) never lands on it.
   farm_paddock_hay  the trough's hay, full (World draws it lower as the trough empties).
   animal_chicken    moved to farm_chicken.py (the farm rework's storybook chicken, approved 30 December 2026).
-  animal_duck       a cute duck (about 0.3 m tall): a plump white body lying long, a big round head, a flat orange bill,
-                    short orange legs, a little upturned tail. (Not the chicken: a long body, a flat bill, no comb.)
+  animal_duck       moved to farm_animals_duck.py (the farm rework's stage 4a).
   crop_grass        a tuft of long grass (about 0.36 m): many soft blades, fresh green to pale tips. Its _cut: the tuft
                     cut short (about 0.08 m), drawn between its cuts.
   goods_egg, goods_duck_egg  an egg (pale brown) and a duck egg (pale blue-green), each in a little straw nest: the
                     goods' pictures.
 
 Materials: farm_wood, farm_wood_dark (the field's own), paddock_earth, paddock_straw, paddock_roof, hay_own,
-duck_own4, grass_own, egg_own, duck_egg_own.
+grass_own, egg_own, duck_egg_own.
 
 Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a
 speckled hen: mahogany with cream speckles; a blue duck: slate blue), its UVs in the lower half; the game moves a look's.
@@ -274,35 +273,6 @@ def ball(sh, rect, at, r, sides=10, rows=6, squash=1.0, shade=None):
     lathe_grid(sh, prof, sides, rect, shade or (lambda s: 0.7 + 0.3 * s), at=tuple(at))
 
 
-def duck():
-    k.empty_scene()
-    # (its rare look above: a blue duck, slate blue, its tail tip darker)
-    pic, (BODY, BILL, EYE, TIP) = look_bands("duck_pic", [("#E8E6DE", "#FFFFFF"), ("#E8801C", "#FFB040"), ("#1E1410", "#3A2A20"), ("#CFCBBE", "#ECEAE2")],
-                                             [("#5E7EA6", "#8EAED4"), ("#E8801C", "#FFB040"), ("#1E1410", "#3A2A20"), ("#3E5A80", "#5E7AA0")])
-    mat = shaded_material("duck_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
-    sh = Sheet("animal_duck")
-    # (a plump body lying long, lathed along its length)
-    lathe_tilted(sh, [(0.0, -0.15), (0.065, -0.12), (0.09, -0.04), (0.088, 0.05), (0.06, 0.12), (0.0, 0.15)], 12, BODY, lambda s: 0.72 + 0.28 * s, at=(0.0, 0.0, 0.095), axis=(1, 0, 0), angle=math.pi / 2)
-    # (the head, big and round, up at the front on a short neck)
-    neck = Vector((0.0, -0.1, 0.15))
-    ball(sh, BODY, neck, 0.05, sides=10, rows=5)
-    head = Vector((0.0, -0.12, 0.22))
-    ball(sh, BODY, head, 0.065, sides=12, rows=7)
-    # (the bill: flat and wide, orange)
-    leaf(sh, -math.pi / 2, [(0.0, 0.0), (0.04, -0.006), (0.08, -0.012)], lambda s: 0.045 + 0.015 * math.sin(math.pi * s), 2, 3, BILL, lambda s, a: 0.85, cup=-0.12, flare=0.0, round_tip=1.1, base=tuple(head + Vector((0.0, -0.045, -0.015))))
-    for sx in (-1, 1):
-        ball(sh, EYE, head + Vector((sx * 0.042, -0.04, 0.015)), 0.01, sides=6, rows=4)
-    # (the tail: a little upturned point at the back)
-    lathe_tilted(sh, [(0.04, 0.0), (0.02, 0.035), (0.0, 0.05)], 7, TIP, lambda s: 0.8, at=(0.0, 0.11, 0.14), axis=(1, 0, 0), angle=-1.0)
-    # (short orange legs and webbed feet)
-    for sx in (-1, 1):
-        stalk(sh, [Vector((sx * 0.035, 0.0, 0.05)), Vector((sx * 0.037, -0.01, 0.0))], [0.009, 0.008], 5, BILL, lambda s: 0.8)
-        leaf(sh, -math.pi / 2, [(0.0, 0.0), (0.02, 0.0), (0.04, 0.0)], lambda s: 0.01 + 0.03 * s, 2, 2, BILL, lambda s, a: 0.8, cup=0.0, base=(sx * 0.037, -0.01, 0.003))
-    sh.done(mat)
-    k.collide_none()
-    k.finish("animal_duck", opts, budget=800, smooth_angle=60, keep_origin=True)
-
-
 # ---------------------------------------------------------------------------
 # Grass, and the goods
 
@@ -347,7 +317,6 @@ def egg(duck_egg=False):
 paddock()
 paddock("farm_paddock_big", *BIG, budget=6000)
 hay()
-duck()
 grass()
 grass(cut=True)
 egg()

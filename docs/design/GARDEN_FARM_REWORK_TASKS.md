@@ -30,6 +30,9 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 3e1: the special, precious and guard plants with their stages | T3e1.1 ☑ · T3e1.2 ☑ · T3e1.3 ☑ | ☑ |
 | 3e2: the event plants with their stages | T3e2.1 ☑ · T3e2.2 ☑ | ☑ |
 | 3e3: the travel crops with their stages | T3e3.1 ☑ · T3e3.2 ☑ | ☑ |
+| 4a: the animals remade | T4a.1 ☑ · T4a.2 ☑ | ☑ |
+| 4b: the legs' swing | T4b.1 ☐ · T4b.2 ☐ | ☐ |
+| 4c: the goods, bubbles and grass | T4c.1 ☐ · T4c.2 ☐ | ☐ |
 
 ## Stage 1: the screens (the task review taken in)
 
@@ -666,6 +669,87 @@ the page tests check modelOf, not a node check; five plants have a glow picture:
 the bees, sparkles and glow are 3D, their places named), 5 Minor (the BETWEEN check is new; farm_crops_event.py
 deleted; the events' and travel tests named; grass with the ranch in stage 4; two-sided, sheet 1's size) taken in.
 
+## Stage 4: the animals (R10, R11), in three sub-stages
+
+The chicken (stage 2b, `farm_chicken.py`) is the pattern: soft rounded shapes shaded by normal, painted feathers or fur,
+a face (eyes with a shine, cheeks, ears or comb), real legs and feet; the same model name, size, origin, material name
+and its four picture slots (own, coat, the merchant's look at rows 512–767, spare; `animal_pics.py`'s `look_bands`
+gutter); one mesh, one material, no collision; budget 1,200 (today's 800). Each kind stays one shared moving body
+(ranch.js `buildHerd`: one InstancedMesh a kind, looks by the `look` attribute), so the ranch's draws don't change (at
+most 14: steps96/97/99/102).
+
+### T4a.1 The duck, sheep, cow, pig and alpaca remade
+- **Change**: each kind remade as the chicken was, still small and cute (SIZES.md's sizes within 10 %; steps97's order
+  kept: cow taller than pig, alpaca taller than cow, chicken shorter than sheep), each told apart by outline at the
+  window's size in greyscale: the duck (flat bill, round body, webbed feet), the sheep (a cloud of wool, dark face and
+  legs), the cow (patches, horns, a pink muzzle), the pig (round, snout, curly tail), the alpaca (long neck, fluffy
+  topknot). Two limits leave no room: each animal's longest reach from its middle (the nose) at most 0.47 m (garden.mjs's
+  decorations' clearance, DECO_MARGIN 0.3: the cow's is 0.466 today), and the alpaca at most 0.82 m tall (the event
+  lanterns hang from 0.87 m; the shelter's eave 0.72 m). Every look kept in its slot: the merchant's (blue duck, black sheep (darker: steps102 counts its pixels),
+  ginger cow, spotted pig, chocolate alpaca) and the coats (the sheep's New Year coat, the alpaca's moonlight coat); the
+  chicken rebuilt only to gain its leg marks. **Leg marks** for 4b: a point attribute of their own, `_leg` (two floats:
+  which leg (0 the body, 1–4: front-left, front-right, back-left, back-right; a bird's two legs 1 and 2) and how far
+  below its hip in metres, so a toe swings further than its knee), exported with `k.finish(..., attributes=True)` (the
+  glTF `_LEG`, which three.js's loader names `_leg`; COLOR_0 is saved without alpha, so not there); baked in the script,
+  never guessed from height (a body's underside dips below the legs' tops); each leg built apart from the body (the
+  kit's welding at 0.1 mm would join them). New scripts
+  (`farm_animals_*.py`, helpers in parallel); `farm_ranch.py`'s and `farm_ranch2.py`'s animal functions taken out as
+  they move (the paddock, rooms, decorations, goods and grass stay there). Collision boxes (collide.json) rewritten, the
+  decorations' clearance checked (garden.mjs). The window's cells: `REMADE` gains the five, sheet 1 rendered again (its
+  animal and look cells; within 400 KB), sheet 2's moonlight coat cell too (then `REMADE` emptied again, as its comment
+  says, so later runs compare them); the stamp.
+- **Done when**: each kind and look side by side with today's, close up and at the window's size in colour and
+  greyscale, looked at by me; garden.mjs (a new check: each animal one mesh, one material named as today, at most
+  1,200 triangles, its `_leg` marks present); steps96, steps97, steps102, steps115, steps121 (the alpaca's moonlight
+  coat), `npm run check`.
+
+### T4a.2 Checks and docs
+- **Change**: BLENDER.md, SIZES.md if a size moved, TESTING.md (garden.mjs's new check), the PRD's Result. **Stop**: the
+  stage review, fixes, pushed.
+
+### T4b.1 The legs swing as an animal walks
+- **Change**: ranch.js: every layer goes through `lookGeometry` (its own geometry, looks all 0 where it has none: the
+  template's shared geometry never changed) and one patched material a kind (as `lookMat`, `onBeforeCompile`), each
+  instance given its walk (a `walk` attribute: its phase and how much it swings, 0 at rest; DynamicDrawUsage, marked
+  changed only when a value changes, as `slot` is); in the vertex shader a leg vertex (`_leg.x` > 0) turns about its hip
+  by `sin(phase × the kind's gait speed (gait()'s: the cow's 0.5, the alpaca's 0.7 …) + the leg's offset) × amount ×
+  its depth below the hip` (a trot: front-left with back-right; a bird's two legs opposite), on the graphics card, no
+  skeletons. 0 under calm motion and at rest (eased in and out, never a snap). The shadows swing too: a MeshDepthMaterial
+  (RGBADepthPacking) with the same patch as `customDepthMaterial`, the way engine3d.js's `growCopyOf` (≈1374–1398) does
+  it; freed with the others in `dropLookMats`. The draws don't change (about two new shader builds in all); the stamp.
+- **Done when**: steps97 gains: a walking animal's `walk` amount above 0 and the built shader holding the swing; at rest
+  and under calm motion 0; a pixel check with the animal held in place by hand (its legs' pixels move between two
+  frames, its body's don't); the layers and draws as before; steps96, steps99, `npm run check`.
+
+### T4b.2 Checks and docs
+- **Change**: TESTING.md (steps97's line), the PRD's Result. **Stop**: the stage review, pushed.
+
+**Its task review (1 January 2027):** 1 Blocker (the leg marks can't go in COLOR_0's alpha, saved without one: a `_leg`
+attribute of their own, `k.finish(attributes=True)`), 5 Major (every layer through `lookGeometry`; the shadows as
+`growCopyOf` does them; the nose's 0.47 m and the alpaca's 0.82 m limits; the stamp in 4b and 4c; milk a bottle), 7
+Minor (steps121; `REMADE` emptied after; the swing checked by its values and a held animal's pixels; each kind's gait
+speed, depth in metres; grass out of STAGED and its cells, the goods only in sheet 1 and the bubbles, a size check for
+the bubbles; TESTING.md in each stage's docs; the budget's room) taken in.
+
+### T4c.1 The goods, their bubbles and the grass
+- **Change**: the goods (egg, duck egg, wool, milk, truffle, fleece) remade as storybook things (`farm_kit.storybook()`
+  or painted pictures: a speckled egg in straw, a pale duck egg, a fluffy wool skein, a milk churn, a knobbly truffle,
+  a fleece bundle; milk is a bottle (its words say so: "1 milk bottle")), each told apart at a bubble's size; their window cells and `farm_bubbles.webp` rendered again
+  (the goods are drawn nowhere in 3D: only their sheet 1 cells and the bubble atlas built from them, one sheet 1 run
+  makes both; `farm_bubbles.webp` given a size limit, 40 KB, and a garden.mjs check; the giant pop and mosquito puff
+  slots kept); grass and long grass (still out of STAGED: a tuft at every stage, smaller while young; their four sheet 1
+  cells drawn again) (`farm_ranch.py`,
+  `farm_ranch2.py`) remade in the field's storybook look with their cut looks (budgets today's, the cut within its
+  ripe's: garden.mjs's between-crops check). New script(s) `farm_goods.py` (and the grass in it or its own); the old
+  functions taken out; the stamp.
+- **Done when**: each good and grass side by side with today's at the bubble's and the window's size; garden.mjs
+  (the bubble slots' order); steps96, steps98 (giant goods), steps107 (the mosquito puff), `npm run check`.
+
+### T4c.2 Checks and docs
+- **Change**: BLENDER.md, TESTING.md (the bubbles' new check), the PRD's Result. **Stop**: the stage review, pushed;
+  then the full set of reviews
+  (docs/REVIEWS.md) for the rework.
+
 ## Stage 1 task review (30 December 2026)
 
 A fresh reviewer: no Blocker, 8 Major, all taken in: the width checks would stop checking once the content scrolls
@@ -725,3 +809,6 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
   3 Minor taken in) · the PRD's "Result: stage 3e3 and stage 3".
   steps98 failed since 2c2: the big paddock's search for room on its crowded island takes about 25 s (its wait 20 s,
   now 60 s); for the full reviews: that search's time for a player (the paddock appears late after buying).
+- 1 Jan 2027 · T4a.1–T4a.2 · the duck, sheep, cow, pig and alpaca remade (five helpers), every animal's legs marked,
+  `k.finish(attributes=True)`, sheets 1 and 2 rendered again · garden.mjs, steps96/97/102/115/121, `npm run check` · its
+  stage review (1 Major: the stamp; 5 Minor) taken in · the PRD's "Result: stage 4a".

@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stage 4 (the animals) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stage 4a (the animals remade) done; 4b (the legs' swing) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -532,3 +532,22 @@ grass, the ranch's, with stage 4).
 
 **Tests:** garden.mjs, steps83, steps98, `npm run check`. Its stage review (no Major; a doc line, the prickly pear's
 depth recorded; each stage model's triangles are garden.mjs's check) taken in.
+
+## Result: stage 4a (1 January 2027)
+
+**The animals remade** as the chicken was (five helpers, every one looked at by me beside today's, close up and at the
+window's size in greyscale): the duck (feathered, a flat bill, webbed feet), the sheep (a cloud of curly wool, floppy
+ears), the cow (today's brown patches on white, horns, a big pink muzzle, hooves), the pig (round and pink, a snout, a
+curly tail, trotters) and the alpaca (a fluffy long neck and topknot, banana ears, lashes); today's colours and every
+look and coat kept; 1,152 to 1,190 triangles each (budget 1,200, was 800), one mesh and one material, so the ranch's
+draws don't change. Each nose within 0.47 m of its middle (the decorations' clearance), the alpaca 0.81 m tall (under
+the event lanterns). Every animal's legs marked (`_leg`) for 4b's swing; the chicken rebuilt only to gain them (its look
+the same to the pixel). Their window cells on sheet 1 rendered again (368 KB), the moonlight coat's on sheet 2; the version
+stamp 2027-10-10.
+
+**Differences from the plan:** the sheep 10.5 % longer (0.58 m, was 0.53); the old scripts' unused helpers left in
+place (harmless).
+
+**Tests:** garden.mjs (a new check: each animal one mesh, its material, at most 1,200 triangles, its legs marked),
+steps96, steps97, steps102, steps115, steps121, `npm run check` (steps96's giant egg by chance and steps97's far-off
+bubble tap failed once each and passed again). Its stage review (1 Major: the stamp; 5 Minor) taken in.

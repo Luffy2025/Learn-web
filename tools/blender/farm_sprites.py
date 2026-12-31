@@ -841,8 +841,9 @@ def before():
 
 
 # (the farm rework: animals remade on purpose, each named: their cells aren't compared with the sheet before. Stage 2b:
-# the chicken (farm_chicken.py, approved 30 December 2026). Emptied again once the sheet has them.)
-REMADE = {"animal.chicken"}
+# the chicken (farm_chicken.py, approved 30 December 2026); stage 4a: the duck, sheep, cow, pig and alpaca. Emptied
+# again once the sheet has them.)
+REMADE = set()  # (emptied after stage 4a's sheet 1: later runs compare every animal with it)
 
 
 def main():

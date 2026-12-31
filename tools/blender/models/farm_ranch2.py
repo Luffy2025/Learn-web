@@ -7,15 +7,8 @@ small beside you, a cow the biggest, an alpaca the tallest.
 
 Each model's reference first (what makes it read as itself):
 
-  animal_sheep    a cute sheep (about 0.45 m tall, 0.5 long): a big cloud of cream wool (lumpy, puffs on top), a soft
-                  brown face poking out in front with a woolly tuft on its head, floppy ears, short dark legs.
-                  (Not the alpaca: no long neck; lying low and round.)
-  animal_cow      a cute cow (about 0.55 m tall, 0.75 long): a white body with brown patches, a big head with a pale pink
-                  muzzle, two little cream horns and ears, short legs, a tail with a tuft. (The biggest; patches.)
-  animal_pig      a cute pig (about 0.36 m tall, 0.5 long): round and pink, a flat round snout with two nostrils, ears
-                  flopping forward, short legs, a curly tail.
-  animal_alpaca   a cute alpaca (about 0.78 m tall, 0.45 long): a fluffy cream-tan body, a long fluffy neck, a small head
-                  with a big tuft on top, tall pointed ears, longer legs. (Not the sheep: the neck and tall ears.)
+  animal_sheep, animal_cow, animal_pig, animal_alpaca  moved to farm_animals_sheep.py, farm_animals_cow.py,
+                  farm_animals_pig.py, farm_animals_alpaca.py (the farm rework's stage 4a).
   goods_wool      a soft bundle of cream wool tied with a pink band.
   goods_milk      a little glass bottle of milk with a red cap.
   goods_truffle   a lumpy dark-brown truffle on two green leaves.
@@ -27,7 +20,7 @@ Each model's reference first (what makes it read as itself):
                       seed heads nodding on thin stems. (Not grass: taller, paler, seed heads.) Its _cut: the tuft cut
                       low (about 0.1 m), a few stubs.
 
-Materials: sheep_own4, cow_own4, pig_own4, alpaca_own4, wool_own, milk_own, truffle_own, fleece_own, room_own (each one
+Materials: (the animals' own4 pictures moved with them, stage 4a) wool_own, milk_own, truffle_own, fleece_own, room_own (each one
 painted picture of colour bands: one draw call each).
 
 Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a black
@@ -111,132 +104,6 @@ def ear(sh, rect, at, az, length, width, droop=0.0):
 def eyes(sh, rect, head, dx, dy, dz, r=0.012):
     for sx in (-1, 1):
         ball(sh, rect, head + Vector((sx * dx, dy, dz)), r, sides=6, rows=4)
-
-
-# ---------------------------------------------------------------------------
-# The animals
-
-def sheep():
-    k.empty_scene()
-    # (its rare look above: a black sheep, dark wool, a brown face)
-    pic, (WOOL, FACE, EYE, HOOF) = look_bands("sheep_pic", [("#E9E3D4", "#FFFDF6"), ("#B88A64", "#DDB48C"), ("#1E1410", "#3A2A20"), ("#4A3A34", "#6A5650")],
-                                              [("#2C282A", "#4A4446"), ("#6A5048", "#8A6A60"), ("#120C0A", "#241A14"), ("#2A2220", "#3E3430")],
-                                              # (stage 7c2a: the New Year coat: red wool with gold dots, gold hooves; its face its own)
-                                              coat=[("#B4221C", "#DA3A2C"), ("#B88A64", "#DDB48C"), ("#1E1410", "#3A2A20"), ("#C8962A", "#E8BC48")],
-                                              coat_spots=[(0, "#F0C24C", 30, 77, 5, 9)])
-    mat = shaded_material("sheep_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
-    sh = Sheet("animal_sheep")
-    rng = random.Random(201)
-    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.07 * math.cos(5 * th + p) * math.sin(math.pi * s), 0.0)
-    # (a cloud of wool: a round body, lumpy, and puffs on its back)
-    prof = [(0.0, -0.2), (0.11, -0.17), (0.16, -0.08), (0.165, 0.04), (0.14, 0.14), (0.07, 0.19), (0.0, 0.2)]
-    lathe_tilted(sh, prof, 12, WOOL, lambda s: 0.74 + 0.26 * s, at=(0.0, 0.0, 0.25), axis=(1, 0, 0), angle=math.pi / 2)
-    for x, y, z, r in ((0.0, -0.06, 0.39, 0.085), (0.0, 0.08, 0.38, 0.08), (0.1, 0.0, 0.33, 0.07), (-0.1, 0.0, 0.33, 0.07)):
-        ball(sh, WOOL, (x, y, z), r, sides=8, rows=5, wobble=wob)
-    # (the face: a soft brown oval poking out in front, a woolly tuft on top)
-    head = Vector((0.0, -0.22, 0.3))
-    ball(sh, FACE, head, 0.075, sides=10, rows=6, squash=1.15)
-    ball(sh, WOOL, head + Vector((0.0, 0.015, 0.075)), 0.05, sides=8, rows=4, wobble=wob)
-    eyes(sh, EYE, head, 0.038, -0.058, 0.02, 0.011)
-    for sx in (-1, 1):
-        ear(sh, FACE, head + Vector((sx * 0.06, 0.0, 0.02)), (0.0 if sx > 0 else math.pi), 0.07, 0.03, droop=0.03)
-    legs(sh, HOOF, (-0.07, 0.07), (-0.09, 0.09), 0.14)
-    ball(sh, WOOL, (0.0, 0.2, 0.28), 0.04, sides=6, rows=4)
-    sh.done(mat)
-    k.collide_none()
-    k.finish("animal_sheep", opts, budget=800, smooth_angle=60, keep_origin=True)
-
-
-def cow():
-    k.empty_scene()
-    # (its rare look above: a ginger cow, ginger with cream patches)
-    pic, (COAT, MUZZLE, HORN, EYE, HOOF) = look_bands("cow_pic", [("#ECE8E0", "#FFFFFF"), ("#E8A6A0", "#FFC8C0"), ("#E6D8B0", "#FFF4D8"), ("#1E1410", "#3A2A20"), ("#5A4032", "#7A5A48")],
-                                                      [("#C06A2E", "#E28E4E"), ("#E8B0A0", "#FFD0C0"), ("#E6D8B0", "#FFF4D8"), ("#1E1410", "#3A2A20"), ("#5A4032", "#7A5A48")],
-                                                      spots=[(0, "#7A4A2E", 9, 301, 14, 26)], rare_spots=[(0, "#F6EEE2", 9, 302, 14, 26)])
-    mat = shaded_material("cow_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
-    sh = Sheet("animal_cow")
-    body(sh, COAT, 0.58, 0.17, 0.3, sides=14)
-    # (a big head at the front, a pale pink muzzle, two little horns, ears out to the sides)
-    head = Vector((0.0, -0.33, 0.39))
-    ball(sh, COAT, head, 0.1, sides=12, rows=7, squash=1.05)
-    ball(sh, MUZZLE, head + Vector((0.0, -0.07, -0.05)), 0.065, sides=10, rows=5, squash=0.75)
-    for sx in (-1, 1):
-        ball(sh, EYE, head + Vector((sx * 0.025, -0.13, -0.05)), 0.008, sides=6, rows=3)  # (nostrils)
-    eyes(sh, EYE, head, 0.05, -0.07, 0.03, 0.013)
-    for sx in (-1, 1):
-        lathe_tilted(sh, [(0.014, 0.0), (0.009, 0.025), (0.0, 0.045)], 6, HORN, lambda s: 0.85, at=tuple(head + Vector((sx * 0.05, 0.0, 0.085))), axis=(0, 1, 0), angle=sx * 0.5)
-        ear(sh, COAT, head + Vector((sx * 0.085, 0.01, 0.04)), (0.0 if sx > 0 else math.pi), 0.07, 0.032, droop=0.02)
-    legs(sh, HOOF, (-0.09, 0.09), (-0.15, 0.15), 0.18, r=0.03)
-    # (a tail with a little tuft)
-    stalk(sh, [Vector((0.0, 0.28, 0.36)), Vector((0.0, 0.32, 0.25)), Vector((0.0, 0.32, 0.17))], [0.01, 0.009, 0.008], 5, COAT, lambda s: 0.8)
-    ball(sh, HOOF, (0.0, 0.32, 0.15), 0.022, sides=6, rows=4)
-    sh.done(mat)
-    k.collide_none()
-    k.finish("animal_cow", opts, budget=800, smooth_angle=60, keep_origin=True)
-
-
-def pig():
-    k.empty_scene()
-    # (its rare look above: a spotted pig, pink with dark spots)
-    pic, (SKIN, SNOUT, EYE, DARK) = look_bands("pig_pic", [("#EFA4A8", "#FFC8CA"), ("#E0868E", "#F4A6AC"), ("#1E1410", "#3A2A20"), ("#B05A66", "#C8707C")],
-                                               [("#EFA4A8", "#FFC8CA"), ("#E0868E", "#F4A6AC"), ("#1E1410", "#3A2A20"), ("#B05A66", "#C8707C")],
-                                               rare_spots=[(0, "#3A2C2E", 18, 501, 7, 12)])
-    mat = shaded_material("pig_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
-    sh = Sheet("animal_pig")
-    body(sh, SKIN, 0.44, 0.145, 0.2, sides=12, fat=1.05)
-    head = Vector((0.0, -0.22, 0.25))
-    ball(sh, SKIN, head, 0.1, sides=12, rows=7)
-    # (the snout: a short flat cylinder pointing forward, two nostrils)
-    lathe_tilted(sh, [(0.0, 0.0), (0.042, 0.0), (0.045, 0.03), (0.04, 0.045), (0.0, 0.048)], 10, SNOUT, lambda s: 0.85 + 0.15 * s, at=tuple(head + Vector((0.0, -0.075, -0.02))), axis=(1, 0, 0), angle=math.pi / 2)
-    for sx in (-1, 1):
-        ball(sh, DARK, head + Vector((sx * 0.015, -0.124, -0.02)), 0.008, sides=6, rows=3)
-    eyes(sh, EYE, head, 0.045, -0.075, 0.035, 0.012)
-    # (ears: little pointed triangles tipping forward and out, solid from every side)
-    for sx in (-1, 1):
-        ax = Vector((1.0, sx * 0.7, 0.0)).normalized()
-        lathe_tilted(sh, [(0.034, 0.0), (0.02, 0.03), (0.0, 0.055)], 4, SKIN, lambda s: 0.78 + 0.15 * s, at=tuple(head + Vector((sx * 0.055, -0.01, 0.07))), axis=tuple(ax), angle=-0.75)
-    legs(sh, SKIN, (-0.07, 0.07), (-0.11, 0.11), 0.1, r=0.026)
-    # (a curly tail)
-    pts = [Vector((0.0, 0.22 + 0.02 * math.sin(t * 2.5), 0.24 + 0.025 * math.cos(t * 2.5) + 0.012 * t)) for t in [i * 0.4 for i in range(7)]]
-    stalk(sh, pts, [0.008] * len(pts), 5, SKIN, lambda s: 0.8)
-    sh.done(mat)
-    k.collide_none()
-    k.finish("animal_pig", opts, budget=800, smooth_angle=60, keep_origin=True)
-
-
-def alpaca():
-    k.empty_scene()
-    # (its rare look above: a chocolate alpaca, deep brown fleece, a lighter face)
-    pic, (FLEECE, FACE, EYE, HOOF) = look_bands("alpaca_pic", [("#DCC6A2", "#F4E6C8"), ("#C8A880", "#E4C8A0"), ("#1E1410", "#3A2A20"), ("#6A5244", "#8A6E5C")],
-                                                [("#5C3A24", "#7E5636"), ("#7A5238", "#9A7052"), ("#0E0A08", "#24180F"), ("#3A2A22", "#54403A")],
-                                                # (stage 7g3: the moonlight coat: silver-blue fleece starred with white, silver hooves; its face its own)
-                                                coat=[("#7E90C8", "#B8C6EE"), ("#C8A880", "#E4C8A0"), ("#1E1410", "#3A2A20"), ("#A8AEC4", "#E8EAF4")],
-                                                coat_spots=[(0, "#FFFFFF", 40, 91, 4, 7)])
-    mat = shaded_material("alpaca_own4", pic, clip=False)  # (stage 7c2a: four slots a picture: a new name, so a page from before never mixes them)
-    sh = Sheet("animal_alpaca")
-    rng = random.Random(401)
-    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.06 * math.cos(6 * th + p) * math.sin(math.pi * s), 0.0)
-    body(sh, FLEECE, 0.38, 0.125, 0.33, sides=12)
-    # (a long fluffy neck up from the front, a small head, a big tuft on top, tall pointed ears)
-    # (the neck: slim, tapering, leaning a little forward, fluffy; a puff of fleece at its chest)
-    neck = [(0.058, 0.0), (0.052, 0.08), (0.046, 0.17), (0.042, 0.25), (0.04, 0.3)]
-    lathe_tilted(sh, neck, 10, FLEECE, lambda s: 0.75 + 0.25 * s, at=(0.0, -0.11, 0.34), axis=(1, 0, 0), angle=0.12)
-    ball(sh, FLEECE, (0.0, -0.15, 0.36), 0.065, sides=8, rows=5, wobble=wob)
-    for z in (0.46, 0.55):
-        ball(sh, FLEECE, (0.0, -0.13 - (z - 0.34) * 0.12, z), 0.048, sides=8, rows=4, wobble=wob)
-    head = Vector((0.0, -0.16, 0.67))
-    ball(sh, FACE, head, 0.065, sides=10, rows=6, squash=1.1)
-    ball(sh, FLEECE, head + Vector((0.0, 0.01, 0.06)), 0.055, sides=8, rows=5, wobble=wob)
-    ball(sh, FACE, head + Vector((0.0, -0.055, -0.03)), 0.035, sides=8, rows=4, squash=0.8)
-    eyes(sh, EYE, head, 0.034, -0.05, 0.012, 0.011)
-    for sx in (-1, 1):
-        leaf(sh, -math.pi / 2, [(0.0, 0.0), (0.01, 0.04), (0.012, 0.085)], lambda s: 0.022 * math.sin(math.pi * min(1.0, 0.1 + s * 0.9)) ** 0.8,
-             2, 3, FACE, lambda s, a: 0.85, cup=0.4, flare=0.0, round_tip=0.2, base=tuple(head + Vector((sx * 0.04, 0.01, 0.06))))
-    legs(sh, HOOF, (-0.06, 0.06), (-0.09, 0.09), 0.24, r=0.022)
-    ball(sh, FLEECE, (0.0, 0.2, 0.37), 0.035, sides=6, rows=4)
-    sh.done(mat)
-    k.collide_none()
-    k.finish("animal_alpaca", opts, budget=800, smooth_angle=60, keep_origin=True)
 
 
 # ---------------------------------------------------------------------------
@@ -628,10 +495,6 @@ def long_grass(cut=False):
     k.finish(name, opts, budget=900, smooth_angle=60, keep_origin=True)
 
 
-sheep()
-cow()
-pig()
-alpaca()
 wool()
 milk()
 truffle()

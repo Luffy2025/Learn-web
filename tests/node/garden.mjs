@@ -422,6 +422,34 @@ check(sheetSizes.every(([f, n], i) => /\.webp$/.test(f) && n <= (i ? 300 : 400) 
   const sizes = (sj.more || []).map((m) => fs.statSync(new URL("../../assets/world/sunrise/" + m.file, import.meta.url)).size);
   check(staged.length > 0 && !lacks.length && sizes.every((n) => n <= 300 * 1024), "each growing stage's own look: " + staged.length + " crops with their leafy and bloom models and cells, the stages' sheets within 300 KB (" + sizes.map((n) => Math.round(n / 1024) + " KB").join(", ") + ")" + (lacks.length ? " (missing: " + lacks.join(", ") + ")" : ""));
 }
+// (the farm rework, stage 4a: each animal remade: one mesh, one material (its name as before: the game shares it by name),
+// at most 1,200 triangles, and its legs marked (`_leg`: which leg, how far below its hip) for the legs' swing)
+{
+  const lacks = [];
+  for (const [kind, mat] of [["chicken", "chicken_own4"], ["duck", "duck_own4"], ["sheep", "sheep_own4"], ["cow", "cow_own4"], ["pig", "pig_own4"], ["alpaca", "alpaca_own4"]]) {
+    const b = fs.readFileSync(new URL("../../assets/world/sunrise/animal_" + kind + ".glb", import.meta.url));
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+    const prims = j.meshes.flatMap((m) => m.primitives);
+    const tris = prims.reduce((t, q) => t + j.accessors[q.indices].count / 3, 0);
+    const mats = (j.materials || []).map((m) => m.name);
+    const leg = prims[0] && Object.keys(prims[0].attributes).find((k) => k.toLowerCase() === "_leg");
+    // (the marks themselves: every leg there (a bird's two, a beast's four), whole numbers)
+    let legs = "";
+    if (leg) {
+      const acc = j.accessors[prims[0].attributes[leg]];
+      const bv = j.bufferViews[acc.bufferView];
+      const start = 20 + b.readUInt32LE(12) + 8 + (bv.byteOffset || 0) + (acc.byteOffset || 0);
+      const stride = bv.byteStride || 8;
+      const seen = new Set();
+      for (let i = 0; i < acc.count; i++) seen.add(b.readFloatLE(start + i * stride));
+      legs = [...seen].sort((x, y) => x - y).join();
+    }
+    const wanted = kind === "chicken" || kind === "duck" ? "0,1,2" : "0,1,2,3,4";
+    if (legs !== wanted) lacks.push(kind + " (its legs marked " + (legs || "nowhere") + ", not " + wanted + ")");
+    if (j.meshes.length !== 1 || prims.length !== 1 || mats.join() !== mat || tris > 1200 || !leg || j.accessors[prims[0].attributes[leg]].type !== "VEC2") lacks.push(kind + " (" + [j.meshes.length + " meshes", prims.length + " parts", mats.join("+"), tris + " triangles", leg ? "legs marked" : "no _leg"].join(", ") + ")");
+  }
+  check(!lacks.length, "each animal one mesh, one material named as before, at most 1,200 triangles, its legs marked" + (lacks.length ? ": " + lacks.join("; ") : ""));
+}
 // ----- stage H: a tap on the 3D field: plotAt with a near miss (0.15 m onto a path counts as the nearest plot) -----
 {
   const half = G.FIELD.plot / 2;
