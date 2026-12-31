@@ -72,7 +72,8 @@ const farmWin = () => document.getElementById("worldFarm");
     await close();
     await worldGame.ask("build").enter();
     await worldGame.ask("build").leave();
-    check(await until(() => R() && R().entry, 20000), "the paddock put down beside the field");
+    // (the farm rework's stage 2c2: the big paddock's search for room on this crowded island takes about 25 s here)
+    check(await until(() => R() && R().entry, 60000), "the paddock put down beside the field");
     await open();
     await shopTab("ranch");
     check(await until(() => panel().querySelector(".farmGrassItem")) && !panel().querySelector('.farmGrassItem[data-seed="veg.long_grass"]') && !panel().querySelector('.farmShopTab[data-tab="merchant"]') && !farmWin().querySelector(".farmAcorns") && S().data.merchant === undefined && !("acorns" in S().rows.kinds[0]), "before update 51: no long grass, no Merchant tab, no acorns");

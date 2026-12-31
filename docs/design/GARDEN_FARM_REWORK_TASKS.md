@@ -29,7 +29,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 3d: grades 6 and 7's crops with their stages | T3d.1 ☑ · T3d.2 ☑ | ☑ |
 | 3e1: the special, precious and guard plants with their stages | T3e1.1 ☑ · T3e1.2 ☑ · T3e1.3 ☑ | ☑ |
 | 3e2: the event plants with their stages | T3e2.1 ☑ · T3e2.2 ☑ | ☑ |
-| 3e3: the travel crops with their stages | T3e3.1 ☐ · T3e3.2 ☐ | ☐ |
+| 3e3: the travel crops with their stages | T3e3.1 ☑ · T3e3.2 ☑ | ☑ |
 
 ## Stage 1: the screens (the task review taken in)
 
@@ -720,3 +720,8 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
   2 rendered again · garden.mjs, steps83/114/115/120/121, `npm run check` · its stage review (no Major; 3 Minor: the moon
   palace osmanthus's width and the dragon fruit's triangles recorded, history rows marked) taken in · the PRD's "Result:
   stage 3e2".
+- 31 Dec 2026 · T3e3.1–T3e3.2 · the nine travel crops with their stages (three helpers), farm_crops_8.py and
+  travel_berry.py deleted, sheet 2 rendered again · garden.mjs, steps83/98, `npm run check` · its stage review (no Major;
+  3 Minor taken in) · the PRD's "Result: stage 3e3 and stage 3".
+  steps98 failed since 2c2: the big paddock's search for room on its crowded island takes about 25 s (its wait 20 s,
+  now 60 s); for the full reviews: that search's time for a player (the paddock appears late after buying).

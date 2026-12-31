@@ -1412,15 +1412,15 @@
    "animal.alpaca~moonlight_coat": 48
   },
   "metres": {
-   "veg.sea_kale": 0.5975,
-   "fruit.cloudberry": 0.5415,
-   "flower.bluebell": 0.6155,
-   "fruit.cape_gooseberry": 0.7463,
-   "veg.wasabi": 0.5742,
-   "flower.flax": 0.6709,
-   "fruit.passion_fruit": 0.7488,
-   "fruit.prickly_pear": 0.6224,
-   "fruit.travel_berry": 0.5572,
+   "veg.sea_kale": 0.621,
+   "fruit.cloudberry": 0.5522,
+   "flower.bluebell": 0.6245,
+   "fruit.cape_gooseberry": 0.7367,
+   "veg.wasabi": 0.5677,
+   "flower.flax": 0.6511,
+   "fruit.passion_fruit": 0.7336,
+   "fruit.prickly_pear": 0.6309,
+   "fruit.travel_berry": 0.5223,
    "veg.ginger": 0.6789,
    "fruit.peach": 1.0699,
    "fruit.pomegranate": 0.9573,
@@ -1464,40 +1464,40 @@
   },
   "feet": {
    "veg.sea_kale": [
-    0.5004,
-    0.6293
+    0.4781,
+    0.6238
    ],
    "fruit.cloudberry": [
-    0.4998,
-    0.6731
+    0.5,
+    0.6895
    ],
    "flower.bluebell": [
-    0.4927,
-    0.7019
+    0.4826,
+    0.6844
    ],
    "fruit.cape_gooseberry": [
-    0.5208,
-    0.7272
+    0.5153,
+    0.7253
    ],
    "veg.wasabi": [
     0.5,
-    0.6982
+    0.6925
    ],
    "flower.flax": [
     0.5,
-    0.7716
+    0.7622
    ],
    "fruit.passion_fruit": [
-    0.489,
-    0.7715
+    0.5009,
+    0.7814
    ],
    "fruit.prickly_pear": [
-    0.4997,
-    0.7345
+    0.4965,
+    0.7348
    ],
    "fruit.travel_berry": [
-    0.4797,
-    0.6117
+    0.4972,
+    0.6162
    ],
    "veg.ginger": [
     0.5,
@@ -1662,58 +1662,58 @@
   },
   "boxes": {
    "veg.sea_kale": [
-    0.1458,
-    0.2708,
-    0.8802,
-    0.8385
+    0.1042,
+    0.2865,
+    0.8281,
+    0.8333
    ],
    "fruit.cloudberry": [
-    0.1667,
-    0.2188,
-    0.8333,
-    0.901
+    0.1719,
+    0.2031,
+    0.8281,
+    0.9167
    ],
    "flower.bluebell": [
-    0.1979,
-    0.2135,
-    0.7865,
-    0.9062
+    0.1927,
+    0.1875,
+    0.7917,
+    0.8854
    ],
    "fruit.cape_gooseberry": [
-    0.2031,
-    0.0677,
-    0.8594,
+    0.2135,
+    0.099,
+    0.8542,
     0.8958
    ],
    "veg.wasabi": [
     0.1823,
-    0.1354,
+    0.1979,
     0.8177,
-    0.9167
+    0.9115
    ],
    "flower.flax": [
-    0.2292,
-    0.151,
-    0.7708,
-    0.9583
+    0.224,
+    0.1302,
+    0.776,
+    0.9531
    ],
    "fruit.passion_fruit": [
-    0.2448,
-    0.0938,
-    0.7656,
-    0.9375
+    0.2292,
+    0.224,
+    0.75,
+    0.9531
    ],
    "fruit.prickly_pear": [
     0.2083,
-    0.1823,
-    0.7917,
+    0.1771,
+    0.7865,
     0.9323
    ],
    "fruit.travel_berry": [
-    0.1562,
-    0.1615,
-    0.8646,
-    0.8333
+    0.1302,
+    0.2396,
+    0.8594,
+    0.8542
    ],
    "veg.ginger": [
     0.2344,
@@ -5245,6 +5245,234 @@
      0.1198,
      0.7135,
      0.9635
+    ]
+   }
+  },
+  {
+   "file": "farm_sprites_10_18.webp",
+   "cols": 6,
+   "cells": {
+    "veg.sea_kale:leafy": 0,
+    "veg.sea_kale:bloom": 1,
+    "fruit.cloudberry:leafy": 2,
+    "fruit.cloudberry:bloom": 3,
+    "flower.bluebell:leafy": 4,
+    "flower.bluebell:bloom": 5,
+    "fruit.cape_gooseberry:leafy": 6,
+    "fruit.cape_gooseberry:bloom": 7,
+    "veg.wasabi:leafy": 8,
+    "veg.wasabi:bloom": 9,
+    "flower.flax:leafy": 10,
+    "flower.flax:bloom": 11,
+    "fruit.passion_fruit:leafy": 12,
+    "fruit.passion_fruit:bloom": 13,
+    "fruit.prickly_pear:leafy": 14,
+    "fruit.prickly_pear:bloom": 15,
+    "fruit.travel_berry:leafy": 16,
+    "fruit.travel_berry:bloom": 17
+   },
+   "metres": {
+    "veg.sea_kale:leafy": 0.4918,
+    "veg.sea_kale:bloom": 0.6069,
+    "fruit.cloudberry:leafy": 0.486,
+    "fruit.cloudberry:bloom": 0.5347,
+    "flower.bluebell:leafy": 0.497,
+    "flower.bluebell:bloom": 0.6245,
+    "fruit.cape_gooseberry:leafy": 0.5531,
+    "fruit.cape_gooseberry:bloom": 0.7367,
+    "veg.wasabi:leafy": 0.4935,
+    "veg.wasabi:bloom": 0.5736,
+    "flower.flax:leafy": 0.5136,
+    "flower.flax:bloom": 0.6553,
+    "fruit.passion_fruit:leafy": 0.6828,
+    "fruit.passion_fruit:bloom": 0.7302,
+    "fruit.prickly_pear:leafy": 0.558,
+    "fruit.prickly_pear:bloom": 0.6393,
+    "fruit.travel_berry:leafy": 0.4951,
+    "fruit.travel_berry:bloom": 0.5178
+   },
+   "feet": {
+    "veg.sea_kale:leafy": [
+     0.5,
+     0.5897
+    ],
+    "veg.sea_kale:bloom": [
+     0.4776,
+     0.5927
+    ],
+    "fruit.cloudberry:leafy": [
+     0.5,
+     0.5598
+    ],
+    "fruit.cloudberry:bloom": [
+     0.5,
+     0.668
+    ],
+    "flower.bluebell:leafy": [
+     0.5,
+     0.6054
+    ],
+    "flower.bluebell:bloom": [
+     0.4826,
+     0.6844
+    ],
+    "fruit.cape_gooseberry:leafy": [
+     0.5,
+     0.6875
+    ],
+    "fruit.cape_gooseberry:bloom": [
+     0.5153,
+     0.7253
+    ],
+    "veg.wasabi:leafy": [
+     0.5,
+     0.5951
+    ],
+    "veg.wasabi:bloom": [
+     0.5,
+     0.7106
+    ],
+    "flower.flax:leafy": [
+     0.5,
+     0.632
+    ],
+    "flower.flax:bloom": [
+     0.5,
+     0.7643
+    ],
+    "fruit.passion_fruit:leafy": [
+     0.5,
+     0.7669
+    ],
+    "fruit.passion_fruit:bloom": [
+     0.5009,
+     0.7852
+    ],
+    "fruit.prickly_pear:leafy": [
+     0.5,
+     0.682
+    ],
+    "fruit.prickly_pear:bloom": [
+     0.4844,
+     0.7207
+    ],
+    "fruit.travel_berry:leafy": [
+     0.5,
+     0.5824
+    ],
+    "fruit.travel_berry:bloom": [
+     0.5,
+     0.633
+    ]
+   },
+   "boxes": {
+    "veg.sea_kale:leafy": [
+     0.1302,
+     0.2969,
+     0.8698,
+     0.8438
+    ],
+    "veg.sea_kale:bloom": [
+     0.0938,
+     0.276,
+     0.8385,
+     0.8073
+    ],
+    "fruit.cloudberry:leafy": [
+     0.125,
+     0.3177,
+     0.875,
+     0.8177
+    ],
+    "fruit.cloudberry:bloom": [
+     0.1615,
+     0.2135,
+     0.8385,
+     0.901
+    ],
+    "flower.bluebell:leafy": [
+     0.1354,
+     0.2969,
+     0.8646,
+     0.8542
+    ],
+    "flower.bluebell:bloom": [
+     0.1927,
+     0.1927,
+     0.7917,
+     0.8854
+    ],
+    "fruit.cape_gooseberry:leafy": [
+     0.1719,
+     0.1771,
+     0.8281,
+     0.9115
+    ],
+    "fruit.cape_gooseberry:bloom": [
+     0.2135,
+     0.099,
+     0.8542,
+     0.8958
+    ],
+    "veg.wasabi:leafy": [
+     0.1302,
+     0.2917,
+     0.8698,
+     0.849
+    ],
+    "veg.wasabi:bloom": [
+     0.1823,
+     0.1771,
+     0.8177,
+     0.9271
+    ],
+    "flower.flax:leafy": [
+     0.1458,
+     0.2917,
+     0.8542,
+     0.875
+    ],
+    "flower.flax:bloom": [
+     0.224,
+     0.1354,
+     0.776,
+     0.9531
+    ],
+    "fruit.passion_fruit:leafy": [
+     0.2344,
+     0.1875,
+     0.7656,
+     0.9479
+    ],
+    "fruit.passion_fruit:bloom": [
+     0.2292,
+     0.224,
+     0.75,
+     0.9531
+    ],
+    "fruit.prickly_pear:leafy": [
+     0.1771,
+     0.3542,
+     0.8229,
+     0.9062
+    ],
+    "fruit.prickly_pear:bloom": [
+     0.2031,
+     0.2396,
+     0.7865,
+     0.9167
+    ],
+    "fruit.travel_berry:leafy": [
+     0.1354,
+     0.3073,
+     0.8646,
+     0.8333
+    ],
+    "fruit.travel_berry:bloom": [
+     0.151,
+     0.2396,
+     0.849,
+     0.875
     ]
    }
   }

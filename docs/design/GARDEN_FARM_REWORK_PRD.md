@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants) and 3e2 (the event plants) done; 3e3 (the travel crops) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stage 4 (the animals) next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -514,3 +514,21 @@ the others within 15 %); the dragon fruit is lighter (700 triangles, was 1,014).
 
 **Tests:** garden.mjs, steps83, the events' steps114, steps115, steps120, steps121, `npm run check`. Its stage review (no
 Major; the two differences above recorded, two history rows marked) taken in.
+
+## Result: stage 3e3 and stage 3 (31 December 2026)
+
+**The travel crops**, each with its three looks (three helpers, every one looked at by me), real plants: sea kale (its
+white flower dome over a blue-grey rosette, as wide as before), wasabi (its fat rhizome), flax (sky-blue flowers),
+cloudberries (amber berries held up), bluebells (nodding), cape gooseberry (papery husks), passion fruit (on a fan
+trellis, never the grapes' frame, a halved fruit at its foot), prickly pear and travel berries. Their ripe cells on sheet
+2 (rendered again: 239 KB), their stage cells on the eighth stage sheet (`farm_sprites_10_18.webp`). `farm_crops_8.py`
+and `travel_berry.py` deleted.
+
+**Differences from the plan:** the prickly pear's pads stand flatter (0.10 m deep, was 0.15; its width from the
+farm's camera about the same).
+
+**Stage 3, the crops, is complete:** every crop the field grows has its young, growing and ripe looks (grass and long
+grass, the ranch's, with stage 4).
+
+**Tests:** garden.mjs, steps83, steps98, `npm run check`. Its stage review (no Major; a doc line, the prickly pear's
+depth recorded; each stage model's triangles are garden.mjs's check) taken in.
