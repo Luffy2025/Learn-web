@@ -140,22 +140,22 @@
   "flower.clover:vine": 0.6251,
   "fruit.lantern_tree": 1.0949,
   "fruit.lantern_tree:vine": 1.0261,
-  "veg.grass": 0.6353,
-  "veg.grass:vine": 0.484,
+  "veg.grass": 0.635,
+  "veg.grass:vine": 0.4831,
   "animal.chicken": 0.4685,
   "animal.duck": 0.4876,
-  "goods.egg": 0.2023,
-  "goods.duck_egg": 0.2054,
+  "goods.egg": 0.2037,
+  "goods.duck_egg": 0.1997,
   "animal.sheep": 0.7569,
   "animal.cow": 0.8937,
   "animal.pig": 0.6875,
   "animal.alpaca": 0.8889,
-  "goods.wool": 0.1976,
-  "goods.milk": 0.1363,
-  "goods.truffle": 0.1963,
-  "goods.fleece": 0.1874,
-  "veg.long_grass": 0.8411,
-  "veg.long_grass:vine": 0.4882,
+  "goods.wool": 0.1929,
+  "goods.milk": 0.1365,
+  "goods.truffle": 0.1855,
+  "goods.fleece": 0.188,
+  "veg.long_grass": 0.8521,
+  "veg.long_grass:vine": 0.4884,
   "fruit.guard_berry": 0.7765,
   "fruit.guard_berry:vine": 0.7765,
   "veg.rice": 0.8138,
@@ -374,12 +374,12 @@
    0.7684
   ],
   "veg.grass": [
-   0.5196,
-   0.7212
+   0.5075,
+   0.6967
   ],
   "veg.grass:vine": [
    0.5,
-   0.5576
+   0.5507
   ],
   "animal.chicken": [
    0.5185,
@@ -390,12 +390,12 @@
    0.7057
   ],
   "goods.egg": [
-   0.499,
-   0.6463
+   0.492,
+   0.6526
   ],
   "goods.duck_egg": [
-   0.5102,
-   0.6517
+   0.4998,
+   0.6423
   ],
   "animal.sheep": [
    0.5052,
@@ -414,28 +414,28 @@
    0.8401
   ],
   "goods.wool": [
-   0.5346,
-   0.6728
+   0.5005,
+   0.6826
   ],
   "goods.milk": [
    0.5,
-   0.8136
+   0.813
   ],
   "goods.truffle": [
-   0.5035,
-   0.6212
+   0.5045,
+   0.7072
   ],
   "goods.fleece": [
-   0.5,
-   0.6422
+   0.4995,
+   0.6435
   ],
   "veg.long_grass": [
-   0.4959,
-   0.7763
+   0.5065,
+   0.7664
   ],
   "veg.long_grass:vine": [
    0.5,
-   0.576
+   0.5747
   ],
   "fruit.guard_berry": [
    0.5203,
@@ -820,16 +820,16 @@
    0.8906
   ],
   "veg.grass": [
-   0.1771,
-   0.1146,
-   0.8073,
-   0.9167
+   0.2135,
+   0.2448,
+   0.8333,
+   0.8906
   ],
   "veg.grass:vine": [
    0.125,
-   0.2917,
+   0.3073,
    0.875,
-   0.8125
+   0.8073
   ],
   "animal.chicken": [
    0.2656,
@@ -844,15 +844,15 @@
    0.8073
   ],
   "goods.egg": [
-   0.1458,
-   0.2969,
-   0.8542,
-   0.8229
+   0.1406,
+   0.3073,
+   0.8281,
+   0.8438
   ],
   "goods.duck_egg": [
-   0.151,
-   0.2812,
-   0.8542,
+   0.1562,
+   0.2656,
+   0.8698,
    0.8385
   ],
   "animal.sheep": [
@@ -880,34 +880,34 @@
    0.9271
   ],
   "goods.wool": [
-   0.2292,
-   0.2396,
-   0.9115,
-   0.8021
-  ],
-  "goods.milk": [
-   0.2656,
-   0.1146,
-   0.7344,
-   0.9583
-  ],
-  "goods.truffle": [
    0.1042,
-   0.2344,
-   0.8854,
+   0.2865,
+   0.8958,
    0.7135
   ],
-  "goods.fleece": [
-   0.125,
-   0.1562,
+  "goods.milk": [
+   0.2552,
+   0.1146,
+   0.7448,
+   0.9531
+  ],
+  "goods.truffle": [
+   0.0104,
+   0.3385,
    0.875,
-   0.8438
+   0.8854
+  ],
+  "goods.fleece": [
+   0.1667,
+   0.2656,
+   0.849,
+   0.8021
   ],
   "veg.long_grass": [
-   0.2812,
-   0.125,
-   0.7448,
-   0.9219
+   0.2708,
+   0.0938,
+   0.7552,
+   0.9115
   ],
   "veg.long_grass:vine": [
    0.1302,

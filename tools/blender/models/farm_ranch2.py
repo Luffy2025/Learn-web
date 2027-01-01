@@ -9,18 +9,13 @@ Each model's reference first (what makes it read as itself):
 
   animal_sheep, animal_cow, animal_pig, animal_alpaca  moved to farm_animals_sheep.py, farm_animals_cow.py,
                   farm_animals_pig.py, farm_animals_alpaca.py (the farm rework's stage 4a).
-  goods_wool      a soft bundle of cream wool tied with a pink band.
-  goods_milk      a little glass bottle of milk with a red cap.
-  goods_truffle   a lumpy dark-brown truffle on two green leaves.
-  goods_fleece    a folded fluffy bundle of tan fleece tied with a blue band.
+  goods_wool, goods_milk, goods_truffle, goods_fleece  moved to farm_goods.py (the farm rework's stage 4c).
   farm_paddock_room1  a bigger shelter: a lean-to beside the paddock's shelter (back right), planks and a red roof.
   farm_paddock_room2  room1, and a hay barn in the back left corner: an open little barn with two hay bales inside.
   farm_paddock_room3  room2, and a second shelter in the front right corner.
-  crop_long_grass     stage 5b1: long grass (about 0.5 m): a tall meadow tuft, blades golden-green to straw tips, a few
-                      seed heads nodding on thin stems. (Not grass: taller, paler, seed heads.) Its _cut: the tuft cut
-                      low (about 0.1 m), a few stubs.
+  crop_long_grass and its _cut  moved to farm_grass.py (the farm rework's stage 4c).
 
-Materials: (the animals' own4 pictures moved with them, stage 4a) wool_own, milk_own, truffle_own, fleece_own, room_own (each one
+Materials: (the animals', goods' and long grass's moved with them, stages 4a and 4c) room_own (each one
 painted picture of colour bands: one draw call each).
 
 Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a black
@@ -44,8 +39,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
 import farm_kit as fk  # noqa: E402
-from crop_kit import TAU, Sheet, lathe_grid, lathe_tilted, leaf, make_image, paint_band, paint_leaf, rgb, shaded_material, stalk  # noqa: E402
-from animal_pics import look_bands  # noqa: E402  (stage 5b3b: each animal's picture with its rare look above)
+from crop_kit import Sheet, lathe_grid, lathe_tilted, leaf, make_image, paint_band, rgb, shaded_material, stalk  # noqa: E402
 
 opts = k.args()
 
@@ -104,78 +98,6 @@ def ear(sh, rect, at, az, length, width, droop=0.0):
 def eyes(sh, rect, head, dx, dy, dz, r=0.012):
     for sx in (-1, 1):
         ball(sh, rect, head + Vector((sx * dx, dy, dz)), r, sides=6, rows=4)
-
-
-# ---------------------------------------------------------------------------
-# The goods (the window's pictures and the 3D bubbles)
-
-def wool():
-    k.empty_scene()
-    pic, (WOOL, BAND) = bands("wool_pic", [("#E9E3D4", "#FFFDF6"), ("#E07A9A", "#FFA6C0")])
-    mat = shaded_material("wool_own", pic, clip=False)
-    sh = Sheet("goods_wool")
-    rng = random.Random(501)
-    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.08 * math.cos(5 * th + p) * math.sin(math.pi * s), 0.0)
-    ball(sh, WOOL, (0.0, 0.0, 0.05), 0.05, sides=10, rows=6, wobble=wob)
-    for x, y in ((0.04, 0.02), (-0.04, 0.015), (0.0, -0.04)):
-        ball(sh, WOOL, (x, y, 0.035), 0.032, sides=8, rows=4, wobble=wob)
-    lathe_grid(sh, [(0.052, 0.0), (0.054, 0.006), (0.052, 0.012)], 12, BAND, lambda s: 0.85, at=(0.0, 0.0, 0.044))
-    sh.done(mat)
-    k.collide_none()
-    k.finish("goods_wool", opts, budget=600, smooth_angle=60, keep_origin=True)
-
-
-def milk():
-    k.empty_scene()
-    pic, (GLASS, CAP) = bands("milk_pic", [("#E8ECF0", "#FFFFFF"), ("#C8242A", "#F0504A")])
-    mat = shaded_material("milk_own", pic, clip=False)
-    sh = Sheet("goods_milk")
-    lathe_grid(sh, [(0.0, 0.0), (0.03, 0.0), (0.033, 0.01), (0.033, 0.06), (0.024, 0.08), (0.016, 0.09), (0.016, 0.1)], 12, GLASS, lambda s: 0.8 + 0.2 * s, at=(0.0, 0.0, 0.0))
-    lathe_grid(sh, [(0.0175, 0.098), (0.019, 0.1), (0.019, 0.112), (0.0, 0.115)], 12, CAP, lambda s: 0.85, at=(0.0, 0.0, 0.0))
-    sh.done(mat)
-    k.collide_none()
-    k.finish("goods_milk", opts, budget=600, smooth_angle=60, keep_origin=True)
-
-
-def truffle():
-    k.empty_scene()
-    pic, (DARK, BUMP, LEAF) = bands("truffle_pic", [("#2A1A10", "#4A3220"), ("#5A3E28", "#7A5A40"), ("#3C7A2C", "#8CC060")])
-    mat = shaded_material("truffle_own", pic, clip=False)
-    sh = Sheet("goods_truffle")
-    rng = random.Random(601)
-    # (three green leaves under it, spread out)
-    for a in (0.3, 2.4, 4.3):
-        leaf(sh, a, [(0.0, 0.0), (0.045, 0.004), (0.085, 0.01)], lambda s: 0.038 * math.sin(math.pi * min(1.0, 0.05 + s * 0.95)) ** 0.7, 2, 3, LEAF, lambda s, a_: 0.8, cup=0.25, round_tip=0.5, base=(0.0, 0.0, 0.004))
-    # (the truffle: a dark lumpy knob, rough with little warts)
-    c = Vector((0.0, 0.0, 0.042))
-    ball(sh, DARK, c, 0.038, sides=10, rows=6, squash=0.92)
-    for i in range(9):
-        th = rng.uniform(0, TAU)
-        ph = rng.uniform(0.15, 0.85) * math.pi
-        d = Vector((math.sin(ph) * math.cos(th), math.sin(ph) * math.sin(th), math.cos(ph) * 0.92))
-        ball(sh, BUMP if i % 3 == 0 else DARK, c + d * 0.034, rng.uniform(0.011, 0.017), sides=6, rows=3)
-    sh.done(mat)
-    k.collide_none()
-    k.finish("goods_truffle", opts, budget=600, smooth_angle=60, keep_origin=True)
-
-
-def fleece():
-    k.empty_scene()
-    pic, (FLEECE, BAND) = bands("fleece_pic", [("#B8864E", "#E2B47C"), ("#3A7AC8", "#6AA6EE")])
-    mat = shaded_material("fleece_own", pic, clip=False)
-    sh = Sheet("goods_fleece")
-    rng = random.Random(701)
-    wob = lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.08 * math.cos(6 * th + p) * math.sin(math.pi * s), 0.0)
-    # (a folded fluffy fleece: a soft flat slab of tan puffs run together, an open blue band round it (not the wool's
-    # cream ball))
-    for z, sq in ((0.022, 0.5), (0.052, 0.45)):
-        for x in (-0.022, 0.022):
-            for y in (-0.018, 0.018):
-                ball(sh, FLEECE, (x, y, z), 0.046, sides=8, rows=4, squash=sq, wobble=wob)
-    lathe_grid(sh, [(0.066, 0.0), (0.068, 0.006), (0.066, 0.012)], 14, BAND, lambda s: 0.85, at=(0.0, 0.0, 0.032))
-    sh.done(mat)
-    k.collide_none()
-    k.finish("goods_fleece", opts, budget=600, smooth_angle=60, keep_origin=True)
 
 
 # ---------------------------------------------------------------------------
@@ -459,46 +381,6 @@ def decoration(key, make):
     k.finish(name, opts, budget=DECO_BUDGET, smooth_angle=30, keep_origin=True)
 
 
-def long_grass(cut=False):
-    """Stage 5b1: long grass: a tall meadow tuft with nodding seed heads (its _cut: cut low)."""
-    k.empty_scene()
-    rng = random.Random(801 if not cut else 802)
-    img = np.zeros((256, 256, 4), np.float32)
-    paint_leaf(img, 0, 0, 256, 192, rgb("#6E8E2E"), rgb("#E2D08A"), rgb("#B8C060"), rgb("#7E9A3A"), 803, veins=1, vein_slope=0.0, rib=0.08, rim_w=0.02, vein_w=0.03, mottle=0.08)
-    paint_band(img, 0, 192, 256, 64, rgb("#C8A85A"), rgb("#EAD28A"), 804, mottle=0.1, streaks=0.3, power=0.9)
-    BLADE, HEAD = (0.0, 0.0, 1.0, 0.75), (0.0, 0.75, 1.0, 1.0)
-    mat = shaded_material("long_grass_own", make_image("long_grass_pic", img), clip=True)
-    name = "crop_long_grass_cut" if cut else "crop_long_grass"
-    sh = Sheet(name)
-    n = 34 if not cut else 22
-    for i in range(n):
-        a = rng.uniform(0, TAU)
-        r = 0.09 * math.sqrt(rng.uniform(0, 1))
-        base = (r * math.cos(a), r * math.sin(a), -0.005)
-        h = rng.uniform(0.32, 0.5) if not cut else rng.uniform(0.07, 0.11)
-        out = h * rng.uniform(0.2, 0.45)
-        leaf(sh, a + rng.uniform(-0.4, 0.4), [(0.0, 0.0), (out * 0.3, h * 0.6), (out, h)], lambda s, w=rng.uniform(0.013, 0.019): w * (1 - 0.85 * s), 1, 3, BLADE,
-             lambda s, a_: 0.6 + 0.4 * s, cup=0.15, flare=0.0, round_tip=0.2, twist=rng.uniform(-0.6, 0.6), base=base)
-    if not cut:
-        # (a few seed heads nodding on thin stems above the blades)
-        for i in range(6):
-            a = rng.uniform(0, TAU)
-            r = 0.05 * math.sqrt(rng.uniform(0, 1))
-            x0, y0 = r * math.cos(a), r * math.sin(a)
-            top = rng.uniform(0.48, 0.58)
-            lean = rng.uniform(0.04, 0.09)
-            tip = Vector((x0 + lean * math.cos(a), y0 + lean * math.sin(a), top))
-            stalk(sh, [Vector((x0, y0, 0.0)), Vector((x0 + lean * 0.4 * math.cos(a), y0 + lean * 0.4 * math.sin(a), top * 0.6)), tip], [0.004, 0.0035, 0.003], 4, BLADE, lambda s: 0.75)
-            lathe_tilted(sh, [(0.0, 0.0), (0.011, 0.012), (0.012, 0.03), (0.007, 0.05), (0.0, 0.06)], 6, HEAD, lambda s: 0.8 + 0.2 * s, at=tuple(tip), axis=(-math.sin(a), math.cos(a), 0), angle=0.6)
-    sh.done(mat)
-    k.collide_none()
-    k.finish(name, opts, budget=900, smooth_angle=60, keep_origin=True)
-
-
-wool()
-milk()
-truffle()
-fleece()
 room(1)
 room(2)
 room(3)
@@ -506,5 +388,3 @@ for part_ in ("leanto", "barn", "shelter2"):
     room_piece(part_)
 for key_, make_ in DECOS:
     decoration(key_, make_)
-long_grass()
-long_grass(cut=True)

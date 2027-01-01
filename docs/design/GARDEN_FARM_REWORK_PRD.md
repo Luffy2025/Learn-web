@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stages 4a (the animals remade) and 4b (the legs' swing) done; 4c (the goods, bubbles and grass) next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stage 4 done (4a the animals remade, 4b the legs' swing, 4c the goods, bubbles and grass): the full set of reviews next
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -568,3 +568,17 @@ the open sky drawn at rest and swung: its legs' pixels change, its body's don't)
 Its stage review (1 Major: that pixel check, added; 6 Minor: each kind's swing, the swing worked out once an animal,
 float compare, steps102's count, the block) taken in; steps97's far-off bubble tap and steps96's giant egg listed as
 flaky (WORKING_FAST.md).
+
+## Result: stage 4c and stage 4 (1 January 2027)
+
+**The goods and grass remade** (two helpers, every one looked at by me beside today's at a bubble's and the window's
+size): a speckled egg in a straw nest, a pale blue-green duck egg in a nest of down, a cream wool skein with a pink bow, a
+milk bottle (its words say so) with a red cap and a label, a knobbly truffle on leaves, a tan fleece bundle with a blue
+bow; grass a soft tuft, long grass golden with plumes (today's colours), each with its cut look. Their sheet 1 cells and
+the bubbles' sheet rendered again (372 KB and 26 KB; the bubbles' sheet given a 40 KB limit and a check); the animals'
+cells compared with 4a's and the same.
+
+**Stage 4, the animals, is complete**; so is the rework's building. Next: the full set of reviews (docs/REVIEWS.md).
+
+**Tests:** garden.mjs, steps96, steps98, steps107, `npm run check`. Its stage review (no Major; the old scripts' unused
+imports, a dead helper and a docstring tidied) taken in; the version stamp 2027-10-12.

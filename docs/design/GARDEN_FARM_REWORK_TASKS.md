@@ -32,7 +32,7 @@ buttons, `.farmSlant`, `.farmField`, `.farmPlot[data-plot]`, `.farmMarks`, `.far
 | 3e3: the travel crops with their stages | T3e3.1 ☑ · T3e3.2 ☑ | ☑ |
 | 4a: the animals remade | T4a.1 ☑ · T4a.2 ☑ | ☑ |
 | 4b: the legs' swing | T4b.1 ☑ · T4b.2 ☑ | ☑ |
-| 4c: the goods, bubbles and grass | T4c.1 ☐ · T4c.2 ☐ | ☐ |
+| 4c: the goods, bubbles and grass | T4c.1 ☑ · T4c.2 ☑ | ☑ |
 
 ## Stage 1: the screens (the task review taken in)
 
@@ -815,3 +815,6 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
 - 1 Jan 2027 · T4b.1–T4b.2 · the legs' swing on the graphics card (every layer its own geometry and patched material,
   each animal's `walk`, the shadows too) · steps96/97/99/102, `npm run check` · its stage review (1 Major: the held
   alpaca's pixel check, added; 6 Minor) taken in · the PRD's "Result: stage 4b".
+- 1 Jan 2027 · T4c.1–T4c.2 · the six goods and the grass remade (two helpers), sheet 1 and the bubbles rendered again,
+  the bubbles' size check · garden.mjs, steps96/98/107, `npm run check` · its stage review (no Major; 5 Minor) taken in ·
+  the PRD's "Result: stage 4c and stage 4".

@@ -14,13 +14,10 @@ Each model's reference first (what makes it read as itself):
   farm_paddock_hay  the trough's hay, full (World draws it lower as the trough empties).
   animal_chicken    moved to farm_chicken.py (the farm rework's storybook chicken, approved 30 December 2026).
   animal_duck       moved to farm_animals_duck.py (the farm rework's stage 4a).
-  crop_grass        a tuft of long grass (about 0.36 m): many soft blades, fresh green to pale tips. Its _cut: the tuft
-                    cut short (about 0.08 m), drawn between its cuts.
-  goods_egg, goods_duck_egg  an egg (pale brown) and a duck egg (pale blue-green), each in a little straw nest: the
-                    goods' pictures.
+  crop_grass and its _cut, goods_egg, goods_duck_egg  moved to farm_grass.py and farm_goods.py (the farm rework's stage
+                    4c).
 
-Materials: farm_wood, farm_wood_dark (the field's own), paddock_earth, paddock_straw, paddock_roof, hay_own,
-grass_own, egg_own, duck_egg_own.
+Materials: farm_wood, farm_wood_dark (the field's own), paddock_earth, paddock_straw, paddock_roof, hay_own.
 
 Stage 5b3b: each animal's picture is two halves (animal_pics.py): its own colouring below, its rare look's above (a
 speckled hen: mahogany with cream speckles; a blue duck: slate blue), its UVs in the lower half; the game moves a look's.
@@ -41,9 +38,7 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sunrise_kit as k  # noqa: E402
 import farm_kit as fk  # noqa: E402
-from crop_kit import (TAU, UP, Sheet, lathe_grid, lathe_tilted, leaf, make_image, noise, paint_band, paint_leaf, rgb,  # noqa: E402
-                      shaded_material, smooth, stalk)
-from animal_pics import look_bands  # noqa: E402  (stage 5b3b: each animal's picture with its rare look above)
+from crop_kit import TAU, Sheet, lathe_grid, make_image, paint_band, rgb, shaded_material  # noqa: E402
 
 opts = k.args()
 
@@ -273,51 +268,6 @@ def ball(sh, rect, at, r, sides=10, rows=6, squash=1.0, shade=None):
     lathe_grid(sh, prof, sides, rect, shade or (lambda s: 0.7 + 0.3 * s), at=tuple(at))
 
 
-# ---------------------------------------------------------------------------
-# Grass, and the goods
-
-def grass(cut=False):
-    k.empty_scene()
-    rng = random.Random(91 if not cut else 92)
-    img = np.zeros((256, 256, 4), np.float32)
-    paint_leaf(img, 0, 0, 256, 256, rgb("#3C7A2C"), rgb("#B8D88A"), rgb("#8CC060"), rgb("#4E8E38"), 93, veins=1, vein_slope=0.0, rib=0.08, rim_w=0.02, vein_w=0.03, mottle=0.08)
-    mat = shaded_material("grass_own", make_image("grass_pic", img), clip=True)
-    sh = Sheet("crop_grass_cut" if cut else "crop_grass")
-    n = 40 if not cut else 26
-    for i in range(n):
-        a = rng.uniform(0, TAU)
-        r = 0.08 * math.sqrt(rng.uniform(0, 1))
-        base = (r * math.cos(a), r * math.sin(a), -0.005)
-        h = (rng.uniform(0.22, 0.36) if not cut else rng.uniform(0.05, 0.085))
-        out = h * rng.uniform(0.25, 0.55)
-        leaf(sh, a + rng.uniform(-0.4, 0.4), [(0.0, 0.0), (out * 0.3, h * 0.6), (out, h)], lambda s, w=rng.uniform(0.012, 0.018): w * (1 - 0.85 * s), 1, 3, (0, 0, 1, 1),
-             lambda s, a_: 0.6 + 0.4 * s, cup=0.15, flare=0.0, round_tip=0.2, twist=rng.uniform(-0.6, 0.6), base=base)
-    sh.done(mat)
-    k.collide_none()
-    k.finish("crop_grass_cut" if cut else "crop_grass", opts, budget=800, smooth_angle=60, keep_origin=True)
-
-
-def egg(duck_egg=False):
-    k.empty_scene()
-    rng = random.Random(95 if not duck_egg else 96)
-    pic, (SHELL, NEST) = bands("duck_egg_pic" if duck_egg else "egg_pic", [("#B8D8C8", "#E2F2EA") if duck_egg else ("#C99A6A", "#F0D2AA"), ("#B8963E", "#EAD27A")])
-    mat = shaded_material("duck_egg_own" if duck_egg else "egg_own", pic, clip=False)
-    sh = Sheet("goods_duck_egg" if duck_egg else "goods_egg")
-    # (a little straw nest: a soft round ring, woven a little uneven)
-    lathe_grid(sh, [(0.03, 0.0), (0.06, 0.004), (0.072, 0.02), (0.068, 0.036), (0.052, 0.04), (0.04, 0.03)], 14, NEST, lambda s: 0.7 + 0.3 * s, at=(0.0, 0.0, 0.0),
-               wobble=lambda th, s, p=rng.uniform(0, TAU): (1.0 + 0.06 * math.cos(7 * th + p), 0.004 * math.sin(11 * th + p)))
-    # (the egg, egg-shaped: rounder below, a little pointed above)
-    L = 0.05 if not duck_egg else 0.056
-    lathe_grid(sh, [(0.0, 0.0), (0.026, 0.01), (0.034, 0.028), (0.03, 0.05), (0.018, 0.066), (0.0, 0.072)], 12, SHELL, lambda s: 0.75 + 0.25 * s, at=(0.0, 0.0, 0.012))
-    sh.done(mat)
-    k.collide_none()
-    k.finish("goods_duck_egg" if duck_egg else "goods_egg", opts, budget=800, smooth_angle=60, keep_origin=True)
-
-
 paddock()
 paddock("farm_paddock_big", *BIG, budget=6000)
 hay()
-grass()
-grass(cut=True)
-egg()
-egg(duck_egg=True)
