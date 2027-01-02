@@ -581,10 +581,20 @@ export function ranchView(box, ctx, say, redraw, seeing) {
   // (stage 2c2: making it the big one: asked before it's moved (the product owner); after "Keep it here", asked for again)
   if (bigger === "offer") {
     const ask = el("div", "farmPaddockBigger");
-    ask.append(el("p", "farmAbout", "Your paddock can be twice as big beside your field: move it there? Your animals, room and decorations go with it."));
+    // (the final review: the question and its two answers one group, named by the question)
+    const q = el("p", "farmAbout", "Your paddock can be twice as big beside your field: move it there? Your animals, room and decorations go with it.");
+    q.id = "farmPaddockBiggerQ";
+    ask.setAttribute("role", "group");
+    ask.setAttribute("aria-labelledby", q.id);
+    ask.append(q);
     const move = button("Move it", "bigger:move", "farmPaddockMove", async () => {
+      // (the final review: said while it works (it can take a moment), pressed once)
+      if (move.disabled) return;
+      move.disabled = true;
+      say("Moving your paddock…");
       const ok = await ctx.paddockMove();
-      say(ok ? "Your paddock is twice as big now, beside your field." : "It couldn't move just now: try again in a moment.");
+      const now = ctx.paddockBigger();
+      say(ok || now === "big" ? "Your paddock is twice as big now, beside your field." : now === "offer" ? "It couldn't move just now: try again in a moment." : "There's no room beside your field for a bigger one now.");
       redraw();
     });
     const keep = button("Keep it here", "bigger:keep", "farmPaddockKeep", () => {
@@ -598,7 +608,8 @@ export function ranchView(box, ctx, say, redraw, seeing) {
     box.append(button("Make it twice as big", "bigger:ask", "farmPaddockAsk", async () => {
       say("Looking for room beside your field…");
       await ctx.paddockAsk();
-      if (ctx.paddockBigger() !== "offer") say("No room beside your field for a bigger one yet.");
+      const now = ctx.paddockBigger();
+      say(now === "big" ? "Your paddock is twice as big now." : now === "offer" ? "" : "No room beside your field for a bigger one yet.");
       redraw();
     }));
   }

@@ -320,7 +320,8 @@ check(u43.includes(M.rowsSql43()) && setup.includes(u43.slice(u43.indexOf("-- (t
   // name one definition in it. Other packs' clashes from before stage 4b (leaves_own; the cosy furniture's book_0 to
   // book_7) are a separate fix)
   const defs = {};
-  for (const it of registry.filter((r) => r.file && /\.glb$/.test(r.file) && r.pack === "Sunrise garden (made in Blender)")) {
+  // (a crop look sharing its ripe model's picture (`picture`, the final review) carries none: its ripe model's definition counts)
+  for (const it of registry.filter((r) => r.file && /\.glb$/.test(r.file) && r.pack === "Sunrise garden (made in Blender)" && !r.picture)) {
     const url = new URL("../../assets/world/" + it.file, import.meta.url);
     if (!fs.existsSync(url)) continue;
     const b = fs.readFileSync(url);
@@ -419,6 +420,18 @@ check(sheetSizes.every(([f, n], i) => /\.webp$/.test(f) && n <= (i ? 300 : 400) 
     if (h.mats !== g.mats || h.tris > g.tris) betweenLacks.push(id + ": materials " + h.mats + " (ripe " + g.mats + "), " + h.tris + " triangles (ripe " + g.tris + ")");
   }
   check(Object.keys(between).length >= 9 && !betweenLacks.length, "each between-crops model of its ripe one's material, its triangles at most the ripe one's (" + Object.keys(between).length + ")" + (betweenLacks.length ? ": " + betweenLacks.join(", ") : ""));
+  // (the farm rework's final review: every young, growing and between-crops look carries no picture of its own, its
+  // registry line naming the ripe model whose picture it shares (tools/share-pictures.mjs, run after building crops))
+  const unshared = [];
+  for (const item of regS) {
+    const m = /^(garden\.[a-z_]+?)_(leafy|bloom|vine|bare|cut)$/.exec(item.id);
+    const ripeItem = m && regS.find((x) => x.id === m[1]);
+    if (!ripeItem || !/^garden\.(crop|farm|plant)_/.test(item.id)) continue;
+    const b = fs.readFileSync(new URL("../../assets/world/" + item.file, import.meta.url));
+    const j = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+    if ((j.images || []).length || item.picture !== ripeItem.id) unshared.push(item.id);
+  }
+  check(!unshared.length, "each crop look shares its ripe model's picture, carrying none of its own (tools/share-pictures.mjs)" + (unshared.length ? ": not " + unshared.join(", ") : ""));
   const sizes = (sj.more || []).map((m) => fs.statSync(new URL("../../assets/world/sunrise/" + m.file, import.meta.url)).size);
   check(staged.length > 0 && !lacks.length && sizes.every((n) => n <= 300 * 1024), "each growing stage's own look: " + staged.length + " crops with their leafy and bloom models and cells, the stages' sheets within 300 KB (" + sizes.map((n) => Math.round(n / 1024) + " KB").join(", ") + ")" + (lacks.length ? " (missing: " + lacks.join(", ") + ")" : ""));
 }

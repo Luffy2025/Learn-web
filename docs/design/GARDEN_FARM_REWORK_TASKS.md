@@ -818,3 +818,7 @@ dark theme; the grids "as many as fit"; Escape's order. Order: the frame and pla
 - 1 Jan 2027 · T4c.1–T4c.2 · the six goods and the grass remade (two helpers), sheet 1 and the bubbles rendered again,
   the bubbles' size check · garden.mjs, steps96/98/107, `npm run check` · its stage review (no Major; 5 Minor) taken in ·
   the PRD's "Result: stage 4c and stage 4".
+- 2 Jan 2027 · the full set of reviews (four fresh reviewers: code, architecture, tests, data, security, performance, UI)
+  · 3 Major fixed (the crop looks' duplicate pictures, the dog's words, the place you're on), the cheap Minors fixed,
+  the rest written down · garden.mjs, `npm run check`, steps83/86/88/89/95/96/97/98/102/123/124 · the PRD's "Final
+  review".

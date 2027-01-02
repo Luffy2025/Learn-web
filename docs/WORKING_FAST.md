@@ -16,9 +16,6 @@ Set by the product owner (December 2026): "every time I ask you to do something 
    - steps74: blob trees when the models load slowly.
    - steps74: "A path you paint out … stone paving" (its redraw is slow in the test browser: it failed at the old commit too, stage 6's measurement).
    - steps53: "Stop: back to editing" and "Escape: stop playing" when 8 tests run at once (a fixed 100 ms wait; alone it passes).
-   - steps97: "a far-off chicken's bubble tapped 15 px off its middle" (the animals stand at random: another's bubble or
-     body sometimes in front of the tap; 2 in 6 runs since the farm rework's stage 4a; to fix: the test puts them in place).
-   - steps96: "Collect: 2 eggs" when a giant egg turns up by chance (1 in 50).
 8. **Screenshots only when the product owner asks, or once for a final check.** Each one takes 2 to 5 minutes (the test browser draws 3D in software, about 1 frame a second).
    - At most one batch, two scenes at a time.
    - Get the scene script right in Node or by reading it first: a wrong camera wastes a whole run.

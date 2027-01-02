@@ -211,7 +211,8 @@ export function makeRanch(the) {
           const out = outOf(box, u, v);
           return game().me.goTo(out.x, out.z, box.r);
         });
-        if (!moved_) return void setTimeout(() => still_() && ensure(), 3000), false;
+        // (the final review: this visit's answer forgotten too, so the try again really looks again (grow keeps one a visit))
+        if (!moved_) return void (grown = null), void setTimeout(() => still_() && ensure(), 3000), false;
       }
     }
     const moved = [];
@@ -248,8 +249,21 @@ export function makeRanch(the) {
   // (where it stands, if the big one fits there: changed in place (only nature moved aside); else, if it fits elsewhere
   // beside the field, the Ranch view asks (`grown.offer`), a "Keep it here" kept on the device; looked for once a visit)
   let grown = null; // ({ key, offer: spot and aside | null }): this visit's answer
+  // (the final review: "no room beside the field for the big one" kept on the device for this island as it is (its things'
+  // count: Build changing it looks again), so a crowded island's long search isn't run again every visit)
+  const NO_ROOM_KEY = "sunrise-paddock-noroom";
+  function noRoomFor(key, set) {
+    try {
+      if (set) localStorage.setItem(NO_ROOM_KEY, key);
+      return localStorage.getItem(NO_ROOM_KEY) === key;
+    } catch (problem) {
+      return false;
+    }
+  }
   let sizeSynced = "";
-  const kept = () => { try { return localStorage.getItem(KEEP_KEY) === "1"; } catch (problem) { return false; } };
+  // (the final review: kept for this island (its owner's), never the whole device: two players sharing a tablet each asked)
+  const keepKey = () => KEEP_KEY + ":" + (game().world ? game().world.id : "");
+  const kept = () => { try { return localStorage.getItem(keepKey()) === "1"; } catch (problem) { return false; } };
   async function grow(s, fm, field, still_) {
     const e = entry();
     if (!e) return;
@@ -271,10 +285,11 @@ export function makeRanch(the) {
     const isle = islandBeside(s, field, big, e);
     const here = fits(isle, e.x, e.z, e.r || 0);
     if (here && here.every((t) => /^nature\./.test(t.a))) return void (await placeAt(s, fm, { x: e.x, z: e.z, r: e.r || 0 }, here, big, e, still_));
-    if (kept()) return;
+    if (kept() || noRoomFor(key)) return;
     const spot = await findFieldSpot(isle);
     if (!still_()) return;
     const aside = spot && fits(isle, spot.x, spot.z, spot.r);
+    if (!aside) noRoomFor(key, true);
     if (aside) {
       grown.offer = { spot, aside };
       if (the.roomKnown) the.roomKnown();
@@ -317,8 +332,8 @@ export function makeRanch(the) {
   }
   function keepHere(keep = true) {
     try {
-      if (keep) localStorage.setItem(KEEP_KEY, "1");
-      else localStorage.removeItem(KEEP_KEY);
+      if (keep) localStorage.setItem(keepKey(), "1");
+      else localStorage.removeItem(keepKey());
     } catch (problem) {
       /* (no storage: asked again next visit) */
     }
@@ -777,7 +792,7 @@ attribute vec2 walk;
         L.mesh.setMatrixAt(i, m4.multiplyMatrices(place, L.part.matrix));
         // (stage 4b: its walk for its legs (float32 compared as stored: sent only when it changes))
         const walk = L.mesh.geometry.getAttribute("walk");
-        const ph = Math.fround(a.swing > 0 ? a.phase * (STRIDE[a.kind] || 1) : 0);
+        const ph = Math.fround(a.swing > 0 ? (a.phase * (STRIDE[a.kind] || 1)) % (2 * Math.PI) : 0); // (kept small: a phone's sin() loses precision far out)
         const amount = Math.fround(a.swing * (SWING[a.kind] || 0.4));
         if (walk.array[2 * i] !== ph || walk.array[2 * i + 1] !== amount) (walk.array[2 * i] = ph), (walk.array[2 * i + 1] = amount), (walk.needsUpdate = true);
       });
@@ -1003,7 +1018,9 @@ attribute vec2 walk;
     if (!p || p.id !== ev.pointerId || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) >= TAP.far || performance.now() - p.t >= TAP.time) return;
     if (!herd || game().mode === "build") return;
     const [nx, ny] = ndc(ev);
-    const a = animalUnder(nx, ny) || (the.overField && the.overField(nx, ny) ? null : bubbleNear(ev));
+    // (the final review: a bubble within its 44 px target first, then what the ray hits: a tap meant for a far-off bubble
+    // never goes to another animal's body in front of it)
+    const a = (the.overField && the.overField(nx, ny) ? null : bubbleNear(ev)) || animalUnder(nx, ny);
     if (a) await tapped(a);
   }
   const testMatrix = new THREE.Matrix4(); // (the tests' look at a drawn instance)
@@ -1104,7 +1121,7 @@ attribute vec2 walk;
     },
     moveBigger,
     keepHere,
-    askAgain: () => (keepHere(false), (placing || Promise.resolve()).then(() => ensure())),
+    askAgain: () => (keepHere(false), noRoomFor("", true), (placing || Promise.resolve()).then(() => ensure())),
     forgetRoom() {
       room = undefined;
       roomKey = "";

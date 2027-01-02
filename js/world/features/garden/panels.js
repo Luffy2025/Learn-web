@@ -1452,7 +1452,10 @@ function book(box, ctx, say, redraw) {
     for (const [stage, k] of [["seed", 1], ["sprout", 1], ["young", 0.55], ["growing", 0.8], ["ripe", 1]]) {
       const p = el("span", "farmPic farmBookStage");
       p.dataset.stage = stage;
-      if (paintWith) paintWith(p, c.id, stage);
+      // (the final review: young and growing their own looks (the rework's stage 3: the leafy plant, its buds or flowers;
+      // only ripe the produce), where the sheet has them; else the ripe one smaller, as before)
+      if (paintWith && (stage === "young" || stage === "growing")) paintWith(p, c.id + (stage === "young" ? ":leafy" : ":bloom"), stage);
+      if (paintWith && !p.dataset.sprite) paintWith(p, c.id, stage);
       p.style.transform = k !== 1 ? "scale(" + k + ")" : "";
       stages.append(p);
     }

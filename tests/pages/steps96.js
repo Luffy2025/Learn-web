@@ -145,7 +145,7 @@ const farmWin = () => document.getElementById("worldFarm");
       sh.add({ a: "garden.bench", x: at.x + Math.cos(at.r) * 3.6, z: at.z - Math.sin(at.r) * 3.6, r: at.r });
       sh.finishChange();
       check((sh.entries || []).some((e) => e.a === "garden.bench"), "…a bench put down beside it");
-      localStorage.removeItem("sunrise-paddock-keep");
+      for (const k of Object.keys(localStorage)) if (k.startsWith("sunrise-paddock-keep") || k.startsWith("sunrise-paddock-noroom")) localStorage.removeItem(k); // (the final review: kept for the island)
       R().ensure();
       check(await until(() => R().bigger === "offer", 10000), "…no room where it stands (a bench beside it): it fits elsewhere, so it's offered, not moved (" + R().bigger + ")");
       check(R().entry.a === "garden.farm_paddock" && Math.abs(R().entry.x - at.x) < 1e-6, "…nothing moved without asking");
@@ -153,7 +153,7 @@ const farmWin = () => document.getElementById("worldFarm");
       const ask = () => farmWin().querySelector(".farmPaddockBigger");
       check(await until(() => ask()) && /twice as big beside your field: move it there\?/.test(ask().textContent) && ask().querySelector(".farmPaddockMove") && ask().querySelector(".farmPaddockKeep"), "the Ranch view asks: \"" + (ask() ? ask().querySelector("p").textContent : "") + "\"");
       ask().querySelector(".farmPaddockKeep").click();
-      check(await until(() => !ask() && farmWin().querySelector(".farmPaddockAsk")) && localStorage.getItem("sunrise-paddock-keep") === "1" && R().entry.a === "garden.farm_paddock", "Keep it here: kept on this device, the paddock where it was; Make it twice as big offered");
+      check(await until(() => !ask() && farmWin().querySelector(".farmPaddockAsk")) && Object.keys(localStorage).some((k) => k.startsWith("sunrise-paddock-keep:") && localStorage.getItem(k) === "1") && R().entry.a === "garden.farm_paddock", "Keep it here: kept on this device, the paddock where it was; Make it twice as big offered");
       farmWin().querySelector(".farmPaddockAsk").click();
       check(await until(() => ask(), 10000), "Make it twice as big: asked again");
       ask().querySelector(".farmPaddockMove").click();
@@ -236,8 +236,10 @@ const farmWin = () => document.getElementById("worldFarm");
     check(meadowCard.querySelector(".farmSwapIn") && !meadowCard.querySelector(".farmSwap"), "the meadow's card: Swap in (stage 5a2: who goes out chosen from a list)");
     // (Collect: its eggs, the first a keepsake; focus kept in the view)
     const eggs0 = me.items["goods.egg"] || 0;
+    FB.farmGiantRoll = 1; // (never a giant here (the final review): steps98 checks giants with the roll fixed)
     first.querySelector(".farmCollect").click();
     check(await until(() => (me.items["goods.egg"] || 0) === eggs0 + 2) && await until(() => /^Collected: 2 eggs from \w+\. They're in your warehouse\. Your first egg: kept on the Crop book's shelf\.$/.test(said())), "Collect: 2 eggs (\"" + said() + "\")");
+    delete FB.farmGiantRoll;
     check(view().contains(document.activeElement), "…focus stays in the Ranch view");
     view().querySelector(".farmCollectAll").click();
     check(await until(() => me.ranch.animals.every((a) => !a.goods)) && /^Collected: /.test(said()) && !/Your first egg/.test(said()), "Collect all: the rest (\"" + said() + "\")");

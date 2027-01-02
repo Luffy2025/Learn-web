@@ -1,6 +1,6 @@
 # The Farm's rework: its models and its screens (feature PRD)
 
-Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stage 4 done (4a the animals remade, 4b the legs' swing, 4c the goods, bubbles and grass): the full set of reviews next
+Status: Building: stage 1 (the screens) signed off; stage 2a's benchmark approved and stage 2b (the benchmark into the game) done (30 December 2026); 2c (the paddock's look) done; 2c2 (the paddock twice as big where it fits) and 2d done: stage 2 complete (31 December 2026); stage 3a1 (grade 1's crops, each stage its own look) done (31 December 2026); 3a2 (grade 2), 3b (grades 3 and 4), 3c (grade 5), 3d (grades 6 and 7), 3e1 (the special, precious and guard plants), 3e2 (the event plants) and 3e3 (the travel crops) done: stage 3 complete; stage 4 done (4a the animals remade, 4b the legs' swing, 4c the goods, bubbles and grass); the full set of reviews done and taken in (2 January 2027): waiting for the product owner's sign-off
 Track: Feature (`js/world/features/garden/`, `css/farm.css`, the farm's Blender scripts and picture sheets)
 
 Asked for by the product owner (30 December 2026): "models and ui rework for the farm": every part (the crop models,
@@ -582,3 +582,57 @@ cells compared with 4a's and the same.
 
 **Tests:** garden.mjs, steps96, steps98, steps107, `npm run check`. Its stage review (no Major; the old scripts' unused
 imports, a dead helper and a docstring tidied) taken in; the version stamp 2027-10-12.
+
+## Final review (2 January 2027)
+
+The full set (docs/REVIEWS.md): four fresh reviewers over the rework's 19 commits (cbb91aa to ffd5ae9): code and
+architecture (lenses 1, 2), tests and data (3, 4), security and performance (5, 6), UI and accessibility (7); the
+readiness gate (8) below. No Blocker. Three Major, all fixed; the Minors fixed where cheap, the rest written down.
+
+**Fixed:**
+- *Major (performance):* each young, growing and between-crops model carried its own copy of its ripe model's picture
+  (191 models, about 34 MB; on a phone about half a MB each time one crop grows up), downloaded and thrown away, as the
+  game shares a material by name. `tools/share-pictures.mjs` takes them out and names the ripe model in the look's
+  registry line (`"picture"`); `render/assets.js` loads that model first (a look whose picture didn't load is drawn plain,
+  never kept as the shared one); `farm_sprites.py` borrows the ripe material to draw the cell (every sheet rendered again:
+  the same to the pixel); garden.mjs checks it's been run. The farm's models: 128 MB to 92 MB.
+- *Major (UI):* the guard dog's words were an icon only on a phone, even the friend's-farm warning "A dog guards this
+  farm": that one shows its words always (as before the rework); every sign is a button, a tap showing its words.
+- *Major (UI):* the place you're on was shown only by a faint fill (about 1.3:1): a lavender ring (about 4.5:1) and bolder
+  words too.
+- The stage sheets no longer all fetched ahead (about 780 KB for a field that shows one or two): each when painted.
+- A tap near a far-off bubble goes to the bubble before another animal's body in front of it (steps97's "flaky" tap was
+  this: off the flaky list); steps96's collect holds its giant roll (as steps98 does: off the flaky list too).
+- The big paddock: tried again after you couldn't be moved out of its way; "no room beside the field for the big one"
+  remembered on the device for the island as it is (a crowded island's long search not run every visit); "Keep it here"
+  kept for the island, not the whole device; "Move it" says it's working and is pressed once, the question and its
+  answers one named group, its words right when it grew or there's no room.
+- Escape (the key, not the ✕) hides the time shown for the plot you're on before it closes the window (R5, WCAG 1.4.13); the keyboard order
+  measured by the window's own content width (as its CSS); the Crop book's stages show the young and growing looks; the
+  legs' stride phase kept small for phones' shaders.
+
+**Written down, not fixed (Minor and Nit):**
+- The old room models (`farm_paddock_room1–3`) still built and shipped though 2c2 draws the pieces (garden.mjs's hay
+  budget still reads room3): to go in a tidy-up.
+- `STAGED` is a hand-kept list (every crop but the grasses): a new crop must join it (garden.mjs fails if its cells are
+  missing, not if it's forgotten).
+- Not tested: an older server (update 90 missing) changing nothing; a friend's farm showing the big paddock's picture; the
+  herd wandering the whole of the big paddock; an older page's small paddock beside a big one.
+- An older page alongside a newer one can wear away nature beside the paddock (accepted in the 2c2 review).
+- A young crop is drawn at 0.55 of its ripe size in the window, as in 3D (by design); R9's readability is checked at the
+  ripe size.
+- Nits: two scales in the paddock's layout table; today's small paddock model loaded before the search; More's
+  `aria-pressed` with `aria-expanded`; the sideways rail's times switch has no tap bubble.
+
+**Readiness (lens 8):**
+- Every lens answered; no known problem left that's wrong for a player.
+- Known for players: a crowded island's first big paddock can take a few seconds to appear (it's found in the background);
+  a young crop is small in the window.
+- Undo: each stage is its own commit (`git revert` of it); update 90 only adds a column and two functions (nothing else
+  reads `paddock_big`), so a revert of the code leaves the data harmless.
+- Next: the product owner's sign-off.
+
+**Tests after the fixes:** garden.mjs, `npm run check`, steps83, 86, 88, 89, 95, 96, 97, 98, 102, 123, 124 (steps86 and 88
+first caught the ✕ closing nothing while a plot's time showed: fixed); the sheets rendered again from the picture-less
+looks, the same to the pixel. The version stamp 2027-10-13.
+

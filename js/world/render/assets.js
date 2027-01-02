@@ -41,7 +41,10 @@ export async function model(id) {
   const item = registry && registry.byId[id];
   if (!item) throw new Error("No such thing: " + id);
   if (!loaded[id])
-    loaded[id] = loader.loadAsync(registry.base + item.file + (/^sunrise\//.test(item.file) ? version : "")).then(function (gltf) {
+    // (a model whose picture is another's (`picture`: the farm's crop looks share their ripe model's, tools/share-pictures.mjs):
+    // that one first, so its material, picture and all, is the shared one this model takes by name; if it can't load,
+    // this one still comes, plain)
+    loaded[id] = (item.picture && item.picture !== id && registry.byId[item.picture] ? model(item.picture).catch(() => null) : Promise.resolve()).then(() => loader.loadAsync(registry.base + item.file + (/^sunrise\//.test(item.file) ? version : ""))).then(function (gltf) {
       const root = gltf.scene;
       // (its built-in collision (COL_ parts, made with the model: docs/COLLISION.md): kept as shapes, never drawn)
       root.updateMatrixWorld(true);
@@ -72,6 +75,9 @@ export async function model(id) {
           o.material = sharedMaterials[key];
           return;
         }
+        // (its picture is another model's that didn't load: used as it is, never kept as the shared one, so that model, when
+        // it comes, still brings its picture)
+        if (item.picture && !o.material.map) return;
         // (the Sunrise touch: soft, not shiny)
         o.material.roughness = Math.max(o.material.roughness, 0.75);
         o.material.metalness = 0;

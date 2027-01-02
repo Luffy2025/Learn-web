@@ -2803,6 +2803,7 @@
   },
   {
    "id": "garden.farm_lettuce_leafy",
+   "picture": "garden.farm_lettuce",
    "name": "Lettuce (the farm) (young)",
    "category": "outdoors",
    "file": "sunrise/farm_lettuce_leafy.glb",
@@ -2817,6 +2818,7 @@
   },
   {
    "id": "garden.farm_lettuce_bloom",
+   "picture": "garden.farm_lettuce",
    "name": "Lettuce (the farm) (growing)",
    "category": "outdoors",
    "file": "sunrise/farm_lettuce_bloom.glb",
@@ -2860,6 +2862,7 @@
   },
   {
    "id": "garden.farm_carrots_leafy",
+   "picture": "garden.farm_carrots",
    "name": "Carrots (the farm) (young)",
    "category": "outdoors",
    "file": "sunrise/farm_carrots_leafy.glb",
@@ -2874,6 +2877,7 @@
   },
   {
    "id": "garden.farm_carrots_bloom",
+   "picture": "garden.farm_carrots",
    "name": "Carrots (the farm) (growing)",
    "category": "outdoors",
    "file": "sunrise/farm_carrots_bloom.glb",
@@ -2917,6 +2921,7 @@
   },
   {
    "id": "garden.farm_cabbage_leafy",
+   "picture": "garden.farm_cabbage",
    "name": "Cabbage (the farm) (young)",
    "category": "outdoors",
    "file": "sunrise/farm_cabbage_leafy.glb",
@@ -2931,6 +2936,7 @@
   },
   {
    "id": "garden.farm_cabbage_bloom",
+   "picture": "garden.farm_cabbage",
    "name": "Cabbage (the farm) (growing)",
    "category": "outdoors",
    "file": "sunrise/farm_cabbage_bloom.glb",
@@ -2959,6 +2965,7 @@
   },
   {
    "id": "garden.farm_tomato_tripod_leafy",
+   "picture": "garden.farm_tomato_tripod",
    "name": "Tomatoes (the farm) (young)",
    "category": "outdoors",
    "file": "sunrise/farm_tomato_tripod_leafy.glb",
@@ -2973,6 +2980,7 @@
   },
   {
    "id": "garden.farm_tomato_tripod_bloom",
+   "picture": "garden.farm_tomato_tripod",
    "name": "Tomatoes (the farm) (growing)",
    "category": "outdoors",
    "file": "sunrise/farm_tomato_tripod_bloom.glb",
@@ -3126,6 +3134,7 @@
   },
   {
    "id": "garden.crop_corn_leafy",
+   "picture": "garden.crop_corn",
    "name": "Corn (young)",
    "category": "outdoors",
    "file": "sunrise/crop_corn_leafy.glb",
@@ -3140,6 +3149,7 @@
   },
   {
    "id": "garden.crop_corn_bloom",
+   "picture": "garden.crop_corn",
    "name": "Corn (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_corn_bloom.glb",
@@ -3168,6 +3178,7 @@
   },
   {
    "id": "garden.crop_roses_leafy",
+   "picture": "garden.crop_roses",
    "name": "Roses (young)",
    "category": "outdoors",
    "file": "sunrise/crop_roses_leafy.glb",
@@ -3182,6 +3193,7 @@
   },
   {
    "id": "garden.crop_roses_bloom",
+   "picture": "garden.crop_roses",
    "name": "Roses (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_roses_bloom.glb",
@@ -3210,6 +3222,7 @@
   },
   {
    "id": "garden.crop_watermelon_leafy",
+   "picture": "garden.crop_watermelon",
    "name": "Watermelon (young)",
    "category": "outdoors",
    "file": "sunrise/crop_watermelon_leafy.glb",
@@ -3224,6 +3237,7 @@
   },
   {
    "id": "garden.crop_watermelon_bloom",
+   "picture": "garden.crop_watermelon",
    "name": "Watermelon (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_watermelon_bloom.glb",
@@ -3252,6 +3266,7 @@
   },
   {
    "id": "garden.crop_squash_leafy",
+   "picture": "garden.crop_squash",
    "name": "Squash (young)",
    "category": "outdoors",
    "file": "sunrise/crop_squash_leafy.glb",
@@ -3266,6 +3281,7 @@
   },
   {
    "id": "garden.crop_squash_bloom",
+   "picture": "garden.crop_squash",
    "name": "Squash (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_squash_bloom.glb",
@@ -3294,6 +3310,7 @@
   },
   {
    "id": "garden.crop_onion_leafy",
+   "picture": "garden.crop_onion",
    "name": "Onion (young)",
    "category": "outdoors",
    "file": "sunrise/crop_onion_leafy.glb",
@@ -3308,6 +3325,7 @@
   },
   {
    "id": "garden.crop_onion_bloom",
+   "picture": "garden.crop_onion",
    "name": "Onion (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_onion_bloom.glb",
@@ -3336,6 +3354,7 @@
   },
   {
    "id": "garden.crop_blueberries_leafy",
+   "picture": "garden.crop_blueberries",
    "name": "Blueberries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_blueberries_leafy.glb",
@@ -3350,6 +3369,7 @@
   },
   {
    "id": "garden.crop_blueberries_bloom",
+   "picture": "garden.crop_blueberries",
    "name": "Blueberries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_blueberries_bloom.glb",
@@ -3378,6 +3398,7 @@
   },
   {
    "id": "garden.crop_beans_leafy",
+   "picture": "garden.crop_beans",
    "name": "Beans (young)",
    "category": "outdoors",
    "file": "sunrise/crop_beans_leafy.glb",
@@ -3392,6 +3413,7 @@
   },
   {
    "id": "garden.crop_beans_bloom",
+   "picture": "garden.crop_beans",
    "name": "Beans (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_beans_bloom.glb",
@@ -3420,6 +3442,7 @@
   },
   {
    "id": "garden.crop_peas_leafy",
+   "picture": "garden.crop_peas",
    "name": "Peas (young)",
    "category": "outdoors",
    "file": "sunrise/crop_peas_leafy.glb",
@@ -3434,6 +3457,7 @@
   },
   {
    "id": "garden.crop_peas_bloom",
+   "picture": "garden.crop_peas",
    "name": "Peas (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_peas_bloom.glb",
@@ -3462,6 +3486,7 @@
   },
   {
    "id": "garden.crop_grapes_leafy",
+   "picture": "garden.crop_grapes",
    "name": "Grapes (young)",
    "category": "outdoors",
    "file": "sunrise/crop_grapes_leafy.glb",
@@ -3476,6 +3501,7 @@
   },
   {
    "id": "garden.crop_grapes_bloom",
+   "picture": "garden.crop_grapes",
    "name": "Grapes (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_grapes_bloom.glb",
@@ -3490,6 +3516,7 @@
   },
   {
    "id": "garden.crop_grapes_vine",
+   "picture": "garden.crop_grapes",
    "name": "Grape vine between its crops",
    "category": "outdoors",
    "file": "sunrise/crop_grapes_vine.glb",
@@ -3518,6 +3545,7 @@
   },
   {
    "id": "garden.crop_garlic_leafy",
+   "picture": "garden.crop_garlic",
    "name": "Garlic (young)",
    "category": "outdoors",
    "file": "sunrise/crop_garlic_leafy.glb",
@@ -3532,6 +3560,7 @@
   },
   {
    "id": "garden.crop_garlic_bloom",
+   "picture": "garden.crop_garlic",
    "name": "Garlic (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_garlic_bloom.glb",
@@ -3560,6 +3589,7 @@
   },
   {
    "id": "garden.crop_lilies_leafy",
+   "picture": "garden.crop_lilies",
    "name": "Lilies (young)",
    "category": "outdoors",
    "file": "sunrise/crop_lilies_leafy.glb",
@@ -3574,6 +3604,7 @@
   },
   {
    "id": "garden.crop_lilies_bloom",
+   "picture": "garden.crop_lilies",
    "name": "Lilies (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_lilies_bloom.glb",
@@ -3602,6 +3633,7 @@
   },
   {
    "id": "garden.crop_melon_leafy",
+   "picture": "garden.crop_melon",
    "name": "Melon (young)",
    "category": "outdoors",
    "file": "sunrise/crop_melon_leafy.glb",
@@ -3616,6 +3648,7 @@
   },
   {
    "id": "garden.crop_melon_bloom",
+   "picture": "garden.crop_melon",
    "name": "Melon (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_melon_bloom.glb",
@@ -3644,6 +3677,7 @@
   },
   {
    "id": "garden.crop_sugar_cane_leafy",
+   "picture": "garden.crop_sugar_cane",
    "name": "Sugar cane (young)",
    "category": "outdoors",
    "file": "sunrise/crop_sugar_cane_leafy.glb",
@@ -3658,6 +3692,7 @@
   },
   {
    "id": "garden.crop_sugar_cane_bloom",
+   "picture": "garden.crop_sugar_cane",
    "name": "Sugar cane (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_sugar_cane_bloom.glb",
@@ -3686,6 +3721,7 @@
   },
   {
    "id": "garden.crop_peppers_leafy",
+   "picture": "garden.crop_peppers",
    "name": "Peppers (young)",
    "category": "outdoors",
    "file": "sunrise/crop_peppers_leafy.glb",
@@ -3700,6 +3736,7 @@
   },
   {
    "id": "garden.crop_peppers_bloom",
+   "picture": "garden.crop_peppers",
    "name": "Peppers (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_peppers_bloom.glb",
@@ -3728,6 +3765,7 @@
   },
   {
    "id": "garden.crop_raspberries_leafy",
+   "picture": "garden.crop_raspberries",
    "name": "Raspberries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_raspberries_leafy.glb",
@@ -3742,6 +3780,7 @@
   },
   {
    "id": "garden.crop_raspberries_bloom",
+   "picture": "garden.crop_raspberries",
    "name": "Raspberries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_raspberries_bloom.glb",
@@ -3770,6 +3809,7 @@
   },
   {
    "id": "garden.crop_cucumber_leafy",
+   "picture": "garden.crop_cucumber",
    "name": "Cucumber (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cucumber_leafy.glb",
@@ -3784,6 +3824,7 @@
   },
   {
    "id": "garden.crop_cucumber_bloom",
+   "picture": "garden.crop_cucumber",
    "name": "Cucumber (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cucumber_bloom.glb",
@@ -3812,6 +3853,7 @@
   },
   {
    "id": "garden.crop_wheat_leafy",
+   "picture": "garden.crop_wheat",
    "name": "Wheat (young)",
    "category": "outdoors",
    "file": "sunrise/crop_wheat_leafy.glb",
@@ -3826,6 +3868,7 @@
   },
   {
    "id": "garden.crop_wheat_bloom",
+   "picture": "garden.crop_wheat",
    "name": "Wheat (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_wheat_bloom.glb",
@@ -3854,6 +3897,7 @@
   },
   {
    "id": "garden.crop_sweet_potato_leafy",
+   "picture": "garden.crop_sweet_potato",
    "name": "Sweet potato (young)",
    "category": "outdoors",
    "file": "sunrise/crop_sweet_potato_leafy.glb",
@@ -3868,6 +3912,7 @@
   },
   {
    "id": "garden.crop_sweet_potato_bloom",
+   "picture": "garden.crop_sweet_potato",
    "name": "Sweet potato (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_sweet_potato_bloom.glb",
@@ -3938,6 +3983,7 @@
   },
   {
    "id": "garden.crop_radish_leafy",
+   "picture": "garden.crop_radish",
    "name": "Radish (young)",
    "category": "outdoors",
    "file": "sunrise/crop_radish_leafy.glb",
@@ -3952,6 +3998,7 @@
   },
   {
    "id": "garden.crop_radish_bloom",
+   "picture": "garden.crop_radish",
    "name": "Radish (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_radish_bloom.glb",
@@ -3980,6 +4027,7 @@
   },
   {
    "id": "garden.plant_tulip_leafy",
+   "picture": "garden.plant_tulip",
    "name": "Tulips (young)",
    "category": "outdoors",
    "file": "sunrise/plant_tulip_leafy.glb",
@@ -3994,6 +4042,7 @@
   },
   {
    "id": "garden.plant_tulip_bloom",
+   "picture": "garden.plant_tulip",
    "name": "Tulips (growing)",
    "category": "outdoors",
    "file": "sunrise/plant_tulip_bloom.glb",
@@ -4022,6 +4071,7 @@
   },
   {
    "id": "garden.crop_potato_leafy",
+   "picture": "garden.crop_potato",
    "name": "Potato (young)",
    "category": "outdoors",
    "file": "sunrise/crop_potato_leafy.glb",
@@ -4036,6 +4086,7 @@
   },
   {
    "id": "garden.crop_potato_bloom",
+   "picture": "garden.crop_potato",
    "name": "Potato (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_potato_bloom.glb",
@@ -4064,6 +4115,7 @@
   },
   {
    "id": "garden.crop_sunflower_leafy",
+   "picture": "garden.crop_sunflower",
    "name": "Sunflower (young)",
    "category": "outdoors",
    "file": "sunrise/crop_sunflower_leafy.glb",
@@ -4078,6 +4130,7 @@
   },
   {
    "id": "garden.crop_sunflower_bloom",
+   "picture": "garden.crop_sunflower",
    "name": "Sunflower (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_sunflower_bloom.glb",
@@ -4106,6 +4159,7 @@
   },
   {
    "id": "garden.crop_pumpkin_leafy",
+   "picture": "garden.crop_pumpkin",
    "name": "Pumpkin (young)",
    "category": "outdoors",
    "file": "sunrise/crop_pumpkin_leafy.glb",
@@ -4120,6 +4174,7 @@
   },
   {
    "id": "garden.crop_pumpkin_bloom",
+   "picture": "garden.crop_pumpkin",
    "name": "Pumpkin (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_pumpkin_bloom.glb",
@@ -4148,6 +4203,7 @@
   },
   {
    "id": "garden.crop_cress_leafy",
+   "picture": "garden.crop_cress",
    "name": "Cress (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cress_leafy.glb",
@@ -4162,6 +4218,7 @@
   },
   {
    "id": "garden.crop_cress_bloom",
+   "picture": "garden.crop_cress",
    "name": "Cress (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cress_bloom.glb",
@@ -4190,6 +4247,7 @@
   },
   {
    "id": "garden.crop_spring_onion_leafy",
+   "picture": "garden.crop_spring_onion",
    "name": "Spring onions (young)",
    "category": "outdoors",
    "file": "sunrise/crop_spring_onion_leafy.glb",
@@ -4204,6 +4262,7 @@
   },
   {
    "id": "garden.crop_spring_onion_bloom",
+   "picture": "garden.crop_spring_onion",
    "name": "Spring onions (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_spring_onion_bloom.glb",
@@ -4232,6 +4291,7 @@
   },
   {
    "id": "garden.crop_strawberry_leafy",
+   "picture": "garden.crop_strawberry",
    "name": "Strawberries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_strawberry_leafy.glb",
@@ -4246,6 +4306,7 @@
   },
   {
    "id": "garden.crop_strawberry_bloom",
+   "picture": "garden.crop_strawberry",
    "name": "Strawberries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_strawberry_bloom.glb",
@@ -4274,6 +4335,7 @@
   },
   {
    "id": "garden.crop_dusk_melon_leafy",
+   "picture": "garden.crop_dusk_melon",
    "name": "Dusk melon (young)",
    "category": "outdoors",
    "file": "sunrise/crop_dusk_melon_leafy.glb",
@@ -4288,6 +4350,7 @@
   },
   {
    "id": "garden.crop_dusk_melon_bloom",
+   "picture": "garden.crop_dusk_melon",
    "name": "Dusk melon (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_dusk_melon_bloom.glb",
@@ -4316,6 +4379,7 @@
   },
   {
    "id": "garden.crop_glass_roses_leafy",
+   "picture": "garden.crop_glass_roses",
    "name": "Glass roses (young)",
    "category": "outdoors",
    "file": "sunrise/crop_glass_roses_leafy.glb",
@@ -4330,6 +4394,7 @@
   },
   {
    "id": "garden.crop_glass_roses_bloom",
+   "picture": "garden.crop_glass_roses",
    "name": "Glass roses (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_glass_roses_bloom.glb",
@@ -4358,6 +4423,7 @@
   },
   {
    "id": "garden.crop_wishing_berries_leafy",
+   "picture": "garden.crop_wishing_berries",
    "name": "Wishing berries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_wishing_berries_leafy.glb",
@@ -4372,6 +4438,7 @@
   },
   {
    "id": "garden.crop_wishing_berries_bloom",
+   "picture": "garden.crop_wishing_berries",
    "name": "Wishing berries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_wishing_berries_bloom.glb",
@@ -4386,6 +4453,7 @@
   },
   {
    "id": "garden.crop_wishing_berries_vine",
+   "picture": "garden.crop_wishing_berries",
    "name": "Wishing berry vine between its crops",
    "category": "outdoors",
    "file": "sunrise/crop_wishing_berries_vine.glb",
@@ -4414,6 +4482,7 @@
   },
   {
    "id": "garden.crop_honey_bush_leafy",
+   "picture": "garden.crop_honey_bush",
    "name": "Honey bush (young)",
    "category": "outdoors",
    "file": "sunrise/crop_honey_bush_leafy.glb",
@@ -4428,6 +4497,7 @@
   },
   {
    "id": "garden.crop_honey_bush_bloom",
+   "picture": "garden.crop_honey_bush",
    "name": "Honey bush (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_honey_bush_bloom.glb",
@@ -4442,6 +4512,7 @@
   },
   {
    "id": "garden.crop_honey_bush_bare",
+   "picture": "garden.crop_honey_bush",
    "name": "Honey bush between its crops",
    "category": "outdoors",
    "file": "sunrise/crop_honey_bush_bare.glb",
@@ -4470,6 +4541,7 @@
   },
   {
    "id": "garden.crop_marigolds_leafy",
+   "picture": "garden.crop_marigolds",
    "name": "Marigolds (young)",
    "category": "outdoors",
    "file": "sunrise/crop_marigolds_leafy.glb",
@@ -4484,6 +4556,7 @@
   },
   {
    "id": "garden.crop_marigolds_bloom",
+   "picture": "garden.crop_marigolds",
    "name": "Marigolds (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_marigolds_bloom.glb",
@@ -4498,6 +4571,7 @@
   },
   {
    "id": "garden.crop_marigolds_bare",
+   "picture": "garden.crop_marigolds",
    "name": "Marigolds between their crops",
    "category": "outdoors",
    "file": "sunrise/crop_marigolds_bare.glb",
@@ -4526,6 +4600,7 @@
   },
   {
    "id": "garden.crop_clover_leafy",
+   "picture": "garden.crop_clover",
    "name": "Clover (young)",
    "category": "outdoors",
    "file": "sunrise/crop_clover_leafy.glb",
@@ -4540,6 +4615,7 @@
   },
   {
    "id": "garden.crop_clover_bloom",
+   "picture": "garden.crop_clover",
    "name": "Clover (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_clover_bloom.glb",
@@ -4554,6 +4630,7 @@
   },
   {
    "id": "garden.crop_clover_bare",
+   "picture": "garden.crop_clover",
    "name": "Clover patch between its crops",
    "category": "outdoors",
    "file": "sunrise/crop_clover_bare.glb",
@@ -4582,6 +4659,7 @@
   },
   {
    "id": "garden.crop_lantern_tree_leafy",
+   "picture": "garden.crop_lantern_tree",
    "name": "Lantern tree (young)",
    "category": "outdoors",
    "file": "sunrise/crop_lantern_tree_leafy.glb",
@@ -4596,6 +4674,7 @@
   },
   {
    "id": "garden.crop_lantern_tree_bloom",
+   "picture": "garden.crop_lantern_tree",
    "name": "Lantern tree (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_lantern_tree_bloom.glb",
@@ -4610,6 +4689,7 @@
   },
   {
    "id": "garden.crop_lantern_tree_bare",
+   "picture": "garden.crop_lantern_tree",
    "name": "Lantern tree between its crops",
    "category": "outdoors",
    "file": "sunrise/crop_lantern_tree_bare.glb",
@@ -4638,6 +4718,7 @@
   },
   {
    "id": "garden.crop_guard_berry_leafy",
+   "picture": "garden.crop_guard_berry",
    "name": "Guard berries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_guard_berry_leafy.glb",
@@ -4652,6 +4733,7 @@
   },
   {
    "id": "garden.crop_guard_berry_bloom",
+   "picture": "garden.crop_guard_berry",
    "name": "Guard berries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_guard_berry_bloom.glb",
@@ -4666,6 +4748,7 @@
   },
   {
    "id": "garden.crop_guard_berry_bare",
+   "picture": "garden.crop_guard_berry",
    "name": "Guard berry bush between its crops",
    "category": "outdoors",
    "file": "sunrise/crop_guard_berry_bare.glb",
@@ -4694,6 +4777,7 @@
   },
   {
    "id": "garden.crop_rice_leafy",
+   "picture": "garden.crop_rice",
    "name": "Rice (young)",
    "category": "outdoors",
    "file": "sunrise/crop_rice_leafy.glb",
@@ -4708,6 +4792,7 @@
   },
   {
    "id": "garden.crop_rice_bloom",
+   "picture": "garden.crop_rice",
    "name": "Rice (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_rice_bloom.glb",
@@ -4736,6 +4821,7 @@
   },
   {
    "id": "garden.crop_cotton_leafy",
+   "picture": "garden.crop_cotton",
    "name": "Cotton (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cotton_leafy.glb",
@@ -4750,6 +4836,7 @@
   },
   {
    "id": "garden.crop_cotton_bloom",
+   "picture": "garden.crop_cotton",
    "name": "Cotton (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cotton_bloom.glb",
@@ -4778,6 +4865,7 @@
   },
   {
    "id": "garden.crop_pineapple_leafy",
+   "picture": "garden.crop_pineapple",
    "name": "Pineapple (young)",
    "category": "outdoors",
    "file": "sunrise/crop_pineapple_leafy.glb",
@@ -4792,6 +4880,7 @@
   },
   {
    "id": "garden.crop_pineapple_bloom",
+   "picture": "garden.crop_pineapple",
    "name": "Pineapple (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_pineapple_bloom.glb",
@@ -4820,6 +4909,7 @@
   },
   {
    "id": "garden.crop_avocado_leafy",
+   "picture": "garden.crop_avocado",
    "name": "Avocado (young)",
    "category": "outdoors",
    "file": "sunrise/crop_avocado_leafy.glb",
@@ -4834,6 +4924,7 @@
   },
   {
    "id": "garden.crop_avocado_bloom",
+   "picture": "garden.crop_avocado",
    "name": "Avocado (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_avocado_bloom.glb",
@@ -4862,6 +4953,7 @@
   },
   {
    "id": "garden.crop_eggplant_leafy",
+   "picture": "garden.crop_eggplant",
    "name": "Eggplant (young)",
    "category": "outdoors",
    "file": "sunrise/crop_eggplant_leafy.glb",
@@ -4876,6 +4968,7 @@
   },
   {
    "id": "garden.crop_eggplant_bloom",
+   "picture": "garden.crop_eggplant",
    "name": "Eggplant (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_eggplant_bloom.glb",
@@ -4904,6 +4997,7 @@
   },
   {
    "id": "garden.crop_lavender_leafy",
+   "picture": "garden.crop_lavender",
    "name": "Lavender (young)",
    "category": "outdoors",
    "file": "sunrise/crop_lavender_leafy.glb",
@@ -4918,6 +5012,7 @@
   },
   {
    "id": "garden.crop_lavender_bloom",
+   "picture": "garden.crop_lavender",
    "name": "Lavender (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_lavender_bloom.glb",
@@ -4946,6 +5041,7 @@
   },
   {
    "id": "garden.crop_leeks_leafy",
+   "picture": "garden.crop_leeks",
    "name": "Leeks (young)",
    "category": "outdoors",
    "file": "sunrise/crop_leeks_leafy.glb",
@@ -4960,6 +5056,7 @@
   },
   {
    "id": "garden.crop_leeks_bloom",
+   "picture": "garden.crop_leeks",
    "name": "Leeks (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_leeks_bloom.glb",
@@ -4988,6 +5085,7 @@
   },
   {
    "id": "garden.crop_asparagus_leafy",
+   "picture": "garden.crop_asparagus",
    "name": "Asparagus (young)",
    "category": "outdoors",
    "file": "sunrise/crop_asparagus_leafy.glb",
@@ -5002,6 +5100,7 @@
   },
   {
    "id": "garden.crop_asparagus_bloom",
+   "picture": "garden.crop_asparagus",
    "name": "Asparagus (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_asparagus_bloom.glb",
@@ -5030,6 +5129,7 @@
   },
   {
    "id": "garden.crop_sea_kale_leafy",
+   "picture": "garden.crop_sea_kale",
    "name": "Sea kale (young)",
    "category": "outdoors",
    "file": "sunrise/crop_sea_kale_leafy.glb",
@@ -5044,6 +5144,7 @@
   },
   {
    "id": "garden.crop_sea_kale_bloom",
+   "picture": "garden.crop_sea_kale",
    "name": "Sea kale (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_sea_kale_bloom.glb",
@@ -5072,6 +5173,7 @@
   },
   {
    "id": "garden.crop_cloudberries_leafy",
+   "picture": "garden.crop_cloudberries",
    "name": "Cloudberries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cloudberries_leafy.glb",
@@ -5086,6 +5188,7 @@
   },
   {
    "id": "garden.crop_cloudberries_bloom",
+   "picture": "garden.crop_cloudberries",
    "name": "Cloudberries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cloudberries_bloom.glb",
@@ -5114,6 +5217,7 @@
   },
   {
    "id": "garden.crop_bluebells_leafy",
+   "picture": "garden.crop_bluebells",
    "name": "Bluebells (young)",
    "category": "outdoors",
    "file": "sunrise/crop_bluebells_leafy.glb",
@@ -5128,6 +5232,7 @@
   },
   {
    "id": "garden.crop_bluebells_bloom",
+   "picture": "garden.crop_bluebells",
    "name": "Bluebells (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_bluebells_bloom.glb",
@@ -5156,6 +5261,7 @@
   },
   {
    "id": "garden.crop_cape_gooseberry_leafy",
+   "picture": "garden.crop_cape_gooseberry",
    "name": "Cape gooseberry (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cape_gooseberry_leafy.glb",
@@ -5170,6 +5276,7 @@
   },
   {
    "id": "garden.crop_cape_gooseberry_bloom",
+   "picture": "garden.crop_cape_gooseberry",
    "name": "Cape gooseberry (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cape_gooseberry_bloom.glb",
@@ -5198,6 +5305,7 @@
   },
   {
    "id": "garden.crop_wasabi_leafy",
+   "picture": "garden.crop_wasabi",
    "name": "Wasabi (young)",
    "category": "outdoors",
    "file": "sunrise/crop_wasabi_leafy.glb",
@@ -5212,6 +5320,7 @@
   },
   {
    "id": "garden.crop_wasabi_bloom",
+   "picture": "garden.crop_wasabi",
    "name": "Wasabi (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_wasabi_bloom.glb",
@@ -5240,6 +5349,7 @@
   },
   {
    "id": "garden.crop_flax_leafy",
+   "picture": "garden.crop_flax",
    "name": "Flax (young)",
    "category": "outdoors",
    "file": "sunrise/crop_flax_leafy.glb",
@@ -5254,6 +5364,7 @@
   },
   {
    "id": "garden.crop_flax_bloom",
+   "picture": "garden.crop_flax",
    "name": "Flax (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_flax_bloom.glb",
@@ -5282,6 +5393,7 @@
   },
   {
    "id": "garden.crop_passion_fruit_leafy",
+   "picture": "garden.crop_passion_fruit",
    "name": "Passion fruit (young)",
    "category": "outdoors",
    "file": "sunrise/crop_passion_fruit_leafy.glb",
@@ -5296,6 +5408,7 @@
   },
   {
    "id": "garden.crop_passion_fruit_bloom",
+   "picture": "garden.crop_passion_fruit",
    "name": "Passion fruit (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_passion_fruit_bloom.glb",
@@ -5324,6 +5437,7 @@
   },
   {
    "id": "garden.crop_prickly_pear_leafy",
+   "picture": "garden.crop_prickly_pear",
    "name": "Prickly pear (young)",
    "category": "outdoors",
    "file": "sunrise/crop_prickly_pear_leafy.glb",
@@ -5338,6 +5452,7 @@
   },
   {
    "id": "garden.crop_prickly_pear_bloom",
+   "picture": "garden.crop_prickly_pear",
    "name": "Prickly pear (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_prickly_pear_bloom.glb",
@@ -5366,6 +5481,7 @@
   },
   {
    "id": "garden.crop_travel_berry_leafy",
+   "picture": "garden.crop_travel_berry",
    "name": "Travel berries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_travel_berry_leafy.glb",
@@ -5380,6 +5496,7 @@
   },
   {
    "id": "garden.crop_travel_berry_bloom",
+   "picture": "garden.crop_travel_berry",
    "name": "Travel berries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_travel_berry_bloom.glb",
@@ -5478,6 +5595,7 @@
   },
   {
    "id": "garden.crop_grass_cut",
+   "picture": "garden.crop_grass",
    "name": "Grass, cut",
    "category": "outdoors",
    "file": "sunrise/crop_grass_cut.glb",
@@ -5506,6 +5624,7 @@
   },
   {
    "id": "garden.crop_long_grass_cut",
+   "picture": "garden.crop_long_grass",
    "name": "Long grass, cut",
    "category": "outdoors",
    "file": "sunrise/crop_long_grass_cut.glb",
@@ -6700,6 +6819,7 @@
   },
   {
    "id": "garden.crop_ginger_leafy",
+   "picture": "garden.crop_ginger",
    "name": "Ginger (young)",
    "category": "outdoors",
    "file": "sunrise/crop_ginger_leafy.glb",
@@ -6714,6 +6834,7 @@
   },
   {
    "id": "garden.crop_ginger_bloom",
+   "picture": "garden.crop_ginger",
    "name": "Ginger (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_ginger_bloom.glb",
@@ -6742,6 +6863,7 @@
   },
   {
    "id": "garden.crop_peaches_leafy",
+   "picture": "garden.crop_peaches",
    "name": "Peaches (young)",
    "category": "outdoors",
    "file": "sunrise/crop_peaches_leafy.glb",
@@ -6756,6 +6878,7 @@
   },
   {
    "id": "garden.crop_peaches_bloom",
+   "picture": "garden.crop_peaches",
    "name": "Peaches (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_peaches_bloom.glb",
@@ -6784,6 +6907,7 @@
   },
   {
    "id": "garden.crop_pomegranate_leafy",
+   "picture": "garden.crop_pomegranate",
    "name": "Pomegranate (young)",
    "category": "outdoors",
    "file": "sunrise/crop_pomegranate_leafy.glb",
@@ -6798,6 +6922,7 @@
   },
   {
    "id": "garden.crop_pomegranate_bloom",
+   "picture": "garden.crop_pomegranate",
    "name": "Pomegranate (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_pomegranate_bloom.glb",
@@ -6826,6 +6951,7 @@
   },
   {
    "id": "garden.crop_figs_leafy",
+   "picture": "garden.crop_figs",
    "name": "Figs (young)",
    "category": "outdoors",
    "file": "sunrise/crop_figs_leafy.glb",
@@ -6840,6 +6966,7 @@
   },
   {
    "id": "garden.crop_figs_bloom",
+   "picture": "garden.crop_figs",
    "name": "Figs (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_figs_bloom.glb",
@@ -6868,6 +6995,7 @@
   },
   {
    "id": "garden.crop_kiwi_leafy",
+   "picture": "garden.crop_kiwi",
    "name": "Kiwi fruit (young)",
    "category": "outdoors",
    "file": "sunrise/crop_kiwi_leafy.glb",
@@ -6882,6 +7010,7 @@
   },
   {
    "id": "garden.crop_kiwi_bloom",
+   "picture": "garden.crop_kiwi",
    "name": "Kiwi fruit (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_kiwi_bloom.glb",
@@ -6910,6 +7039,7 @@
   },
   {
    "id": "garden.crop_cherries_leafy",
+   "picture": "garden.crop_cherries",
    "name": "Cherries (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cherries_leafy.glb",
@@ -6924,6 +7054,7 @@
   },
   {
    "id": "garden.crop_cherries_bloom",
+   "picture": "garden.crop_cherries",
    "name": "Cherries (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cherries_bloom.glb",
@@ -6952,6 +7083,7 @@
   },
   {
    "id": "garden.crop_orchids_leafy",
+   "picture": "garden.crop_orchids",
    "name": "Orchids (young)",
    "category": "outdoors",
    "file": "sunrise/crop_orchids_leafy.glb",
@@ -6966,6 +7098,7 @@
   },
   {
    "id": "garden.crop_orchids_bloom",
+   "picture": "garden.crop_orchids",
    "name": "Orchids (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_orchids_bloom.glb",
@@ -6994,6 +7127,7 @@
   },
   {
    "id": "garden.crop_taro_leafy",
+   "picture": "garden.crop_taro",
    "name": "Taro (young)",
    "category": "outdoors",
    "file": "sunrise/crop_taro_leafy.glb",
@@ -7008,6 +7142,7 @@
   },
   {
    "id": "garden.crop_taro_bloom",
+   "picture": "garden.crop_taro",
    "name": "Taro (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_taro_bloom.glb",
@@ -7036,6 +7171,7 @@
   },
   {
    "id": "garden.crop_mango_leafy",
+   "picture": "garden.crop_mango",
    "name": "Mango (young)",
    "category": "outdoors",
    "file": "sunrise/crop_mango_leafy.glb",
@@ -7050,6 +7186,7 @@
   },
   {
    "id": "garden.crop_mango_bloom",
+   "picture": "garden.crop_mango",
    "name": "Mango (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_mango_bloom.glb",
@@ -7078,6 +7215,7 @@
   },
   {
    "id": "garden.crop_coconut_leafy",
+   "picture": "garden.crop_coconut",
    "name": "Coconut (young)",
    "category": "outdoors",
    "file": "sunrise/crop_coconut_leafy.glb",
@@ -7092,6 +7230,7 @@
   },
   {
    "id": "garden.crop_coconut_bloom",
+   "picture": "garden.crop_coconut",
    "name": "Coconut (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_coconut_bloom.glb",
@@ -7120,6 +7259,7 @@
   },
   {
    "id": "garden.crop_peonies_leafy",
+   "picture": "garden.crop_peonies",
    "name": "Peonies (young)",
    "category": "outdoors",
    "file": "sunrise/crop_peonies_leafy.glb",
@@ -7134,6 +7274,7 @@
   },
   {
    "id": "garden.crop_peonies_bloom",
+   "picture": "garden.crop_peonies",
    "name": "Peonies (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_peonies_bloom.glb",
@@ -7162,6 +7303,7 @@
   },
   {
    "id": "garden.crop_papaya_leafy",
+   "picture": "garden.crop_papaya",
    "name": "Papaya (young)",
    "category": "outdoors",
    "file": "sunrise/crop_papaya_leafy.glb",
@@ -7176,6 +7318,7 @@
   },
   {
    "id": "garden.crop_papaya_bloom",
+   "picture": "garden.crop_papaya",
    "name": "Papaya (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_papaya_bloom.glb",
@@ -7204,6 +7347,7 @@
   },
   {
    "id": "garden.crop_macadamia_leafy",
+   "picture": "garden.crop_macadamia",
    "name": "Macadamia (young)",
    "category": "outdoors",
    "file": "sunrise/crop_macadamia_leafy.glb",
@@ -7218,6 +7362,7 @@
   },
   {
    "id": "garden.crop_macadamia_bloom",
+   "picture": "garden.crop_macadamia",
    "name": "Macadamia (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_macadamia_bloom.glb",
@@ -7246,6 +7391,7 @@
   },
   {
    "id": "garden.crop_lychee_leafy",
+   "picture": "garden.crop_lychee",
    "name": "Lychee (young)",
    "category": "outdoors",
    "file": "sunrise/crop_lychee_leafy.glb",
@@ -7260,6 +7406,7 @@
   },
   {
    "id": "garden.crop_lychee_bloom",
+   "picture": "garden.crop_lychee",
    "name": "Lychee (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_lychee_bloom.glb",
@@ -7288,6 +7435,7 @@
   },
   {
    "id": "garden.crop_tea_leafy",
+   "picture": "garden.crop_tea",
    "name": "Tea (young)",
    "category": "outdoors",
    "file": "sunrise/crop_tea_leafy.glb",
@@ -7302,6 +7450,7 @@
   },
   {
    "id": "garden.crop_tea_bloom",
+   "picture": "garden.crop_tea",
    "name": "Tea (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_tea_bloom.glb",
@@ -7330,6 +7479,7 @@
   },
   {
    "id": "garden.crop_bamboo_leafy",
+   "picture": "garden.crop_bamboo",
    "name": "Bamboo shoots (young)",
    "category": "outdoors",
    "file": "sunrise/crop_bamboo_leafy.glb",
@@ -7344,6 +7494,7 @@
   },
   {
    "id": "garden.crop_bamboo_bloom",
+   "picture": "garden.crop_bamboo",
    "name": "Bamboo shoots (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_bamboo_bloom.glb",
@@ -7372,6 +7523,7 @@
   },
   {
    "id": "garden.crop_artichoke_leafy",
+   "picture": "garden.crop_artichoke",
    "name": "Artichoke (young)",
    "category": "outdoors",
    "file": "sunrise/crop_artichoke_leafy.glb",
@@ -7386,6 +7538,7 @@
   },
   {
    "id": "garden.crop_artichoke_bloom",
+   "picture": "garden.crop_artichoke",
    "name": "Artichoke (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_artichoke_bloom.glb",
@@ -7414,6 +7567,7 @@
   },
   {
    "id": "garden.crop_lotus_leafy",
+   "picture": "garden.crop_lotus",
    "name": "Lotus (young)",
    "category": "outdoors",
    "file": "sunrise/crop_lotus_leafy.glb",
@@ -7428,6 +7582,7 @@
   },
   {
    "id": "garden.crop_lotus_bloom",
+   "picture": "garden.crop_lotus",
    "name": "Lotus (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_lotus_bloom.glb",
@@ -7456,6 +7611,7 @@
   },
   {
    "id": "garden.crop_coffee_leafy",
+   "picture": "garden.crop_coffee",
    "name": "Coffee (young)",
    "category": "outdoors",
    "file": "sunrise/crop_coffee_leafy.glb",
@@ -7470,6 +7626,7 @@
   },
   {
    "id": "garden.crop_coffee_bloom",
+   "picture": "garden.crop_coffee",
    "name": "Coffee (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_coffee_bloom.glb",
@@ -7498,6 +7655,7 @@
   },
   {
    "id": "garden.crop_vanilla_leafy",
+   "picture": "garden.crop_vanilla",
    "name": "Vanilla (young)",
    "category": "outdoors",
    "file": "sunrise/crop_vanilla_leafy.glb",
@@ -7512,6 +7670,7 @@
   },
   {
    "id": "garden.crop_vanilla_bloom",
+   "picture": "garden.crop_vanilla",
    "name": "Vanilla (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_vanilla_bloom.glb",
@@ -7540,6 +7699,7 @@
   },
   {
    "id": "garden.crop_ginseng_leafy",
+   "picture": "garden.crop_ginseng",
    "name": "Ginseng (young)",
    "category": "outdoors",
    "file": "sunrise/crop_ginseng_leafy.glb",
@@ -7554,6 +7714,7 @@
   },
   {
    "id": "garden.crop_ginseng_bloom",
+   "picture": "garden.crop_ginseng",
    "name": "Ginseng (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_ginseng_bloom.glb",
@@ -7582,6 +7743,7 @@
   },
   {
    "id": "garden.crop_yam_leafy",
+   "picture": "garden.crop_yam",
    "name": "Yam (young)",
    "category": "outdoors",
    "file": "sunrise/crop_yam_leafy.glb",
@@ -7596,6 +7758,7 @@
   },
   {
    "id": "garden.crop_yam_bloom",
+   "picture": "garden.crop_yam",
    "name": "Yam (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_yam_bloom.glb",
@@ -7624,6 +7787,7 @@
   },
   {
    "id": "garden.crop_cocoa_leafy",
+   "picture": "garden.crop_cocoa",
    "name": "Cocoa (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cocoa_leafy.glb",
@@ -7638,6 +7802,7 @@
   },
   {
    "id": "garden.crop_cocoa_bloom",
+   "picture": "garden.crop_cocoa",
    "name": "Cocoa (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cocoa_bloom.glb",
@@ -7666,6 +7831,7 @@
   },
   {
    "id": "garden.crop_cherry_blossom_leafy",
+   "picture": "garden.crop_cherry_blossom",
    "name": "Cherry blossom (young)",
    "category": "outdoors",
    "file": "sunrise/crop_cherry_blossom_leafy.glb",
@@ -7680,6 +7846,7 @@
   },
   {
    "id": "garden.crop_cherry_blossom_bloom",
+   "picture": "garden.crop_cherry_blossom",
    "name": "Cherry blossom (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_cherry_blossom_bloom.glb",
@@ -7708,6 +7875,7 @@
   },
   {
    "id": "garden.crop_saffron_leafy",
+   "picture": "garden.crop_saffron",
    "name": "Saffron (young)",
    "category": "outdoors",
    "file": "sunrise/crop_saffron_leafy.glb",
@@ -7722,6 +7890,7 @@
   },
   {
    "id": "garden.crop_saffron_bloom",
+   "picture": "garden.crop_saffron",
    "name": "Saffron (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_saffron_bloom.glb",
@@ -7750,6 +7919,7 @@
   },
   {
    "id": "garden.crop_starfruit_leafy",
+   "picture": "garden.crop_starfruit",
    "name": "Starfruit (young)",
    "category": "outdoors",
    "file": "sunrise/crop_starfruit_leafy.glb",
@@ -7764,6 +7934,7 @@
   },
   {
    "id": "garden.crop_starfruit_bloom",
+   "picture": "garden.crop_starfruit",
    "name": "Starfruit (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_starfruit_bloom.glb",
@@ -7792,6 +7963,7 @@
   },
   {
    "id": "garden.crop_olives_leafy",
+   "picture": "garden.crop_olives",
    "name": "Olives (young)",
    "category": "outdoors",
    "file": "sunrise/crop_olives_leafy.glb",
@@ -7806,6 +7978,7 @@
   },
   {
    "id": "garden.crop_olives_bloom",
+   "picture": "garden.crop_olives",
    "name": "Olives (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_olives_bloom.glb",
@@ -7834,6 +8007,7 @@
   },
   {
    "id": "garden.crop_moonflowers_leafy",
+   "picture": "garden.crop_moonflowers",
    "name": "Moonflowers (young)",
    "category": "outdoors",
    "file": "sunrise/crop_moonflowers_leafy.glb",
@@ -7848,6 +8022,7 @@
   },
   {
    "id": "garden.crop_moonflowers_bloom",
+   "picture": "garden.crop_moonflowers",
    "name": "Moonflowers (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_moonflowers_bloom.glb",
@@ -7876,6 +8051,7 @@
   },
   {
    "id": "garden.crop_mandarins_leafy",
+   "picture": "garden.crop_mandarins",
    "name": "Mandarins (young)",
    "category": "outdoors",
    "file": "sunrise/crop_mandarins_leafy.glb",
@@ -7890,6 +8066,7 @@
   },
   {
    "id": "garden.crop_mandarins_bloom",
+   "picture": "garden.crop_mandarins",
    "name": "Mandarins (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_mandarins_bloom.glb",
@@ -7918,6 +8095,7 @@
   },
   {
    "id": "garden.crop_plum_blossom_leafy",
+   "picture": "garden.crop_plum_blossom",
    "name": "Plum blossom (young)",
    "category": "outdoors",
    "file": "sunrise/crop_plum_blossom_leafy.glb",
@@ -7932,6 +8110,7 @@
   },
   {
    "id": "garden.crop_plum_blossom_bloom",
+   "picture": "garden.crop_plum_blossom",
    "name": "Plum blossom (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_plum_blossom_bloom.glb",
@@ -7960,6 +8139,7 @@
   },
   {
    "id": "garden.crop_dragon_fruit_leafy",
+   "picture": "garden.crop_dragon_fruit",
    "name": "Dragon fruit (young)",
    "category": "outdoors",
    "file": "sunrise/crop_dragon_fruit_leafy.glb",
@@ -7974,6 +8154,7 @@
   },
   {
    "id": "garden.crop_dragon_fruit_bloom",
+   "picture": "garden.crop_dragon_fruit",
    "name": "Dragon fruit (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_dragon_fruit_bloom.glb",
@@ -8002,6 +8183,7 @@
   },
   {
    "id": "garden.crop_moon_cake_blossom_leafy",
+   "picture": "garden.crop_moon_cake_blossom",
    "name": "Moon cake blossom (young)",
    "category": "outdoors",
    "file": "sunrise/crop_moon_cake_blossom_leafy.glb",
@@ -8016,6 +8198,7 @@
   },
   {
    "id": "garden.crop_moon_cake_blossom_bloom",
+   "picture": "garden.crop_moon_cake_blossom",
    "name": "Moon cake blossom (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_moon_cake_blossom_bloom.glb",
@@ -8044,6 +8227,7 @@
   },
   {
    "id": "garden.crop_pomelos_leafy",
+   "picture": "garden.crop_pomelos",
    "name": "Pomelos (young)",
    "category": "outdoors",
    "file": "sunrise/crop_pomelos_leafy.glb",
@@ -8058,6 +8242,7 @@
   },
   {
    "id": "garden.crop_pomelos_bloom",
+   "picture": "garden.crop_pomelos",
    "name": "Pomelos (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_pomelos_bloom.glb",
@@ -8086,6 +8271,7 @@
   },
   {
    "id": "garden.crop_osmanthus_leafy",
+   "picture": "garden.crop_osmanthus",
    "name": "Osmanthus (young)",
    "category": "outdoors",
    "file": "sunrise/crop_osmanthus_leafy.glb",
@@ -8100,6 +8286,7 @@
   },
   {
    "id": "garden.crop_osmanthus_bloom",
+   "picture": "garden.crop_osmanthus",
    "name": "Osmanthus (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_osmanthus_bloom.glb",
@@ -8128,6 +8315,7 @@
   },
   {
    "id": "garden.crop_moonlit_pomelo_leafy",
+   "picture": "garden.crop_moonlit_pomelo",
    "name": "Moonlit pomelo (young)",
    "category": "outdoors",
    "file": "sunrise/crop_moonlit_pomelo_leafy.glb",
@@ -8142,6 +8330,7 @@
   },
   {
    "id": "garden.crop_moonlit_pomelo_bloom",
+   "picture": "garden.crop_moonlit_pomelo",
    "name": "Moonlit pomelo (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_moonlit_pomelo_bloom.glb",
@@ -8170,6 +8359,7 @@
   },
   {
    "id": "garden.crop_moon_palace_osmanthus_leafy",
+   "picture": "garden.crop_moon_palace_osmanthus",
    "name": "Moon palace osmanthus (young)",
    "category": "outdoors",
    "file": "sunrise/crop_moon_palace_osmanthus_leafy.glb",
@@ -8184,6 +8374,7 @@
   },
   {
    "id": "garden.crop_moon_palace_osmanthus_bloom",
+   "picture": "garden.crop_moon_palace_osmanthus",
    "name": "Moon palace osmanthus (growing)",
    "category": "outdoors",
    "file": "sunrise/crop_moon_palace_osmanthus_bloom.glb",

@@ -138,7 +138,9 @@ export function createFarm(services, hooks = {}) {
   // (the window's first pictures, fetched while the server answers, not after)
   function picturesAhead() {
     if (!sprites || typeof Image === "undefined") return;
-    for (const url of [sprites.url, sprites.field && sprites.base + sprites.field.file + VERSION, ...(sprites.more || []).map((m) => m.url)]) if (url) new Image().src = url; // (stage 3a1: the stages' sheets too: nearly every field shows one)
+    // (the stages' sheets not among them (the final review: eight sheets, about 780 KB, for a field that shows one or two):
+    // each fetched when a cell of it is painted)
+    for (const url of [sprites.url, sprites.field && sprites.base + sprites.field.file + VERSION]) if (url) new Image().src = url;
   }
   function paint(el, crop, stage) {
     const name = stage === "seed" ? "mound" : stage === "sprout" ? "sprout" : crop;

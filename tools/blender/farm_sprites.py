@@ -24,6 +24,7 @@ A crop added to the farm gets its line in CELLS (its model already made by its M
 import json
 import math
 import os
+import re
 import sys
 
 import bpy
@@ -319,12 +320,39 @@ def own_soil_out(s):
     return (lo, hi) if found else None
 
 
+def borrow_pictures(s, path):
+    """A crop look whose pictures are its ripe model's (tools/share-pictures.mjs: the young, growing and between-crops
+    models carry none): the ripe model's materials, picture and all, put on it by name, the ripe model itself taken away."""
+    m = re.match(r"^(.+)_(leafy|bloom|vine|bare|cut)\.glb$", os.path.basename(path))
+    ripe = m and os.path.join(os.path.dirname(path), m.group(1) + ".glb")
+    mine = [o for o in s.objects if o.type == "MESH"]
+    plain = lambda mat: mat and mat.use_nodes and not any(n.type == "TEX_IMAGE" and n.image for n in mat.node_tree.nodes)
+    if not ripe or not os.path.exists(ripe) or not any(plain(sl.material) for o in mine for sl in o.material_slots):
+        return
+    was = set(s.objects)
+    bpy.ops.import_scene.gltf(filepath=ripe)
+    theirs = [o for o in s.objects if o not in was]
+    by_name = {}
+    for o in theirs:
+        for sl in getattr(o, "material_slots", []):
+            if sl.material and not plain(sl.material):
+                by_name[re.sub(r"\.\d+$", "", sl.material.name)] = sl.material
+    for o in theirs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for o in mine:
+        for sl in o.material_slots:
+            base = sl.material and re.sub(r"\.\d+$", "", sl.material.name)
+            if base in by_name:
+                sl.material = by_name[base]
+
+
 def render_cell(path, tmp, on_mound=False, look=False):
     """One model alone, filling a CELL × CELL picture (RGBA 0 to 1, top row first), from the one camera; with its metres
     across and where its foot (the model's origin, on the ground) is in the cell, as shares. look: an animal's rare look
     (its UVs moved up to its picture's upper half)."""
     s = setup(CELL, CELL)
     bpy.ops.import_scene.gltf(filepath=path)
+    borrow_pictures(s, path)  # (the farm rework's final review: a crop look's pictures are its ripe model's)
     if look:
         up = 0.5 if look is True else float(look)  # (the merchant's look half-way up; stage 7c2a: the coat a quarter)
         for o in [o for o in s.objects if o.type == "MESH"]:

@@ -187,7 +187,10 @@ function make() {
   // (the keyboard order follows what's seen: a narrow window's dock comes after the content (under it); the rail before it)
   const short = window.matchMedia("(max-height: 560px)");
   const placeNav = () => {
-    const dock = d.clientWidth > 0 && d.clientWidth < 600 && !short.matches;
+    // (the window's own content width, as its CSS container measures it (the final review: not the padded box))
+    const cs = getComputedStyle(d);
+    const inner = d.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const dock = d.clientWidth > 0 && inner < 600 && !short.matches;
     if (dock && body.firstElementChild === nav) body.append(nav);
     else if (!dock && body.firstElementChild !== nav) body.prepend(nav);
   };
@@ -214,8 +217,11 @@ function make() {
     if (event.key === "t" || event.key === "T") (event.preventDefault(), tendAll());
     if (event.key === "h" || event.key === "H") (event.preventDefault(), harvestAll());
   });
+  let escapeAt = -1e9; // (when Escape was last pressed: a "cancel" from the key, not the ✕)
+  d.addEventListener("keydown", (event) => event.key === "Escape" && (escapeAt = performance.now()), true);
   d.addEventListener("cancel", (event) => {
-    // (Escape: More's sheet closes first, then the seed picker, then what you're holding goes down, then the window closes)
+    // (Escape: More's sheet closes first, then the seed picker, then what you're holding goes down, then the plot's time
+    // hides, then the window closes)
     if (moreOpen) {
       moreOpen = false;
       nav.classList.remove("moreOpen");
@@ -235,9 +241,17 @@ function make() {
       if (back) /** @type {HTMLElement} */ (back).focus();
       return;
     }
-    if (!held) return;
-    event.preventDefault();
-    hold(null);
+    if (held) {
+      event.preventDefault();
+      hold(null);
+      return;
+    }
+    // (the final review: the time shown for the plot you're on (R5: WCAG 1.4.13) hidden by Escape before the window closes;
+    // only the key: the ✕ sends the same "cancel", and always closes)
+    if (performance.now() - escapeAt < 300 && onPlot !== null && !timesOn()) {
+      event.preventDefault();
+      setOn(null);
+    }
   });
   d.addEventListener("close", () => {
     if (pending) flush();
@@ -375,7 +389,8 @@ function drawStats(box) {
   if (seeing) {
     box.append(el("span", "farmLevel", seeing.name + " · level " + seeing.data.friend.level));
     // (stage 3b: said before you pick)
-    if (seeing.data.friend.guarded) box.append(sign("farmDogSign", "dog", "A dog guards this farm"));
+    // (the final review: its words always shown here, as before the rework (R6b): the warning to read before you pick)
+    if (seeing.data.friend.guarded) box.append(sign("farmDogSign farmSignKeep", "dog", "A dog guards this farm"));
     return;
   }
   const lv = G.levelOf(Number(d.farm.xp), s.rows.levels);
@@ -413,10 +428,15 @@ function drawStats(box) {
   const st = d.settings;
   if (st && st.dog && d.guarded) box.append(sign("farmDogSign", "dog", DOG_NAMES[st.dog] + ": guarding"));
 }
+// (a sign: its icon and words; on a narrow window just the icon shows, its words kept for the screen reader; the final
+// review: a button, so a tap shows its words there (and a hold its bubble, tips.js), never an icon you can't read)
 function sign(cls, icon, words) {
-  const m = el("span", "farmSign " + cls);
+  const m = el("button", "farmSign " + cls);
+  m.type = "button";
   m.title = words;
-  m.append(ctx.icon(icon), el("span", "farmSignWords", words)); // (on a narrow window just the icon shows: its words stay, for the screen reader)
+  m.setAttribute("aria-label", words);
+  m.append(ctx.icon(icon), el("span", "farmSignWords", words));
+  m.addEventListener("click", () => m.classList.toggle("farmSignOpen"));
   return m;
 }
 
